@@ -1,0 +1,21 @@
+# Benchmarks (Release, .NET 10, single thread, 2026-12-10)
+
+3000 games, 3 players, policies [balanced,balanced,balanced], 1 thread(s)
+  2.036 s  ->  1473.5 games/s, 519660 decisions/s, 0.679 ms/game, 3000 with a winner
+3000 games, 4 players, policies [balanced,balanced,balanced,balanced], 1 thread(s)
+  2.354 s  ->  1274.5 games/s, 584736 decisions/s, 0.785 ms/game, 3000 with a winner
+3000 games, 5 players, policies [balanced,balanced,balanced,balanced,balanced], 1 thread(s)
+  3.400 s  ->  882.2 games/s, 441417 decisions/s, 1.133 ms/game, 3000 with a winner
+3000 games, 6 players, policies [balanced,balanced,balanced,balanced,balanced,balanced], 1 thread(s)
+  3.725 s  ->  805.3 games/s, 476766 decisions/s, 1.242 ms/game, 3000 with a winner
+3000 games, 4 players, policies [random,random,random,random], 1 thread(s)
+  1.397 s  ->  2146.7 games/s, 2646131 decisions/s, 0.466 ms/game, 2988 with a winner
+3000 games, 4 players, policies [balanced,expansionist,development,random], 1 thread(s)
+  1.888 s  ->  1588.8 games/s, 595460 decisions/s, 0.629 ms/game, 3000 with a winner
+
+# Multi-threaded tournament
+Tournament: 10000 games, pool [random, balanced, expansionist, development], seed 99
+Games: 10000  completed with a winner: 10000  truncated (no winner): 0
+Average turns: 62.0  average decisions: 416
+Invalid actions attempted by policies: 0  rejected by engine (incl. those): 0
+Throughput: 6471.3 games/s, 2691634 decisions/s (1.55 s wall)
