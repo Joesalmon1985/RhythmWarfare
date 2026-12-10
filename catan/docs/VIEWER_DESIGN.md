@@ -109,6 +109,11 @@ pieces and soft lighting, in this project's own generic hex style (not the publi
 ## Suggested order of work
 
 1. Split `CatanViewer.cs` into the pieces above with no visible change; tests still pass.
+   **Done 2026-12-10:** `ViewerController` (session, settings, speed, replays; no drawing), `ViewerStyles`,
+   `PlayersPanel`, `InfoPanel`, `AdvicePanel`, `SelfTest`, and a thin `CatanViewer` MonoBehaviour. Checked by
+   building the player before and after and running `-selftest -seed 42` on both: same result file and three
+   byte-identical screenshots. A batch-mode check of the controller (3, 4 and 6 AI players: Step, pause, game
+   equals headless, replay save/load/restart) passed 31/31.
 2. `ViewState` (Spectator / Seat) and the start screen with the two modes.
 3. Move panels to UI Toolkit; check 1280×720, 1920×1080 and a narrow window.
 4. `BoardPicker` with ghost previews; remove the IMGUI "+" buttons.
