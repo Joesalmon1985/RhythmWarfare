@@ -1,0 +1,14 @@
+bin/
+obj/
+out/
+*.user
+.vs/
+__pycache__/
+unity/CatanViewer/Library/
+unity/CatanViewer/Temp/
+unity/CatanViewer/Logs/
+unity/CatanViewer/UserSettings/
+unity/CatanViewer/obj/
+unity/CatanViewer/*.csproj
+unity/CatanViewer/*.sln
+unity/CatanViewer/Builds/
