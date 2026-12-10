@@ -35,6 +35,8 @@ Commands:
   train-server  JSON-lines environment server for Python training (see python/README.md).
   export      Write policy-game trajectories (obs, legal mask, action id, final reward) to a binary file.
               --games N --players 4 --policies list --seed N --out trajectories.bin
+  hashes      Determinism report: --games N (25) live AI games per player count 3-6, one line per final state.
+              --seed N --out file. Compare with the Unity viewer's Catan > Determinism Report output.
 
 Policies: random, balanced, expansionist, development, heuristic:<weights file>";
 

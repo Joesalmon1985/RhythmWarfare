@@ -12,3 +12,4 @@ unity/CatanViewer/obj/
 unity/CatanViewer/*.csproj
 unity/CatanViewer/*.sln
 unity/CatanViewer/Builds/
+unity/CatanViewer/Determinism/

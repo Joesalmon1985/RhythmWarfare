@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using Catan.AI;
 using Catan.Cli;
@@ -27,6 +27,13 @@ try
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
         case "export": return TrainServer.Export(opts);
+        case "hashes":
+        {
+            var text = PlaybackSession.DeterminismReport(opts.Int("games", 25), opts.ULong("seed", 20261210));
+            var outPath = opts.Get("out", "");
+            if (outPath.Length > 0) File.WriteAllText(outPath, text); else Console.Write(text);
+            return 0;
+        }
         default: Console.Error.WriteLine("Unknown command. " + Cli.Help); return 2;
     }
 }
