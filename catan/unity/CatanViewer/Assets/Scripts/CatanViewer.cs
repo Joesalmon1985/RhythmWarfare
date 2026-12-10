@@ -33,7 +33,7 @@ public sealed class CatanViewer : MonoBehaviour
 
     // GUI
     private Texture2D _white;
-    private GUIStyle _box, _label, _bold, _small, _number, _redNumber, _tiny, _title;
+    private GUIStyle _box, _label, _bold, _small, _number, _redNumber, _tiny, _title, _pips, _harbour, _tinyText;
     private float _ui = 1f;
     private Vector2 _eventScroll;
 
@@ -164,6 +164,10 @@ public sealed class CatanViewer : MonoBehaviour
         _small = new GUIStyle(_label) { fontSize = F(13) };
         _tiny = new GUIStyle(_label) { fontSize = F(12), alignment = TextAnchor.MiddleCenter, wordWrap = false };
         _tiny.normal.textColor = Color.white;
+        _tinyText = new GUIStyle(_small) { fontSize = F(12) };
+        _pips = new GUIStyle(_tiny) { fontSize = F(13) };
+        _pips.normal.textColor = new Color(0.1f, 0.1f, 0.1f);
+        _harbour = new GUIStyle(_tiny) { fontStyle = FontStyle.Bold, fontSize = F(13) };
         _number = new GUIStyle(_label) { fontSize = F(26), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
         _number.normal.textColor = new Color(0.1f, 0.1f, 0.1f);
         _redNumber = new GUIStyle(_number);
@@ -178,7 +182,7 @@ public sealed class CatanViewer : MonoBehaviour
     {
         if (_session == null) return;
         EnsureStyles();
-        _board.DrawLabels(_cam, _number, _redNumber, _tiny);
+        _board.DrawLabels(_cam, _number, _redNumber, _pips, _harbour);
 
         DrawBackground(new Rect(0, 0, LeftW, Screen.height));
         DrawBackground(new Rect(Screen.width - RightW, 0, RightW, Screen.height));
@@ -203,6 +207,7 @@ public sealed class CatanViewer : MonoBehaviour
         int n = g.N;
         float h = (area.height - (n - 1) * 4) / n;
         int deciding = g.IsOver ? -1 : g.CurrentPlayer;
+        var body = n > 4 ? _small : _label;
         for (int p = 0; p < n; p++)
         {
             var r = new Rect(area.x, area.y + p * (h + 4), area.width, h);
@@ -221,17 +226,17 @@ public sealed class CatanViewer : MonoBehaviour
                 else if (p == g.Player2) tag = "  <color=#7fd7ff>[P2]</color>";
             }
             if (p == g.Winner) tag += "  <color=#7dff7d>WINNER</color>";
-            GUILayout.Label($"{_session.Names[p]} — {_session.Policies[p]}{tag}", _bold);
+            GUILayout.Label($"{_session.Names[p]} — {_session.Policies[p]}{tag}", n > 4 ? _label : _bold);
 
             int pub = g.PublicVictoryPoints(p), hidden = g.HiddenVictoryPoints(p);
             sb.Append($"<b>VP {pub + hidden}</b>");
             if (hidden > 0) sb.Append($" ({hidden} hidden)");
             if (g.LongestRoadHolder == p) sb.Append("  <color=#ffd84a>Longest Road</color>");
             if (g.LargestArmyHolder == p) sb.Append("  <color=#ffd84a>Largest Army</color>");
-            GUILayout.Label(sb.ToString(), _label);
+            GUILayout.Label(sb.ToString(), body);
 
             var hand = g.Hand[p];
-            GUILayout.Label($"Brick {hand[0]}  Wood {hand[1]}  Wool {hand[2]}  Wheat {hand[3]}  Ore {hand[4]}  (= {g.HandSize(p)})", _label);
+            GUILayout.Label($"Brick {hand[0]}  Wood {hand[1]}  Wool {hand[2]}  Wheat {hand[3]}  Ore {hand[4]}  (= {g.HandSize(p)})", body);
 
             sb.Clear();
             var counts = new int[5];
@@ -246,9 +251,9 @@ public sealed class CatanViewer : MonoBehaviour
             }
             sb.Append($"   Knights {g.KnightsPlayed(p)}");
             GUILayout.Label(sb.ToString(), _small);
-            GUILayout.Label($"Pieces left: roads {g.RoadsLeft[p]}, settlements {g.SettlementsLeft[p]}, cities {g.CitiesLeft[p]}   Road length {g.RoadLength[p]}", _small);
+            GUILayout.Label($"Left: {g.RoadsLeft[p]} roads, {g.SettlementsLeft[p]} settlements, {g.CitiesLeft[p]} cities   Road length {g.RoadLength[p]}", _small);
             string why = _session.SeatExplanation[p];
-            if (!string.IsNullOrEmpty(why)) GUILayout.Label("<i>" + why + "</i>", _small);
+            if (!string.IsNullOrEmpty(why)) GUILayout.Label("<i>" + why + "</i>", n > 4 ? _tinyText : _small);
             GUILayout.EndArea();
         }
     }
@@ -259,7 +264,7 @@ public sealed class CatanViewer : MonoBehaviour
         GUILayout.BeginArea(area);
         GUILayout.Label(_session.IsReplay ? "CATAN — replay" : "CATAN — live AI game", _title);
         string phase = g.IsOver ? "Game over" : g.Phase.ToString();
-        if (g.InPairedPhase) phase += " (paired player action phase)";
+        if (g.InPairedPhase && !g.IsOver) phase += " (paired player action phase)";
         GUILayout.Label($"Seed {_seed}   Players {g.N}   Turn {g.Turn}   Actions {g.ActionCount}", _label);
         GUILayout.Label($"Phase: {phase}", _label);
         GUILayout.Label(g.Die1 > 0 ? $"Last roll: {g.Die1} + {g.Die2} = {g.LastRoll}" : "Last roll: —", _label);

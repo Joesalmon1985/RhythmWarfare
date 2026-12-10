@@ -13,3 +13,6 @@ unity/CatanViewer/*.csproj
 unity/CatanViewer/*.sln
 unity/CatanViewer/Builds/
 unity/CatanViewer/Determinism/
+unity/CatanViewer/Screenshots/
+unity/CatanViewer/Screenshots.meta
+unity/CatanViewer/.utmp/

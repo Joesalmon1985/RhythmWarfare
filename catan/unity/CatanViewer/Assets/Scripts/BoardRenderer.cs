@@ -38,6 +38,7 @@ public sealed class BoardRenderer
     private readonly GameObject _robber;
     private readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
     private readonly Shader _shader;
+    private GUIStyle _redPips;
 
     public BoardRenderer(Game game)
     {
@@ -141,23 +142,36 @@ public sealed class BoardRenderer
     }
 
     /// <summary>Draw number tokens and harbour labels. Call from OnGUI.</summary>
-    public void DrawLabels(Camera cam, GUIStyle number, GUIStyle redNumber, GUIStyle small)
+    public void DrawLabels(Camera cam, GUIStyle number, GUIStyle redNumber, GUIStyle pips, GUIStyle harbour)
     {
         for (int h = 0; h < _topo.HexCount; h++)
         {
             int n = _game.Board.HexNumber[h];
             if (n == 0) continue;
             Vector2 s = ToGui(cam, W(_topo.HexX[h], _topo.HexY[h], 0f));
-            var style = n == 6 || n == 8 ? redNumber : number;
-            GUI.Label(new Rect(s.x - 40, s.y - 26, 80, 34), n.ToString(), style);
-            GUI.Label(new Rect(s.x - 40, s.y + 2, 80, 20), new string('•', Board.Pips(n)), style == redNumber ? redNumber : small);
+            bool red = n == 6 || n == 8;
+            GUI.Label(new Rect(s.x - 40, s.y - 26, 80, 34), n.ToString(), red ? redNumber : number);
+            if (red && _redPips == null)
+            {
+                _redPips = new GUIStyle(pips);
+                _redPips.normal.textColor = redNumber.normal.textColor;
+            }
+            GUI.Label(new Rect(s.x - 40, s.y + 2, 80, 20), new string('•', Board.Pips(n)), red ? _redPips : pips);
         }
         for (int i = 0; i < _topo.HarbourEdges.Length; i++)
         {
             Vector2 s = ToGui(cam, HarbourPosition(i));
             int kind = _game.Board.HarbourType[i];
-            string t = kind == Harbour.Generic ? "3:1" : "2:1\n" + ResourceShort[kind];
-            GUI.Label(new Rect(s.x - 40, s.y - 18, 80, 36), t, small);
+            string t = kind == Harbour.Generic ? "3:1\nany" : "2:1\n" + ResourceShort[kind];
+            var r = new Rect(s.x - 40, s.y - 18, 80, 36);
+            // White text with a dark outline reads on every marker colour and on the sea.
+            var old = GUI.contentColor;
+            GUI.contentColor = Color.black;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if (dx != 0 || dy != 0) GUI.Label(new Rect(r.x + dx, r.y + dy, r.width, r.height), t, harbour);
+            GUI.contentColor = old;
+            GUI.Label(r, t, harbour);
         }
     }
 
@@ -183,9 +197,12 @@ public sealed class BoardRenderer
     private GameObject Block(string name, Vector3 pos, float size)
     {
         var outline = Prim(PrimitiveType.Cube, name, pos, Vector3.one * (size + 0.07f), Quaternion.identity, Color.black);
-        var inner = Prim(PrimitiveType.Cube, "Fill", Vector3.zero, Vector3.one * (size / (size + 0.07f)), Quaternion.identity, Color.grey);
+        float ratio = size / (size + 0.07f);
+        var inner = Prim(PrimitiveType.Cube, "Fill", Vector3.zero, Vector3.one * ratio, Quaternion.identity, Color.grey);
         inner.transform.SetParent(outline.transform, false);
-        inner.transform.localPosition = new Vector3(0, 0.1f, 0);
+        // Raise the fill so its top sits just above the outline's top: seen from above, a coloured
+        // square with a black border.
+        inner.transform.localPosition = new Vector3(0, (1f - ratio) / 2f + 0.05f, 0);
         return outline;
     }
 

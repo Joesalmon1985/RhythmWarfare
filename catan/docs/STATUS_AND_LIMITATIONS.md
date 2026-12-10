@@ -10,18 +10,13 @@
 | Heuristic AIs with trading, configurable weights | Complete | `AiTests`; tournaments: balanced 34%, development 32%, expansionist 23%, random 0.5% |
 | Headless CLI: single game, batches, tournaments, stats, replays, benchmarks | Complete | `docs/results/benchmark.txt`: 805–1,474 games/s per thread (6 and 3 players), 6,471 games/s on 8 threads |
 | Neural-network interface + Python | Complete (numpy example run) | `TrainingTests`; `python/train_reinforce_numpy.py` ran for 1-vs-random and self-play; exported trajectories read back in Python |
-| Unity viewer | Written and compiled; **not yet run in Unity** | Scripts compile against Unity 6000.3.28f1's own `UnityEngine`/`UnityEditor` DLLs with no errors or warnings. `ViewerTests` show the session the viewer drives yields exactly the headless game, and that reading state each frame changes nothing |
-| Unity vs headless identical outcomes | Verified on Unity's runtime | 1,000 games run on Unity's bundled Mono runtime and on .NET 10: every seed, winner, action count, turn count and final state hash identical (`docs/results/determinism.txt`) |
+| Unity viewer | Complete, run in Unity 6000.3.28f1 | Played 4- and 6-player live games to a winner in Play mode and loaded a CLI replay (screenshots in `docs/screenshots/`). `ViewerTests` show the session the viewer drives yields exactly the headless game, and that reading state each frame changes nothing |
+| Unity vs headless identical outcomes | Verified | Inside the Unity Editor, Catan > Determinism Report (100 games, 3–6 players) is identical line by line to `catan hashes`; 1,000 games on Unity's bundled Mono vs .NET 10 also identical; a 5-player CLI replay loaded in the viewer ends with the same winner and final state hash (`docs/results/determinism.txt`) |
 
 ## Known limitations
 
-1. **The Unity viewer has not been opened in the Editor.** This machine's Unity Editor has no active licence
-   (`unity license status`: signed in, no licence), so the Editor would not start. The project was
-   therefore written as plain files (scripts, package manifest, project version) rather than created by the
-   Editor. Everything that can be checked without the Editor was checked (see above). What has *not* been
-   seen: the actual picture (colours, sizes, label placement, camera fit), the IMGUI layout at different window
-   sizes, and the frame rate at top speed. The first time it is opened, Unity will generate `.meta` files,
-   `ProjectSettings` defaults and the `Library` folder; those `.meta` files should then be committed.
+1. **The Unity viewer was checked in the Editor's Game view at 1280×720 only.** Other window sizes and a
+   standalone player build were not tried. The frame rate at the top speed (20,000 actions per second) was not measured.
 2. **PyTorch was not installed**, so `python/train_reinforce_torch.py` has not been run. The numpy version
    (same algorithm, same environment) was run.
 3. **The heuristic AIs are simple.** They are rule-of-thumb players with configurable weights, not strong
