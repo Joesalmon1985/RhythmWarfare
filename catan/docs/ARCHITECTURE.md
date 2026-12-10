@@ -26,7 +26,7 @@ catan/
 | AI Players | `Catan.Engine/AI` | `IPolicy.Choose(Observation, legal actions, out explanation)`. Policies only ever see an `Observation`. |
 | Headless Runner | `Catan.Engine/Runner` + `Catan.Cli` | `GameRunner` drives one game with one policy per seat; the CLI adds batches, tournaments, benchmarks and replays. |
 | Training Interface | `Catan.Engine/Training` + `Catan.Cli train-server` + `python/` | Fixed action ids, legal masks, float observation vectors, rewards; Python talks to the C# engine over stdin/stdout JSON lines. |
-| Unity Viewer | `unity/CatanViewer` | Draws a `Game` and advances it with the same `GameRunner`; replays are re-simulated from seed + actions. |
+| Unity Viewer | `unity/CatanViewer` | Draws a `Game` and advances it through `Runner/PlaybackSession` (a `GameRunner` for live games, or re-simulation of a replay). It only calls `Step()` and reads state. |
 
 ## The engine interface
 

@@ -1,0 +1,14 @@
+# Unity runtime vs headless determinism (2026-12-10)
+
+sh unity/determinism/check.sh <Unity 6000.3.28f1 Editor/Data> 250
+Unity's bundled Mono (Mono JIT 6.13.0, the Editor's scripting runtime) vs .NET 10 CLI, same Catan.Engine.dll.
+IDENTICAL: 1000 games (250 each for 3, 4, 5, 6 players; random policy line-ups) -
+seed, winner, action count, turns and final state hash match on every line. 0 games without a winner.
+
+First lines of the report:
+# players seed winner actions turns hash policies
+3 2049919209266425040 1 179 50 38dde5319933280d random,balanced,random
+3 3805800606043968203 2 292 59 d3be8a8ade09b055 development,random,expansionist
+3 11905656838502086343 2 206 48 1211ac8fc0e2bdb4 development,random,expansionist
+3 15081689579216720894 1 398 72 ee49c7e2babcb3ba expansionist,development,development
+3 6416280578766270612 1 226 54 c3a3de7d7c5bdbd1 random,balanced,random

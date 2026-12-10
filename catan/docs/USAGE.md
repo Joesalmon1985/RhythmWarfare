@@ -1,0 +1,119 @@
+# Using the CATAN simulation
+
+All commands run from the `catan/` folder. Requirements: the .NET 10 SDK; Python 3.9+ with `numpy` for the
+training example; Unity 6000.3 (6.3) for the viewer.
+
+```powershell
+dotnet build Catan.slnx -c Release        # engine, CLI, tests
+dotnet test tests/Catan.Tests -c Release  # all rules, invariant, AI, training and viewer tests
+```
+
+The CLI is `src/Catan.Cli/bin/Release/net10.0/catan.dll`. Below it is written `catan`; in PowerShell use
+`dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll <command> ...`. `catan help` lists every option.
+
+## 1. One game
+
+```powershell
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll play --players 4 --policies balanced,expansionist,development,random --seed 7
+```
+
+Prints every event with each AI's explanation and the final result. Add `--replay game7.txt` to save a replay,
+`--quiet` to print only the result, `--layout beginner` for the fixed starter board (3–4 players).
+
+Policies: `random`, `balanced`, `expansionist`, `development`, or `heuristic:<weights file>`.
+Make a weights file with `catan weights --preset balanced > my.txt`, edit the numbers, and use
+`--policies heuristic:my.txt,balanced,...`.
+
+## 2. Many games, tournaments and statistics
+
+```powershell
+# 10,000 games, player counts cycling 3..6, policies cycled per seat, 8 threads, per-game CSV
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll batch --games 10000 --players 3-6 --policies balanced,development,expansionist,random --threads 8 --csv games.csv
+
+# Tournament: every seat drawn at random from a pool, so seating and line-ups are randomised (reproducibly)
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll tournament --games 4000 --players 4 --pool random,balanced,expansionist,development --seed 99 --threads 8
+```
+
+The report gives: games, wins and win rate per policy, win rate by seat position relative to the first player,
+average turns and decisions, truncated games, invalid actions, resources produced/spent/stolen, cards bought and
+played, trades proposed/completed, maritime trades, Longest Road and Largest Army frequency, and throughput.
+`--replays dir` writes one replay per game. `--max-turns N` sets the safety limit (a game that reaches it is
+*truncated*, never given a winner).
+
+Every game's seed is derived from `--seed` and the game index, so a batch is reproducible.
+
+## 3. Replays
+
+```powershell
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll play --seed 7 --players 6 --replay game7.txt --quiet
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll replay --file game7.txt          # re-simulates; checks the final state hash
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll replay --file game7.txt --print  # prints the events
+```
+
+A replay is a text file: configuration, seed, policy names, then one action per line with the AI's explanation.
+Replays are re-simulated from the seed, so the board, dice and deck come out the same.
+
+## 4. Validation and benchmarks
+
+```powershell
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll validate --games 10000 --threads 8   # invariants after every action, illegal-action probes, replay checks
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll bench --games 3000 --players 4 --policies balanced
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll hashes --games 25                    # determinism report (see section 7)
+```
+
+Results recorded on the build machine are in `docs/results/`.
+
+## 5. Training a neural network
+
+See `python/README.md` for the observation and action spaces and the JSON-lines protocol.
+
+```powershell
+dotnet build src/Catan.Cli -c Release
+cd python
+python train_reinforce_numpy.py --episodes 40 --players 3 --opponents random   # 1 network vs heuristics/random
+python train_reinforce_numpy.py --selfplay --players 4                          # self-play: every seat is the network
+python train_reinforce_torch.py --episodes 200                                  # same with PyTorch (needs torch)
+```
+
+`catan_env.CatanEnv(players=..., agents=[seats], opponents=[...], randomize_seats=True)` covers one network
+against heuristics, several networks, self-play and randomised seating. Evaluation against the baselines is
+`evaluate()` in the training scripts. To export trajectories for offline learning:
+
+```powershell
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll export --games 1000 --players 4 --policies balanced,development,expansionist,random --out traj.bin
+```
+
+and read them with `catan_env.read_trajectories("traj.bin")`.
+
+## 6. The Unity viewer
+
+1. Build the engine into the viewer (only needed after engine changes; the committed DLL is current):
+   `powershell -File unity/sync_engine.ps1` (or `sh unity/sync_engine.sh`).
+2. Open `unity/CatanViewer` with Unity 6000.3.28f1 (Unity Hub → Add project from disk).
+3. Press **Play**. No scene setup is needed: `ViewerBootstrap` creates the viewer in whatever scene is open,
+   and a four-player game starts.
+
+Controls (right-hand panel): **New Game** (new seed, or the seed typed in the Seed box), **Restart** (same seed
+and players), **Pause/Resume**, **Step** (one action, pauses), **Slower/Faster** (1 to 20,000 actions per
+second; at high speed many actions are applied per frame), player count **−/+** and one button per seat that
+cycles its AI, **Load Replay** / **Save Replay** with the file path box.
+
+The left panel shows each player: colour, name and AI, victory points (hidden VP shown to the spectator),
+the five resources, development cards held, knights, pieces left, road length, Longest Road / Largest Army,
+and the AI's latest explanation. The deciding player has a yellow frame; in 5–6 player games the turn's
+paired players are tagged **[P1]** and **[P2]**. The right panel shows seed, turn, phase, last roll, bank,
+development cards left, the leader, the winner, the last decision and recent events.
+
+The viewer only calls `PlaybackSession.Step()` and reads state; the engine DLL holds every rule.
+
+## 7. Determinism between Unity and headless runs
+
+Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:
+
+* **Without a Unity licence**: `sh unity/determinism/check.sh "<Unity Editor>/Data" 250` compiles a tiny
+  program against `Catan.Engine.dll`, runs 1,000 live AI games (250 for each player count) on Unity's bundled
+  Mono runtime and the same games through the CLI, and diffs seed, winner, action count, turns and final state
+  hash for every game.
+* **Inside the Unity Editor**: menu **Catan → Determinism Report** (or batch mode:
+  `-executeMethod CatanDeterminismMenu.RunBatch`) writes `Determinism/unity_hashes.txt`; compare it with
+  `catan hashes --games 25 --out cli.txt`.
