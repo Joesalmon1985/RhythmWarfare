@@ -7,7 +7,7 @@ namespace Catan.Core
         PairedPhaseStarted,// Player = player 2
         SettlementBuilt,   // Player, A = vertex, B = 1 if setup
         CityBuilt,         // Player, A = vertex
-        RoadBuilt,         // Player, A = edge, B = 1 if free
+        RoadBuilt,         // Player, A = edge, B = 0 paid, 1 free (Road Building), 2 setup
         DiceRolled,        // Player, A = die 1, B = die 2
         Produced,          // Player, A = resource, B = amount
         ProductionBlocked, // A = resource, B = demand that the supply could not meet

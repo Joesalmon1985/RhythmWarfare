@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using Catan.Core;
+
+namespace Catan.AI
+{
+    /// <summary>
+    /// A decision maker for one seat. Policies only receive an <see cref="Observation"/> and the legal actions.
+    /// Domestic trade proposals are never in <paramref name="legal"/> (bundles are unbounded); a policy may return
+    /// one whenever <c>obs.CanProposeTrade</c> is true. An illegal choice is rejected by the engine and counted.
+    /// </summary>
+    public interface IPolicy
+    {
+        string Name { get; }
+
+        /// <summary>Called once per game before the first decision.</summary>
+        void Reset(int seat, int players, ulong seed);
+
+        /// <param name="explanation">A short reason from the actual decision logic, or null.</param>
+        GameAction Choose(Observation obs, IReadOnlyList<GameAction> legal, out string explanation);
+    }
+
+    public static class PolicyFactory
+    {
+        public static readonly string[] Known = { "random", "balanced", "expansionist", "development" };
+
+        /// <summary>"random", a heuristic preset name, or "heuristic:path/to/weights.txt".</summary>
+        public static IPolicy Create(string spec)
+        {
+            string s = spec.Trim();
+            string lower = s.ToLowerInvariant();
+            if (lower == "random") return new RandomPolicy();
+            if (lower.StartsWith("heuristic:")) return new HeuristicPolicy(HeuristicWeights.Load(s.Substring(10)));
+            var w = HeuristicWeights.Preset(lower);
+            if (w != null) return new HeuristicPolicy(w);
+            throw new System.ArgumentException($"Unknown policy '{spec}'. Known: {string.Join(", ", Known)}, heuristic:<file>");
+        }
+    }
+}

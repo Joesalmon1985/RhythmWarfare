@@ -435,7 +435,7 @@ namespace Catan.Core
                 case ActionType.PlaceRoad:
                     if (Phase == Phase.SetupRoad)
                     {
-                        PutRoad(p, a.Arg, true);
+                        PutRoad(p, a.Arg, true, setup: true);
                         SetupIndex++;
                         if (SetupIndex >= _setupOrder.Length) StartTurn(FirstPlayer);
                         else Phase = Phase.SetupSettlement;
@@ -717,12 +717,12 @@ namespace Catan.Core
             }
         }
 
-        private void PutRoad(int p, int e, bool free)
+        private void PutRoad(int p, int e, bool free, bool setup = false)
         {
             EdgeOwner[e] = p;
             RoadsLeft[p]--;
             Stats[p].RoadsBuilt++;
-            Emit(EventType.RoadBuilt, p, e, free ? 1 : 0);
+            Emit(EventType.RoadBuilt, p, e, setup ? 2 : free ? 1 : 0);
             RoadLength[p] = ComputeLongestRoad(p);
             UpdateLongestRoad();
         }

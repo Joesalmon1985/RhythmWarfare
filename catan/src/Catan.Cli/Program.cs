@@ -1,1 +1,36 @@
-﻿Console.WriteLine("Hello, World!");
+﻿using System.Diagnostics;
+using System.Globalization;
+using Catan.AI;
+using Catan.Cli;
+using Catan.Core;
+using Catan.Runner;
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
+{
+    Console.WriteLine(Cli.Help);
+    return 0;
+}
+var opts = Cli.ParseOptions(args.Skip(1).ToArray());
+try
+{
+    switch (args[0])
+    {
+        case "play": return Commands.Play(opts);
+        case "batch": return Commands.Batch(opts, tournament: false);
+        case "tournament": return Commands.Batch(opts, tournament: true);
+        case "replay": return Commands.ReplayCmd(opts);
+        case "bench": return Commands.Bench(opts);
+        case "validate": return Commands.Validate(opts);
+        case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
+        case "train-server": return TrainServer.Run(opts);
+        default: Console.Error.WriteLine("Unknown command. " + Cli.Help); return 2;
+    }
+}
+catch (ArgumentException e)
+{
+    Console.Error.WriteLine("Error: " + e.Message);
+    return 2;
+}
