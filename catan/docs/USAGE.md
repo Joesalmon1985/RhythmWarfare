@@ -161,6 +161,27 @@ While you play, the panels show only what your seat may know: other players' dev
 count and their hidden victory points are not shown. Every action you take is checked by the engine exactly
 like an AI's action; the controls only offer what the engine lists as legal.
 
+### The advised game (Windows exe)
+
+`out/player/CatanVsAI.exe` opens straight into a 4-player game: you (Red) against three copies of the strongest
+heuristic AI (`development`), with the trained network advising you. At each of your decisions a strip above the
+board lists the network's **top three moves**, most likely first, with how likely it is to pick each one and its
+estimate of your win chance. Press **1**, **2** or **3** (or click the line) to play that move; places on the board
+carry matching numbered markers. The network only suggests: every move is still yours and is checked by the engine,
+and the normal controls under the board remain for any move not in the list. The advice uses only what your seat
+can see. *New Game* starts another game; the right-hand panel can change the seats, and the "Neural network
+advises the human seat" box turns the advice off.
+
+Build it (the Unity Editor must be closed, or use the menu *Catan > Build Windows Player*):
+
+```
+unity build unity/CatanViewer --target StandaloneWindows64 --execute-method CatanBuild.BuildWindows
+```
+
+The exe needs the files next to it (`CatanVsAI_Data`, `UnityPlayer.dll` and so on); copy the whole
+`out/player` folder to move it. `CatanVsAI.exe -selftest <folder> [-seed N]` plays the human seat by always
+taking suggestion 1, saves screenshots and `result.txt` to the folder and quits (a check that the build works).
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:

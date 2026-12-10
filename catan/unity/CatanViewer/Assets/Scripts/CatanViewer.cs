@@ -16,8 +16,10 @@ public sealed class CatanViewer : MonoBehaviour
     private static readonly float[] Speeds = { 1, 2, 4, 8, 15, 30, 60, 120, 250, 500, 1000, 5000, 20000 };
 
     // Settings applied by New Game.
+    // Default game: you (advised by the trained network) against three copies of the strongest heuristic.
     private int _players = 4;
-    private readonly string[] _seatPolicy = { "balanced", "expansionist", "development", "random", "balanced", "development" };
+    private readonly string[] _seatPolicy = { "human", "development", "development", "development", "development", "development" };
+    private bool _advisorOn = true;
     private string _seedText = "";
     private string _replayPath = "";
 
@@ -49,6 +51,7 @@ public sealed class CatanViewer : MonoBehaviour
         _cam.nearClipPlane = 0.1f; _cam.farClipPlane = 100f;
         _white = new Texture2D(1, 1); _white.SetPixel(0, 0, Color.white); _white.Apply();
         Application.targetFrameRate = 60;
+        ReadSelfTestArgs();
         NewGame(newSeed: true);
     }
 
@@ -56,6 +59,7 @@ public sealed class CatanViewer : MonoBehaviour
 
     private void NewGame(bool newSeed)
     {
+        GUIUtility.keyboardControl = 0;   // so keys 1-3 go to the game, not the seed box
         if (newSeed)
         {
             if (!ulong.TryParse(_seedText.Trim(), out _seed))
@@ -63,8 +67,14 @@ public sealed class CatanViewer : MonoBehaviour
         }
         var pols = new string[_players];
         for (int p = 0; p < _players; p++) pols[p] = _seatPolicy[p] == "nn" ? "nn:" + NetworkPath : _seatPolicy[p];
-        Begin(PlaybackSession.Live(new GameConfig { Players = _players, Seed = _seed }, pols));
+        var s = PlaybackSession.Live(new GameConfig { Players = _players, Seed = _seed }, pols);
+        Begin(s);
         _status = "New game, seed " + _seed;
+        if (_advisorOn && s.HumanSeat >= 0)
+        {
+            try { s.SetHumanAdvisor(NeuralPolicy.LoadShared(NetworkPath)); }
+            catch (Exception e) { _status = "No advice: could not load the network (" + e.Message + ")"; }
+        }
     }
 
     private void LoadReplay()
@@ -106,6 +116,7 @@ public sealed class CatanViewer : MonoBehaviour
     {
         if (_session == null) return;
         _stepsLastFrame = 0;
+        if (_selfTestDir != null) SelfTestTick();
         if (_session.HumanSeat >= 0)
         {
             // The person's choice from the last OnGUI: the engine checks it like any other action.
@@ -113,8 +124,8 @@ public sealed class CatanViewer : MonoBehaviour
             {
                 var a = _human.Picked.Value;
                 _human.Picked = null;
-                if (_session.ApplyHuman(a)) _stepsLastFrame++;
-                else _status = "Not allowed: " + a;
+                if (_session.ApplyHuman(a)) { _stepsLastFrame++; UnityEngine.Debug.Log("Human move: " + a); }
+                else { _status = "Not allowed: " + a; _refused++; }
             }
         }
         if (!_paused && !_session.IsOver)
@@ -151,16 +162,65 @@ public sealed class CatanViewer : MonoBehaviour
         }
     }
 
+    // ---------------------------------------------------------------- self-test (built player only)
+
+    // CatanVsAI.exe -selftest <folder> [-seed N]: plays the human seat by always taking suggestion 1, saves
+    // screenshots and a result file to the folder, then quits. Used to check a build without a person.
+    private string _selfTestDir;
+    private int _selfTestHold, _shots, _refused, _humanMoves;
+    private bool _selfTestDone;
+
+    private void ReadSelfTestArgs()
+    {
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i + 1 < args.Length; i++)
+        {
+            if (args[i] == "-selftest") _selfTestDir = args[i + 1];
+            if (args[i] == "-seed") _seedText = args[i + 1];
+        }
+        if (_selfTestDir == null) return;
+        Directory.CreateDirectory(_selfTestDir);
+        _speed = 8;
+        Application.runInBackground = true;
+    }
+
+    private void SelfTestTick()
+    {
+        if (_selfTestHold > 0) { _selfTestHold--; return; }
+        if (_session.IsOver)
+        {
+            if (_selfTestDone) { Application.Quit(); return; }
+            var g = _session.Game;
+            Shot("3_game_over");
+            File.WriteAllText(Path.Combine(_selfTestDir, "result.txt"),
+                $"seed {_seed}\nplayers {string.Join(",", _session.Policies)}\nadvisor {_session.HasAdvisor}\nwinner {g.Winner}\nturns {g.Turn}\nhuman moves {_humanMoves}\nrefused {_refused}\ntruncated {g.Truncated}\n");
+            _selfTestDone = true; _selfTestHold = 10;
+            return;
+        }
+        if (!_session.IsHumanTurn) return;
+        var advice = _session.Advice(3, out _);
+        if (advice.Count == 3 && (_shots == 0 || (_shots == 1 && _session.Game.Turn >= 12)))
+        {
+            Shot(_shots == 0 ? "1_setup_advice" : "2_midgame_advice");
+            _shots++; _selfTestHold = 5;
+            return;
+        }
+        if (advice.Count > 0) { _human.Picked = advice[0].Action; _humanMoves++; }
+    }
+
+    private void Shot(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(_selfTestDir, name + ".png"));
+
     // ---------------------------------------------------------------- layout
 
     private float LeftW => 360 * _ui;
     private float RightW => 400 * _ui;
     private float HumanH => _session != null && _session.HumanSeat >= 0 ? 200 * _ui : 0;
+    private float AdviceH => _session != null && _session.HasAdvisor ? 150 * _ui : 0;
 
     private void FitCamera()
     {
         float w = Mathf.Max(100, Screen.width - LeftW - RightW);
-        float h = Mathf.Max(100, Screen.height - HumanH);
+        float h = Mathf.Max(100, Screen.height - HumanH - AdviceH);
         _cam.pixelRect = new Rect(LeftW, HumanH, w, h);
         Vector2 half = _board.HalfExtents;
         float aspect = w / h;
@@ -207,11 +267,81 @@ public sealed class CatanViewer : MonoBehaviour
             Swatch(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), new Color(0.12f, 0.12f, 0.14f, 0.97f));
             _human.DrawPanel(new Rect(r.x + 10, r.y + 6, r.width - 20, r.height - 12), _session, _label, _bold, _small, _ui);
         }
+        if (_session.HasAdvisor) DrawAdvice(new Rect(LeftW, 0, Screen.width - LeftW - RightW, AdviceH));
 
         DrawBackground(new Rect(0, 0, LeftW, Screen.height));
         DrawBackground(new Rect(Screen.width - RightW, 0, RightW, Screen.height));
         DrawPlayers(new Rect(4, 4, LeftW - 8, Screen.height - 8));
         DrawInfoAndControls(new Rect(Screen.width - RightW + 4, 4, RightW - 8, Screen.height - 8));
+    }
+
+    // ---------------------------------------------------------------- network advice
+
+    private GUIStyle _adviceButton, _marker;
+    private static readonly Color[] AdviceColours = { new Color(0.2f, 0.85f, 1f), new Color(0.75f, 0.55f, 1f), new Color(1f, 0.6f, 0.75f) };
+
+    /// <summary>
+    /// The network's top three moves for the person's decision. Keys 1, 2, 3 (or a click) pick one; the
+    /// choice goes to the engine like any other move. The network only suggests: it never moves for you.
+    /// </summary>
+    private void DrawAdvice(Rect r)
+    {
+        var advice = _session.Advice(3, out var text);
+        Swatch(r, _session.IsHumanTurn ? AdviceColours[0] : new Color(0.3f, 0.3f, 0.33f));
+        Swatch(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), new Color(0.1f, 0.12f, 0.16f, 0.97f));
+        if (_adviceButton == null)
+        {
+            _adviceButton = new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(15 * _ui), richText = true, wordWrap = false, clipping = TextClipping.Clip };
+            _marker = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = Mathf.RoundToInt(16 * _ui) };
+            _marker.normal.textColor = Color.black;
+        }
+        GUILayout.BeginArea(new Rect(r.x + 10, r.y + 6, r.width - 20, r.height - 12));
+        if (_session.IsOver) GUILayout.Label("Game over.", _bold);
+        else if (!_session.IsHumanTurn) GUILayout.Label("<b>Neural network advisor</b> — waiting for the other players…", _label);
+        else
+        {
+            GUILayout.Label($"<b>Neural network's top moves</b>  (it rates your win chance at {_session.AdviceWinChance * 100:0}%) — press <b>1</b>, <b>2</b> or <b>3</b>, or use the controls below", _label);
+            for (int k = 0; k < advice.Count; k++)
+            {
+                var c = AdviceColours[k];
+                string hex = ColorUtility.ToHtmlStringRGB(c);
+                if (GUILayout.Button($"<color=#{hex}><b>{k + 1}</b></color>   {text[k]}   <color=#aaaaaa>({advice[k].Probability * 100:0}%)</color>", _adviceButton, GUILayout.Height(30 * _ui)))
+                    _human.Picked = advice[k].Action;
+            }
+        }
+        GUILayout.EndArea();
+
+        if (!_session.IsHumanTurn) return;
+        // Number the suggested places on the board.
+        for (int k = advice.Count - 1; k >= 0; k--)
+        {
+            var a = advice[k].Action;
+            Vector2 p;
+            switch (a.Type)
+            {
+                case ActionType.PlaceSettlement:
+                case ActionType.BuildCity: p = _board.VertexScreen(_cam, a.Arg); break;
+                case ActionType.PlaceRoad: p = _board.EdgeScreen(_cam, a.Arg); break;
+                case ActionType.MoveRobber: p = _board.HexScreen(_cam, a.Arg) - new Vector2(0, 34 * _ui); break;
+                default: continue;
+            }
+            float d = 26 * _ui;
+            var box = new Rect(p.x - d / 2, p.y - d / 2, d, d);
+            Swatch(new Rect(box.x - 2, box.y - 2, box.width + 4, box.height + 4), Color.black);
+            Swatch(box, AdviceColours[k]);
+            if (GUI.Button(box, (k + 1).ToString(), _marker)) _human.Picked = a;
+        }
+
+        // Keys 1-3 choose a suggestion.
+        var e = Event.current;
+        if (e.type == UnityEngine.EventType.KeyDown)
+        {
+            int idx = -1;
+            if (e.keyCode == KeyCode.Alpha1 || e.keyCode == KeyCode.Keypad1) idx = 0;
+            else if (e.keyCode == KeyCode.Alpha2 || e.keyCode == KeyCode.Keypad2) idx = 1;
+            else if (e.keyCode == KeyCode.Alpha3 || e.keyCode == KeyCode.Keypad3) idx = 2;
+            if (idx >= 0 && idx < advice.Count && GUIUtility.keyboardControl == 0) { _human.Picked = advice[idx].Action; e.Use(); }
+        }
     }
 
     private void DrawBackground(Rect r)
@@ -288,7 +418,7 @@ public sealed class CatanViewer : MonoBehaviour
     {
         var g = _session.Game;
         GUILayout.BeginArea(area);
-        GUILayout.Label(_session.IsReplay ? "CATAN — replay" : "CATAN — live AI game", _title);
+        GUILayout.Label(_session.IsReplay ? "CATAN — replay" : _session.HumanSeat >= 0 ? "CATAN — you vs the AIs" : "CATAN — live AI game", _title);
         string phase = g.IsOver ? "Game over" : g.Phase.ToString();
         if (g.InPairedPhase && !g.IsOver) phase += " (paired player action phase)";
         GUILayout.Label($"Seed {_seed}   Players {g.N}   Turn {g.Turn}   Actions {g.ActionCount}", _label);
@@ -344,6 +474,7 @@ public sealed class CatanViewer : MonoBehaviour
             }
             GUILayout.EndHorizontal();
         }
+        if (File.Exists(NetworkPath)) _advisorOn = GUILayout.Toggle(_advisorOn, " Neural network advises the human seat", _small);
         GUILayout.BeginHorizontal();
         GUILayout.Label("Seed (blank = new):", _small, GUILayout.Width(150 * _ui));
         _seedText = GUILayout.TextField(_seedText);

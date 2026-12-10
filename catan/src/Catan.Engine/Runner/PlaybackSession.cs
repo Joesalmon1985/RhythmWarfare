@@ -88,9 +88,55 @@ namespace Catan.Runner
         {
             if (!IsHumanTurn) return false;
             int p = Game.CurrentPlayer;
+            if (_advisor != null) _humanObs.Fill(Game, p);
             if (!_runner.ApplyExternal(a, null)) return false;
+            _advisor?.NoteChosen(_humanObs, a);
             Record(p, null);
             return true;
+        }
+
+        // ---------------------------------------------------------------- advice for the person
+
+        private NeuralPolicy _advisor;
+        private readonly Observation _humanObs = new Observation();
+        private readonly List<GameAction> _adviceLegal = new List<GameAction>(128);
+        private readonly List<NeuralPolicy.Suggestion> _advice = new List<NeuralPolicy.Suggestion>();
+        private readonly List<string> _adviceText = new List<string>();
+        private int _adviceAt = -1;
+
+        public bool HasAdvisor => _advisor != null;
+
+        /// <summary>The advising network's estimate of the person's win chance at the current decision (0-1).</summary>
+        public float AdviceWinChance { get; private set; }
+
+        /// <summary>
+        /// Let a trained network advise the human seat. It sees only that seat's Observation, exactly as if it
+        /// were playing the seat, and never chooses: the person does.
+        /// </summary>
+        public void SetHumanAdvisor(Catan.Training.PolicyNetwork net)
+        {
+            if (HumanSeat < 0) throw new InvalidOperationException("There is no human seat to advise.");
+            _advisor = new NeuralPolicy(net, sample: false, name: "advisor");
+            _advisor.Reset(HumanSeat, Game.N, Rng.Mix(Game.Config.Seed, 0xA1UL + (ulong)HumanSeat));
+            _adviceAt = -1;
+        }
+
+        /// <summary>
+        /// The advising network's top options for the person's current decision, most likely first, with text
+        /// for each (same order). Empty when there is no advisor or it is not the person's decision.
+        /// </summary>
+        public IReadOnlyList<NeuralPolicy.Suggestion> Advice(int k, out IReadOnlyList<string> text)
+        {
+            text = _adviceText;
+            if (_advisor == null || !IsHumanTurn) { _advice.Clear(); _adviceText.Clear(); _adviceAt = -1; return _advice; }
+            if (_adviceAt == StepsTaken) return _advice;   // same decision as last time
+            _humanObs.Fill(Game, Game.CurrentPlayer);
+            Game.GetLegalActions(_adviceLegal);
+            AdviceWinChance = _advisor.Suggest(_humanObs, _adviceLegal, k, _advice);
+            _adviceText.Clear();
+            foreach (var sug in _advice) _adviceText.Add(MoveText.ForPlayer(_humanObs, sug.Action, Names));
+            _adviceAt = StepsTaken;
+            return _advice;
         }
 
         /// <summary>Legal actions for the deciding human, proposals excluded (any bundle is checked by the engine).</summary>

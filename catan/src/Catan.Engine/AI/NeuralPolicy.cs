@@ -41,13 +41,53 @@ namespace Catan.AI
             _f.Reset(seat, players, seed);
         }
 
-        public GameAction Choose(Observation obs, IReadOnlyList<GameAction> legal, out string explanation)
+        /// <summary>Scores every option for this decision; fills _probs and returns the value estimate.</summary>
+        private float Score(Observation obs, IReadOnlyList<GameAction> legal)
         {
             int key = obs.Turn * 2 + (obs.InPairedPhase ? 1 : 0);
             if (key != _propKey) { _propKey = key; _propCount = 0; }
             _f.Build(obs, legal, _propCount < MaxProposalsPerTurn);
+            return Net.Forward(_f.Idx, _f.Val, _f.Nnz, _f.Legal, _f.LegalCount, _f.Phi, _probs, _act);
+        }
+
+        /// <summary>One option the network suggests, with how likely it is to choose it.</summary>
+        public struct Suggestion
+        {
+            public GameAction Action;
+            public float Probability;
+        }
+
+        /// <summary>
+        /// The network's top <paramref name="k"/> options for this decision, most likely first (advice for a person).
+        /// Uses only the Observation, like Choose. Returns the network's estimate of this seat's win chance (0-1).
+        /// Call <see cref="NoteChosen"/> with whatever is then played, so the per-turn proposal limit stays in step.
+        /// </summary>
+        public float Suggest(Observation obs, IReadOnlyList<GameAction> legal, int k, List<Suggestion> into)
+        {
+            into.Clear();
+            float v = Score(obs, legal);
             int n = _f.LegalCount;
-            float v = Net.Forward(_f.Idx, _f.Val, _f.Nnz, _f.Legal, n, _f.Phi, _probs, _act);
+            var order = new List<int>(n);
+            for (int i = 0; i < n; i++) order.Add(i);
+            // Most likely first; ties keep the engine's order, so the advice is deterministic.
+            order.Sort((a, b) => _probs[b] != _probs[a] ? _probs[b].CompareTo(_probs[a]) : a.CompareTo(b));
+            for (int i = 0; i < n && i < k; i++)
+                into.Add(new Suggestion { Action = _f.LegalActions[order[i]], Probability = _probs[order[i]] });
+            return Math.Max(0, Math.Min(1, v));
+        }
+
+        /// <summary>Tell an advising network what its seat actually played (counts trade proposals per turn).</summary>
+        public void NoteChosen(Observation obs, GameAction a)
+        {
+            int key = obs.Turn * 2 + (obs.InPairedPhase ? 1 : 0);
+            if (key != _propKey) { _propKey = key; _propCount = 0; }
+            if (a.Type == ActionType.ProposeTrade) _propCount++;
+        }
+
+        public GameAction Choose(Observation obs, IReadOnlyList<GameAction> legal, out string explanation)
+        {
+            float v = Score(obs, legal);
+            int n = _f.LegalCount;
 
             int pick = 0;
             if (Sample)

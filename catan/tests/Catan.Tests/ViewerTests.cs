@@ -143,5 +143,67 @@ namespace Catan.Tests
                 if (line.Contains("buys a development card") && !line.StartsWith("Red"))
                     Assert.That(line.Contains("("), Is.False, line);
         }
-    }
+    
+        [Test]
+        public void Following_the_advisors_first_choice_plays_the_networks_game([Values(3, 4, 6)] int players)
+        {
+            // A person who always takes suggestion 1 must play exactly the game the network plays from that seat:
+            // the advice is the network's own ranking, from the same Observation.
+            var net = Catan.Training.PolicyNetwork.CreateDefault(9, 32, 32);
+            ulong seed = 500 + (ulong)players;
+            var opp = Enumerable.Range(1, players - 1).Select(p => Pool[1 + p % 3]).ToArray();
+            var cfg = new GameConfig { Players = players, Seed = seed, MaxTurns = 150 };
+
+            var seats = new IPolicy[players];
+            seats[0] = new NeuralPolicy(net);
+            for (int p = 1; p < players; p++) seats[p] = PolicyFactory.Create(opp[p - 1]);
+            var headless = GameRunner.Play(cfg.Clone(), seats);
+
+            var s = PlaybackSession.Live(cfg.Clone(), new[] { "human" }.Concat(opp).ToArray());
+            s.SetHumanAdvisor(net);
+            int humanMoves = 0;
+            while (!s.IsOver)
+            {
+                if (!s.IsHumanTurn) { Assert.That(s.Step(), Is.True); continue; }
+                var advice = s.Advice(3, out var text);
+                Assert.That(advice.Count, Is.GreaterThan(0));
+                Assert.That(advice.Count, Is.LessThanOrEqualTo(3));
+                Assert.That(text.Count, Is.EqualTo(advice.Count));
+                for (int k = 1; k < advice.Count; k++) Assert.That(advice[k].Probability, Is.LessThanOrEqualTo(advice[k - 1].Probability));
+                foreach (var t in text) Assert.That(t, Is.Not.Empty.And.Not.Contains("{p"));
+                Assert.That(s.ApplyHuman(advice[0].Action), Is.True, text[0]);
+                humanMoves++;
+            }
+            Assert.That(humanMoves, Is.GreaterThan(10));
+            Assert.That(s.Game.StateHash(), Is.EqualTo(headless.Game.StateHash()));
+        }
+
+        [Test]
+        public void Every_suggestion_is_accepted_by_the_engine()
+        {
+            // Take suggestion 2 or 3 when offered, so the lower-ranked options are exercised too.
+            var net = Catan.Training.PolicyNetwork.CreateDefault(4, 32, 32);
+            var s = PlaybackSession.Live(new GameConfig { Players = 4, Seed = 77, MaxTurns = 150 }, new[] { "human", "development", "development", "development" });
+            s.SetHumanAdvisor(net);
+            int i = 0;
+            while (!s.IsOver)
+            {
+                if (!s.IsHumanTurn) { s.Step(); continue; }
+                var advice = s.Advice(3, out var text);
+                int pick = (i++) % advice.Count;
+                Assert.That(s.ApplyHuman(advice[pick].Action), Is.True, text[pick]);
+            }
+            Assert.That(s.Game.IsOver, Is.True);
+        }
+
+        [Test]
+        public void No_advice_without_an_advisor_or_off_turn()
+        {
+            var s = PlaybackSession.Live(new GameConfig { Players = 3, Seed = 3 }, new[] { "balanced", "human", "balanced" });
+            Assert.That(s.Advice(3, out _).Count, Is.EqualTo(0));
+            s.SetHumanAdvisor(Catan.Training.PolicyNetwork.CreateDefault(1, 16, 16));
+            Assert.That(s.IsHumanTurn, Is.False);
+            Assert.That(s.Advice(3, out _).Count, Is.EqualTo(0));
+        }
+}
 }
