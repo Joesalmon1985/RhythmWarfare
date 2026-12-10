@@ -472,7 +472,8 @@ namespace Catan.Core
                 }
 
                 case ActionType.RollDice:
-                    Die1 = _rng.Next(6) + 1; Die2 = _rng.Next(6) + 1;
+                    if (_forcedDie1 > 0) { Die1 = _forcedDie1; Die2 = _forcedDie2; _forcedDie1 = _forcedDie2 = 0; }
+                    else { Die1 = _rng.Next(6) + 1; Die2 = _rng.Next(6) + 1; }
                     HasRolled = true;
                     Emit(EventType.DiceRolled, p, Die1, Die2);
                     if (Die1 + Die2 == 7) StartSevenResolution();
@@ -917,5 +918,25 @@ namespace Catan.Core
             UpdateLongestRoad();
         }
         public void DebugSetRobber(int h) { RobberHex = h; }
+
+        /// <summary>Test-only: remove every piece from the board and return all cards to the supply.</summary>
+        public void DebugClearBoard()
+        {
+            for (int v = 0; v < VertexOwner.Length; v++) { VertexOwner[v] = -1; VertexCity[v] = false; }
+            for (int e = 0; e < EdgeOwner.Length; e++) EdgeOwner[e] = -1;
+            for (int p = 0; p < N; p++)
+            {
+                RoadsLeft[p] = RoadPieces; SettlementsLeft[p] = SettlementPieces; CitiesLeft[p] = CityPieces; RoadLength[p] = 0;
+                DebugSetHand(p, new int[Res.Count]);
+            }
+            LongestRoadHolder = -1; LargestArmyHolder = -1;
+        }
+
+        private int _forcedDie1, _forcedDie2;
+        /// <summary>Test-only: the next RollDice uses these dice instead of the generator.</summary>
+        public void DebugForceNextRoll(int d1, int d2) { _forcedDie1 = d1; _forcedDie2 = d2; }
+
+        /// <summary>Test-only: jump straight to a turn for the given player (setup must be finished).</summary>
+        public void DebugStartTurn(int p1) { StartTurn(p1); }
     }
 }
