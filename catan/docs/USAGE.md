@@ -106,6 +106,30 @@ development cards left, the leader, the winner, the last decision and recent eve
 
 The viewer only calls `PlaybackSession.Step()` and reads state; the engine DLL holds every rule.
 
+### Playing against the AIs
+
+In the right-hand panel set the player count (3–6, so 2–5 AIs), then press the seat button for one colour
+until it says **human** (only one seat can be human), choose the AI for the other seats (`nn` is the trained
+network, offered when `Assets/StreamingAssets/catan_nn.bin` exists), and press **New Game**.
+
+A panel under the board shows your hand and cards and, when it is your decision, exactly the choices the
+engine allows:
+
+* **Placing**: yellow **+** spots on the board for settlements, roads and cities (press *Build road / Build
+  settlement / Build city* first during your turn); yellow **R** spots for the robber.
+* **Your turn**: *Roll dice* (or play a Knight first), *End turn*, *Buy card*, *Play* Knight / Road Building /
+  Year of Plenty / Monopoly (per resource).
+* **Trade with the supply**: pick what to give (the button shows your rate, 4, 3 or 2) and what to get, then *Trade*.
+* **Offer a trade to the other players**: click resources on the left to add them to what you give (click again
+  to add more; *clear* resets) and on the right for what you want, then *Offer*. Each AI accepts or rejects; you
+  then choose who to trade with or withdraw the offer.
+* **Answering an AI's offer**: *Accept* (greyed out if you lack the cards) or *Reject*.
+* **Discarding** after a 7: one card at a time. **Stealing**: choose the player.
+
+While you play, the panels show only what your seat may know: other players' development cards appear as a
+count and their hidden victory points are not shown. Every action you take is checked by the engine exactly
+like an AI's action; the controls only offer what the engine lists as legal.
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:

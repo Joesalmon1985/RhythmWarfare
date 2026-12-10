@@ -23,6 +23,7 @@ public sealed class CatanViewer : MonoBehaviour
 
     private PlaybackSession _session;
     private BoardRenderer _board;
+    private HumanControls _human = new HumanControls();
     private Camera _cam;
     private ulong _seed;
     private int _speed = 4;
@@ -61,7 +62,7 @@ public sealed class CatanViewer : MonoBehaviour
                 _seed = (ulong)DateTime.Now.Ticks;   // the seed is shown on screen, so any game can be replayed
         }
         var pols = new string[_players];
-        Array.Copy(_seatPolicy, pols, _players);
+        for (int p = 0; p < _players; p++) pols[p] = _seatPolicy[p] == "nn" ? "nn:" + NetworkPath : _seatPolicy[p];
         Begin(PlaybackSession.Live(new GameConfig { Players = _players, Seed = _seed }, pols));
         _status = "New game, seed " + _seed;
     }
@@ -96,6 +97,7 @@ public sealed class CatanViewer : MonoBehaviour
         _board?.Destroy();
         _session = s;
         _board = new BoardRenderer(s.Game);
+        _human = new HumanControls();
         _due = 0;
         _eventScroll = new Vector2(0, float.MaxValue);
     }
@@ -104,6 +106,17 @@ public sealed class CatanViewer : MonoBehaviour
     {
         if (_session == null) return;
         _stepsLastFrame = 0;
+        if (_session.HumanSeat >= 0)
+        {
+            // The person's choice from the last OnGUI: the engine checks it like any other action.
+            if (_human.Picked.HasValue)
+            {
+                var a = _human.Picked.Value;
+                _human.Picked = null;
+                if (_session.ApplyHuman(a)) _stepsLastFrame++;
+                else _status = "Not allowed: " + a;
+            }
+        }
         if (!_paused && !_session.IsOver)
         {
             _due += Time.deltaTime * Speeds[_speed];
@@ -118,6 +131,7 @@ public sealed class CatanViewer : MonoBehaviour
             }
         }
         _board.Sync();
+        if (_session.HumanSeat >= 0) _human.Refresh(_session);
         FitCamera();
     }
 
@@ -141,13 +155,15 @@ public sealed class CatanViewer : MonoBehaviour
 
     private float LeftW => 360 * _ui;
     private float RightW => 400 * _ui;
+    private float HumanH => _session != null && _session.HumanSeat >= 0 ? 200 * _ui : 0;
 
     private void FitCamera()
     {
         float w = Mathf.Max(100, Screen.width - LeftW - RightW);
-        _cam.pixelRect = new Rect(LeftW, 0, w, Screen.height);
+        float h = Mathf.Max(100, Screen.height - HumanH);
+        _cam.pixelRect = new Rect(LeftW, HumanH, w, h);
         Vector2 half = _board.HalfExtents;
-        float aspect = w / Screen.height;
+        float aspect = w / h;
         _cam.orthographicSize = Mathf.Max(half.y, half.x / aspect) * 1.03f;
     }
 
@@ -183,6 +199,14 @@ public sealed class CatanViewer : MonoBehaviour
         if (_session == null) return;
         EnsureStyles();
         _board.DrawLabels(_cam, _number, _redNumber, _pips, _harbour);
+        if (_session.HumanSeat >= 0)
+        {
+            _human.DrawBoardSpots(_session, _board, _cam, _ui);
+            var r = new Rect(LeftW, Screen.height - HumanH, Screen.width - LeftW - RightW, HumanH);
+            Swatch(r, _session.IsHumanTurn ? new Color(1f, 0.92f, 0.3f) : new Color(0.3f, 0.3f, 0.33f));
+            Swatch(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), new Color(0.12f, 0.12f, 0.14f, 0.97f));
+            _human.DrawPanel(new Rect(r.x + 10, r.y + 6, r.width - 20, r.height - 12), _session, _label, _bold, _small, _ui);
+        }
 
         DrawBackground(new Rect(0, 0, LeftW, Screen.height));
         DrawBackground(new Rect(Screen.width - RightW, 0, RightW, Screen.height));
@@ -226,9 +250,11 @@ public sealed class CatanViewer : MonoBehaviour
                 else if (p == g.Player2) tag = "  <color=#7fd7ff>[P2]</color>";
             }
             if (p == g.Winner) tag += "  <color=#7dff7d>WINNER</color>";
-            GUILayout.Label($"{_session.Names[p]} — {_session.Policies[p]}{tag}", n > 4 ? _label : _bold);
+            GUILayout.Label($"{_session.Names[p]} — {Short(_session.Policies[p])}{tag}", n > 4 ? _label : _bold);
 
-            int pub = g.PublicVictoryPoints(p), hidden = g.HiddenVictoryPoints(p);
+            // With a person playing, show only what that person may know about the others.
+            bool secret = _session.HumanSeat >= 0 && p != _session.HumanSeat && !g.IsOver;
+            int pub = g.PublicVictoryPoints(p), hidden = secret ? 0 : g.HiddenVictoryPoints(p);
             sb.Append($"<b>VP {pub + hidden}</b>");
             if (hidden > 0) sb.Append($" ({hidden} hidden)");
             if (g.LongestRoadHolder == p) sb.Append("  <color=#ffd84a>Longest Road</color>");
@@ -242,7 +268,7 @@ public sealed class CatanViewer : MonoBehaviour
             var counts = new int[5];
             foreach (var c in g.DevHand[p]) counts[(int)c.Card]++;
             sb.Append($"Dev cards {g.DevHand[p].Count}");
-            if (g.DevHand[p].Count > 0)
+            if (g.DevHand[p].Count > 0 && !secret)
             {
                 sb.Append(" (");
                 bool first = true;
@@ -272,12 +298,13 @@ public sealed class CatanViewer : MonoBehaviour
         GUILayout.Label($"Development cards left: {g.DevDeckRemaining}", _label);
         int leader = _session.Leader();
         GUILayout.Label($"Leader (public VP): {_session.Names[leader]} with {g.PublicVictoryPoints(leader)}", _label);
-        if (g.Winner >= 0) GUILayout.Label($"<color=#7dff7d><b>Winner: {_session.Names[g.Winner]} ({_session.Policies[g.Winner]}) with {g.TotalVictoryPoints(g.Winner)} VP</b></color>", _bold);
+        if (g.Winner >= 0) GUILayout.Label($"<color=#7dff7d><b>Winner: {_session.Names[g.Winner]} ({Short(_session.Policies[g.Winner])}) with {g.TotalVictoryPoints(g.Winner)} VP</b></color>", _bold);
         else if (g.Truncated) GUILayout.Label("<color=#ff9a9a><b>Truncated (safety limit) — no winner</b></color>", _bold);
 
         GUILayout.Space(4 * _ui);
         GUILayout.Label("Last decision:", _bold);
-        GUILayout.Label(_session.LastActor >= 0 ? $"{_session.Names[_session.LastActor]}: {_session.LastExplanation ?? "(no explanation)"}" : "—", _small);
+        string lastWhy = _session.LastActor >= 0 && _session.LastActor == _session.HumanSeat ? "(your move)" : _session.LastExplanation ?? "(no explanation)";
+        GUILayout.Label(_session.LastActor >= 0 ? $"{_session.Names[_session.LastActor]}: {lastWhy}" : "—", _small);
 
         GUILayout.Label("Recent events:", _bold);
         _eventScroll = GUILayout.BeginScrollView(_eventScroll, GUILayout.Height(area.height * 0.25f));
@@ -309,7 +336,12 @@ public sealed class CatanViewer : MonoBehaviour
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label(PlaybackSession.Colours[p], _small, GUILayout.Width(70 * _ui));
-            if (GUILayout.Button(_seatPolicy[p])) _seatPolicy[p] = NextPolicy(_seatPolicy[p]);
+            if (GUILayout.Button(_seatPolicy[p]))
+            {
+                _seatPolicy[p] = NextPolicy(_seatPolicy[p]);
+                // One person at a time: choosing "human" for this seat makes any other human seat an AI.
+                if (_seatPolicy[p] == "human") for (int q = 0; q < _seatPolicy.Length; q++) if (q != p && _seatPolicy[q] == "human") _seatPolicy[q] = "balanced";
+            }
             GUILayout.EndHorizontal();
         }
         GUILayout.BeginHorizontal();
@@ -328,9 +360,17 @@ public sealed class CatanViewer : MonoBehaviour
         GUILayout.EndArea();
     }
 
+    /// <summary>The trained network shipped with the viewer (copied by unity/sync_engine).</summary>
+    private static string NetworkPath => Path.Combine(Application.streamingAssetsPath, "catan_nn.bin");
+
+    private static string Short(string policy) => policy.StartsWith("nn:") ? "neural net" : policy == "human" ? "you" : policy;
+
     private static string NextPolicy(string current)
     {
-        var known = PolicyFactory.Known;
+        var list = new System.Collections.Generic.List<string>(PolicyFactory.Known);
+        if (File.Exists(NetworkPath)) list.Add("nn");
+        list.Add("human");
+        var known = list.ToArray();
         int i = Array.IndexOf(known, current);
         return known[(i + 1) % known.Length];
     }

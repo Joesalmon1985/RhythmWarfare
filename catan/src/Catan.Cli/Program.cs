@@ -27,6 +27,9 @@ try
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
         case "export": return TrainServer.Export(opts);
+        case "train-bc": return Trainer.BehaviourCloning(opts);
+        case "train-ppo": return Trainer.Ppo(opts);
+        case "nn-eval": return Trainer.Eval(opts);
         case "hashes":
         {
             var text = PlaybackSession.DeterminismReport(opts.Int("games", 25), opts.ULong("seed", 20261210));

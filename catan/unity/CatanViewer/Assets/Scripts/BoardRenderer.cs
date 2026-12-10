@@ -175,6 +175,14 @@ public sealed class BoardRenderer
         }
     }
 
+    public Vector2 VertexScreen(Camera cam, int v) => ToGui(cam, W(_topo.VertexX[v], _topo.VertexY[v], 0.2f));
+    public Vector2 HexScreen(Camera cam, int h) => ToGui(cam, W(_topo.HexX[h], _topo.HexY[h], 0f));
+    public Vector2 EdgeScreen(Camera cam, int e)
+    {
+        int a = _topo.EdgeA[e], b = _topo.EdgeB[e];
+        return ToGui(cam, W((_topo.VertexX[a] + _topo.VertexX[b]) / 2, (_topo.VertexY[a] + _topo.VertexY[b]) / 2, 0.2f));
+    }
+
     private static Vector2 ToGui(Camera cam, Vector3 world)
     {
         Vector3 p = cam.WorldToScreenPoint(world);

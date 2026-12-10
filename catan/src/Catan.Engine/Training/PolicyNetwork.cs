@@ -1,0 +1,217 @@
+using System;
+using System.IO;
+
+namespace Catan.Training
+{
+    /// <summary>
+    /// A small actor-critic MLP: observation (2804 floats, mostly zero) → ReLU(H1) → ReLU(H2) → one logit per
+    /// action id, plus a value head (estimated chance of winning). Only the logits of legal actions are ever
+    /// computed. Plain scalar loops in a fixed order, so results are bit-identical on .NET and Unity's Mono.
+    /// </summary>
+    public sealed class PolicyNetwork
+    {
+        public readonly int In, H1, H2, Actions;
+        // Layouts: W1[i*H1 + j] (row per input, so sparse inputs add rows), W2[i*H2 + j],
+        // Wp[a*H2 + j] (row per action, so only legal rows are touched), Wv[j].
+        public readonly float[] W1, B1, W2, B2, Wp, Bp, Wv;
+        public float Bv;
+
+        public const string Magic = "CATAN-NN 1";
+
+        public PolicyNetwork(int inputs, int h1, int h2, int actions)
+        {
+            In = inputs; H1 = h1; H2 = h2; Actions = actions;
+            W1 = new float[In * H1]; B1 = new float[H1];
+            W2 = new float[H1 * H2]; B2 = new float[H2];
+            Wp = new float[Actions * H2]; Bp = new float[Actions];
+            Wv = new float[H2];
+        }
+
+        public static PolicyNetwork CreateDefault(ulong seed, int h1 = 256, int h2 = 256)
+        {
+            var net = new PolicyNetwork(ObservationEncoder.Size, h1, h2, ActionCodec.Count);
+            var rng = new Core.Rng(seed);
+            Init(net.W1, net.In, rng);   // fan-in is the true input count; inputs are sparse 0/1-ish features
+            Init(net.W2, net.H1, rng);
+            Init(net.Wp, net.H2, rng, 0.1f);
+            Init(net.Wv, net.H2, rng, 0.1f);
+            return net;
+        }
+
+        private static void Init(float[] w, int fanIn, Core.Rng rng, float scale = 1f)
+        {
+            // He-style uniform init.
+            float limit = scale * (float)Math.Sqrt(6.0 / Math.Max(1, Math.Min(fanIn, 400)));
+            for (int i = 0; i < w.Length; i++) w[i] = (float)(rng.NextDouble() * 2 - 1) * limit;
+        }
+
+        public int ParameterCount => W1.Length + B1.Length + W2.Length + B2.Length + Wp.Length + Bp.Length + Wv.Length + 1;
+
+        /// <summary>Per-call scratch: activations kept for the backward pass.</summary>
+        public sealed class Activations
+        {
+            public readonly float[] Z1, A1, Z2, A2;
+            public float Value;
+            public Activations(PolicyNetwork n) { Z1 = new float[n.H1]; A1 = new float[n.H1]; Z2 = new float[n.H2]; A2 = new float[n.H2]; }
+        }
+
+        /// <summary>
+        /// Forward pass. <paramref name="idx"/>/<paramref name="val"/> are the non-zero inputs. Writes softmax
+        /// probabilities over <paramref name="legal"/> into <paramref name="probs"/> (same order) and returns the value.
+        /// </summary>
+        public float Forward(int[] idx, float[] val, int nnz, int[] legal, int legalCount, float[] probs, Activations act)
+        {
+            var z1 = act.Z1; var a1 = act.A1; var z2 = act.Z2; var a2 = act.A2;
+            Array.Copy(B1, z1, H1);
+            for (int k = 0; k < nnz; k++)
+            {
+                int row = idx[k] * H1; float x = val[k];
+                for (int j = 0; j < H1; j++) z1[j] += x * W1[row + j];
+            }
+            for (int j = 0; j < H1; j++) a1[j] = z1[j] > 0 ? z1[j] : 0;
+            Array.Copy(B2, z2, H2);
+            for (int i = 0; i < H1; i++)
+            {
+                float x = a1[i];
+                if (x == 0) continue;
+                int row = i * H2;
+                for (int j = 0; j < H2; j++) z2[j] += x * W2[row + j];
+            }
+            for (int j = 0; j < H2; j++) a2[j] = z2[j] > 0 ? z2[j] : 0;
+
+            float max = float.NegativeInfinity;
+            for (int k = 0; k < legalCount; k++)
+            {
+                int a = legal[k], row = a * H2;
+                float s = Bp[a];
+                for (int j = 0; j < H2; j++) s += a2[j] * Wp[row + j];
+                probs[k] = s;
+                if (s > max) max = s;
+            }
+            float sum = 0;
+            for (int k = 0; k < legalCount; k++) { probs[k] = (float)Math.Exp(probs[k] - max); sum += probs[k]; }
+            for (int k = 0; k < legalCount; k++) probs[k] /= sum;
+
+            float v = Bv;
+            for (int j = 0; j < H2; j++) v += a2[j] * Wv[j];
+            act.Value = v;
+            return v;
+        }
+
+        // ------------------------------------------------------------------ training support
+
+        /// <summary>Gradient buffers with the same shapes as the network.</summary>
+        public sealed class Gradients
+        {
+            public readonly float[] W1, B1, W2, B2, Wp, Bp, Wv;
+            public float Bv;
+            public readonly bool[] RowTouched;   // W1 rows with non-zero gradient (sparse inputs)
+            internal readonly float[] D2, D1;
+            public Gradients(PolicyNetwork n)
+            {
+                W1 = new float[n.W1.Length]; B1 = new float[n.H1]; W2 = new float[n.W2.Length]; B2 = new float[n.H2];
+                Wp = new float[n.Wp.Length]; Bp = new float[n.Actions]; Wv = new float[n.H2];
+                RowTouched = new bool[n.In]; D2 = new float[n.H2]; D1 = new float[n.H1];
+            }
+
+            public void Clear()
+            {
+                for (int i = 0; i < RowTouched.Length; i++)
+                    if (RowTouched[i]) { Array.Clear(W1, i * B1.Length, B1.Length); RowTouched[i] = false; }
+                Array.Clear(B1, 0, B1.Length); Array.Clear(W2, 0, W2.Length); Array.Clear(B2, 0, B2.Length);
+                Array.Clear(Wp, 0, Wp.Length); Array.Clear(Bp, 0, Bp.Length); Array.Clear(Wv, 0, Wv.Length); Bv = 0;
+            }
+
+            /// <summary>this += other (used to reduce per-thread gradients).</summary>
+            public void Add(Gradients o)
+            {
+                int h1 = B1.Length;
+                for (int i = 0; i < RowTouched.Length; i++)
+                    if (o.RowTouched[i])
+                    {
+                        RowTouched[i] = true;
+                        int row = i * h1;
+                        for (int j = 0; j < h1; j++) W1[row + j] += o.W1[row + j];
+                    }
+                AddArr(B1, o.B1); AddArr(W2, o.W2); AddArr(B2, o.B2); AddArr(Wp, o.Wp); AddArr(Bp, o.Bp); AddArr(Wv, o.Wv);
+                Bv += o.Bv;
+            }
+
+            private static void AddArr(float[] a, float[] b) { for (int i = 0; i < a.Length; i++) a[i] += b[i]; }
+        }
+
+        /// <summary>
+        /// Accumulate gradients for one sample, given dLoss/dlogit for each legal action and dLoss/dvalue.
+        /// Requires the activations from the matching Forward call.
+        /// </summary>
+        public void Backward(int[] idx, float[] val, int nnz, int[] legal, int legalCount, float[] dLogits, float dValue,
+                             Activations act, Gradients g)
+        {
+            var a1 = act.A1; var a2 = act.A2; var d2 = g.D2; var d1 = g.D1;
+            for (int j = 0; j < H2; j++) d2[j] = dValue * Wv[j];
+            g.Bv += dValue;
+            for (int j = 0; j < H2; j++) g.Wv[j] += dValue * a2[j];
+            for (int k = 0; k < legalCount; k++)
+            {
+                float d = dLogits[k];
+                if (d == 0) continue;
+                int a = legal[k], row = a * H2;
+                g.Bp[a] += d;
+                for (int j = 0; j < H2; j++) { g.Wp[row + j] += d * a2[j]; d2[j] += d * Wp[row + j]; }
+            }
+            for (int j = 0; j < H2; j++) if (act.Z2[j] <= 0) d2[j] = 0;
+            for (int j = 0; j < H2; j++) g.B2[j] += d2[j];
+            for (int i = 0; i < H1; i++)
+            {
+                float x = a1[i];
+                int row = i * H2;
+                float s = 0;
+                for (int j = 0; j < H2; j++) { s += d2[j] * W2[row + j]; if (x != 0) g.W2[row + j] += x * d2[j]; }
+                d1[i] = act.Z1[i] > 0 ? s : 0;
+            }
+            for (int j = 0; j < H1; j++) g.B1[j] += d1[j];
+            for (int k = 0; k < nnz; k++)
+            {
+                int i = idx[k], row = i * H1; float x = val[k];
+                g.RowTouched[i] = true;
+                for (int j = 0; j < H1; j++) g.W1[row + j] += x * d1[j];
+            }
+        }
+
+        // ------------------------------------------------------------------ save / load
+
+        public void Save(string path)
+        {
+            using (var w = new BinaryWriter(File.Create(path)))
+            {
+                w.Write(Magic); w.Write(In); w.Write(H1); w.Write(H2); w.Write(Actions);
+                foreach (var arr in new[] { W1, B1, W2, B2, Wp, Bp, Wv }) foreach (float f in arr) w.Write(f);
+                w.Write(Bv);
+            }
+        }
+
+        public static PolicyNetwork Load(string path)
+        {
+            using (var r = new BinaryReader(File.OpenRead(path)))
+            {
+                if (r.ReadString() != Magic) throw new InvalidDataException("Not a CATAN network file: " + path);
+                var n = new PolicyNetwork(r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
+                if (n.In != ObservationEncoder.Size || n.Actions != ActionCodec.Count)
+                    throw new InvalidDataException("Network was trained for a different observation or action layout.");
+                foreach (var arr in new[] { n.W1, n.B1, n.W2, n.B2, n.Wp, n.Bp, n.Wv })
+                    for (int i = 0; i < arr.Length; i++) arr[i] = r.ReadSingle();
+                n.Bv = r.ReadSingle();
+                return n;
+            }
+        }
+
+        public PolicyNetwork Clone()
+        {
+            var n = new PolicyNetwork(In, H1, H2, Actions);
+            Array.Copy(W1, n.W1, W1.Length); Array.Copy(B1, n.B1, B1.Length); Array.Copy(W2, n.W2, W2.Length);
+            Array.Copy(B2, n.B2, B2.Length); Array.Copy(Wp, n.Wp, Wp.Length); Array.Copy(Bp, n.Bp, Bp.Length);
+            Array.Copy(Wv, n.Wv, Wv.Length); n.Bv = Bv;
+            return n;
+        }
+    }
+}

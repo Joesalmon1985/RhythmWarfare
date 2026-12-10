@@ -29,6 +29,12 @@ namespace Catan.Runner
         /// <summary>Per seat: the latest explanation that seat gave for its own decision.</summary>
         public readonly string[] SeatExplanation;
 
+        /// <summary>
+        /// The seat a person plays (the first "human" seat), or -1. When set, everything shown to the person
+        /// should be that seat's view: other players' development cards and hidden VP stay hidden.
+        /// </summary>
+        public int HumanSeat { get; private set; } = -1;
+
         public static readonly string[] Colours = { "Red", "Blue", "Orange", "White", "Green", "Purple" };
 
         public static PlaybackSession Live(GameConfig config, string[] policies)
@@ -47,6 +53,7 @@ namespace Catan.Runner
             Policies = (string[])policies.Clone();
             Names = MakeNames(Policies);
             SeatExplanation = new string[Policies.Length];
+            HumanSeat = Array.IndexOf(Policies, "human");
         }
 
         private PlaybackSession(Replay replay)
@@ -69,12 +76,36 @@ namespace Catan.Runner
 
         public bool IsOver => Game.IsOver;
 
-        /// <summary>Advance one action. Returns false when the game is over.</summary>
+        /// <summary>True when the game is waiting for the person's decision (Step() will not advance).</summary>
+        public bool IsHumanTurn => _runner != null && !Game.IsOver && Game.CurrentPlayer >= 0
+                                   && Policies[Game.CurrentPlayer] == "human";
+
+        /// <summary>
+        /// The person's action. The engine validates it; an illegal action is refused (returns false) and changes
+        /// nothing. Only accepted while it is a human seat's decision.
+        /// </summary>
+        public bool ApplyHuman(GameAction a)
+        {
+            if (!IsHumanTurn) return false;
+            int p = Game.CurrentPlayer;
+            if (!_runner.ApplyExternal(a, null)) return false;
+            Record(p, null);
+            return true;
+        }
+
+        /// <summary>Legal actions for the deciding human, proposals excluded (any bundle is checked by the engine).</summary>
+        public void HumanLegalActions(List<GameAction> list)
+        {
+            if (IsHumanTurn) Game.GetLegalActions(list); else list.Clear();
+        }
+
+        /// <summary>Advance one action. Returns false when the game is over or waiting for a person.</summary>
         public bool Step()
         {
             if (Game.IsOver) return false;
             if (_runner != null)
             {
+                if (IsHumanTurn) return false;
                 if (!_runner.Step()) return false;
                 Record(_runner.LastActor, _runner.LastExplanation);
                 return true;
@@ -114,6 +145,7 @@ namespace Catan.Runner
         /// <summary>Current leader by public victory points (ties: lowest seat). Hidden VP stay hidden.</summary>
         public int Leader()
         {
+            // Public victory points only, so a person playing learns nothing hidden.
             int best = 0;
             for (int p = 1; p < Game.N; p++) if (Game.PublicVictoryPoints(p) > Game.PublicVictoryPoints(best)) best = p;
             return best;
@@ -150,7 +182,12 @@ namespace Catan.Runner
             var list = new List<string>(count);
             var log = Game.Log;
             int start = Math.Max(0, log.Count - count);
-            for (int i = start; i < log.Count; i++) list.Add(EventText.Describe(log[i], Game.Board, Names));
+            for (int i = start; i < log.Count; i++)
+            {
+                // A person playing sees the public log: other players' bought cards stay face down.
+                var e = HumanSeat >= 0 ? PublicEventLog.Mask(log[i], HumanSeat) : log[i];
+                list.Add(EventText.Describe(e, Game.Board, Names));
+            }
             return list;
         }
     }

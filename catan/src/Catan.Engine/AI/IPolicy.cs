@@ -23,16 +23,21 @@ namespace Catan.AI
     {
         public static readonly string[] Known = { "random", "balanced", "expansionist", "development" };
 
-        /// <summary>"random", a heuristic preset name, or "heuristic:path/to/weights.txt".</summary>
+        /// <summary>
+        /// "random", a heuristic preset name, "heuristic:path/to/weights.txt", or "nn:path/to/network.bin"
+        /// (a trained network, greedy).
+        /// </summary>
         public static IPolicy Create(string spec)
         {
             string s = spec.Trim();
             string lower = s.ToLowerInvariant();
             if (lower == "random") return new RandomPolicy();
+            if (lower == "human") return new HumanPolicy();
             if (lower.StartsWith("heuristic:")) return new HeuristicPolicy(HeuristicWeights.Load(s.Substring(10)));
+            if (lower.StartsWith("nn:")) return new NeuralPolicy(NeuralPolicy.LoadShared(s.Substring(3)), sample: false, name: "nn");
             var w = HeuristicWeights.Preset(lower);
             if (w != null) return new HeuristicPolicy(w);
-            throw new System.ArgumentException($"Unknown policy '{spec}'. Known: {string.Join(", ", Known)}, heuristic:<file>");
+            throw new System.ArgumentException($"Unknown policy '{spec}'. Known: {string.Join(", ", Known)}, heuristic:<file>, nn:<file>");
         }
     }
 }

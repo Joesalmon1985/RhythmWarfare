@@ -35,10 +35,16 @@ Commands:
   train-server  JSON-lines environment server for Python training (see python/README.md).
   export      Write policy-game trajectories (obs, legal mask, action id, final reward) to a binary file.
               --games N --players 4 --policies list --seed N --out trajectories.bin
+  train-bc    Train a network to imitate the heuristic AIs: --rounds N (30) --games N per round (1000) --epochs 1
+              --lr 0.001 --hidden 256 --out bc.bin [--init net.bin]
+  train-ppo   Improve a network by PPO against heuristic opponents (3-6 players, random seats):
+              --init bc.bin --iters N (200) --games N per iteration (256) --lr 0.0002 --out ppo.bin
+              --eval-every 10 --eval-games 2000 --log file   (best evaluated network saved as <out>_best.bin)
+  nn-eval     Same seats, games and opponents for each policy: --policies nn:ppo.bin,balanced,... --games 4000
   hashes      Determinism report: --games N (25) live AI games per player count 3-6, one line per final state.
               --seed N --out file. Compare with the Unity viewer's Catan > Determinism Report output.
 
-Policies: random, balanced, expansionist, development, heuristic:<weights file>";
+Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 
     public static Options ParseOptions(string[] args)
     {
