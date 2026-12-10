@@ -26,6 +26,7 @@ try
         case "validate": return Commands.Validate(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
+        case "export": return TrainServer.Export(opts);
         default: Console.Error.WriteLine("Unknown command. " + Cli.Help); return 2;
     }
 }

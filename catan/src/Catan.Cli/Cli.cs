@@ -33,6 +33,8 @@ Commands:
               after every action, illegal-action probes, replay verification of every game.  --threads N
   weights     Print a heuristic preset as an editable weights file: --preset balanced|expansionist|development
   train-server  JSON-lines environment server for Python training (see python/README.md).
+  export      Write policy-game trajectories (obs, legal mask, action id, final reward) to a binary file.
+              --games N --players 4 --policies list --seed N --out trajectories.bin
 
 Policies: random, balanced, expansionist, development, heuristic:<weights file>";
 
