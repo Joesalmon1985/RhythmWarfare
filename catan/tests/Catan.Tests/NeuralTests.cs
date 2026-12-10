@@ -13,9 +13,9 @@ namespace Catan.Tests
     {
         private static PolicyNetwork Small(ulong seed)
         {
-            var n = new PolicyNetwork(20, 8, 7, 10);
+            var n = new PolicyNetwork(20, 8, 7, 10, 3);
             var rng = new Rng(seed);
-            foreach (var a in new[] { n.W1, n.B1, n.W2, n.B2, n.Wp, n.Bp, n.Wv })
+            foreach (var a in n.Arrays)
                 for (int i = 0; i < a.Length; i++) a[i] = (float)(rng.NextDouble() - 0.5);
             n.Bv = 0.1f;
             return n;
@@ -25,12 +25,14 @@ namespace Catan.Tests
         private static readonly float[] Val = { 1f, 0.5f, 2f, 1f };
         private static readonly int[] Legal = { 0, 3, 7, 9 };
         private const int Chosen = 2;
+        // 3 action features for each of the 4 legal actions
+        private static readonly float[] Phi = { 1, 0, 0.5f, 0, 0.3f, 0, 1, 1, 0, 0, 0, 0.7f };
 
         // Loss = cross-entropy(chosen) + 0.5 * (v - 1)^2
         private static double Loss(PolicyNetwork n)
         {
             var probs = new float[4];
-            float v = n.Forward(Idx, Val, Idx.Length, Legal, 4, probs, new PolicyNetwork.Activations(n));
+            float v = n.Forward(Idx, Val, Idx.Length, Legal, 4, Phi, probs, new PolicyNetwork.Activations(n));
             return -Math.Log(probs[Chosen]) + 0.5 * (v - 1) * (v - 1);
         }
 
@@ -40,11 +42,11 @@ namespace Catan.Tests
             var n = Small(3);
             var act = new PolicyNetwork.Activations(n);
             var probs = new float[4];
-            float v = n.Forward(Idx, Val, Idx.Length, Legal, 4, probs, act);
+            float v = n.Forward(Idx, Val, Idx.Length, Legal, 4, Phi, probs, act);
             var d = new float[4];
             for (int k = 0; k < 4; k++) d[k] = probs[k] - (k == Chosen ? 1 : 0);
             var g = new PolicyNetwork.Gradients(n);
-            n.Backward(Idx, Val, Idx.Length, Legal, 4, d, v - 1, act, g);
+            n.Backward(Idx, Val, Idx.Length, Legal, 4, Phi, d, v - 1, act, g);
 
             void Check(float[] w, float[] gw, int i, string name)
             {
@@ -61,6 +63,8 @@ namespace Catan.Tests
             for (int i = 0; i < n.W2.Length; i += 5) Check(n.W2, g.W2, i, "W2");
             foreach (int a in Legal) for (int j = 0; j < 7; j += 2) Check(n.Wp, g.Wp, a * 7 + j, "Wp");
             for (int j = 0; j < 7; j++) Check(n.Wv, g.Wv, j, "Wv");
+            for (int i = 0; i < n.Wq.Length; i += 2) Check(n.Wq, g.Wq, i, "Wq");
+            for (int f = 0; f < 3; f++) Check(n.Bq, g.Bq, f, "Bq");
         }
 
         [Test]
@@ -108,6 +112,10 @@ namespace Catan.Tests
             Assert.That(a.Idx.Take(a.Nnz), Is.EqualTo(b.Idx.Take(b.Nnz)));
             Assert.That(a.Val.Take(a.Nnz), Is.EqualTo(b.Val.Take(b.Nnz)));
             Assert.That(a.Legal.Take(a.LegalCount), Is.EqualTo(b.Legal.Take(b.LegalCount)));
+            int k = a.LegalCount * ActionFeatures.Count;
+            Assert.That(a.Phi.Take(k), Is.EqualTo(b.Phi.Take(k)), "action features and advisor votes");
+            Assert.That(Enumerable.Range(0, a.LegalCount).Count(i => a.Phi[i * ActionFeatures.Count] == 1), Is.EqualTo(1),
+                        "exactly one legal action carries the balanced advisor's vote");
         }
     }
 }

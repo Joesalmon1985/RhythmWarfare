@@ -8,10 +8,13 @@ catan/
   Catan.slnx
   src/Catan.Engine/        netstandard2.1, C# 9: loads unchanged in Unity 6 and in .NET 10
     Core/                  Simulation core: board graph, game state, rules, actions, events, observations, replays
-    AI/                    Policies: Random, Heuristic (Balanced / Expansionist / Development presets)
-    Training/              Neural-network interface: action codec, observation encoder, reward, environment
+    AI/                    Policies: Random, Heuristic (Balanced / Expansionist / Development presets), Neural
+                           (a trained PolicyNetwork), Human (a marker: the person's moves come from the viewer)
+    Training/              Neural-network interface: action codec, observation encoder, reward, environment;
+                           PolicyNetwork (actor-critic MLP), DecisionFeatures/ActionFeatures (network inputs)
     Runner/                Running games with policies, batch statistics
-  src/Catan.Cli/           net10.0 command-line app: play, batch, tournament, replay, bench, validate, train-server
+  src/Catan.Cli/           net10.0 command-line app: play, batch, tournament, replay, bench, validate, train-server,
+                           train-bc / train-ppo / nn-eval (Trainer.cs: imitation, PPO, paired evaluation)
   tests/Catan.Tests/       NUnit rules tests + invariant tests over many simulated games
   python/                  Python client for the training server + a small policy-gradient example
   unity/CatanViewer/       Unity 6 viewer; consumes Catan.Engine.dll, never enforces rules

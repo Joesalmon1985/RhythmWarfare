@@ -65,6 +65,37 @@ Results recorded on the build machine are in `docs/results/`.
 
 ## 5. Training a neural network
 
+### In C#, no extra installs (the network the viewer ships)
+
+The CLI trains a network itself, with no Python or GPU needed:
+
+```powershell
+# 1. Imitation: learn to copy the heuristic players (12 rounds x 1,000 games, about 6 minutes on 16 threads)
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll train-bc --rounds 12 --games 1000 --out out/nn/bc.bin
+# 2. Reinforcement (PPO): one network seat against random heuristic opponents, 3-6 players, reward = win.
+#    Saves the best evaluation as out/nn/ppo_best.bin (300 iterations, about 40 minutes)
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll train-ppo --init out/nn/bc.bin --iters 300 --games 512 --out out/nn/ppo.bin --log out/nn/ppo.log
+# 3. Compare policies on identical games (same seeds, seats and opponents for every candidate)
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll nn-eval --policies nn:out/nn/ppo_best.bin,balanced,development,expansionist --games 10000
+# Use it like any other AI
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll play --players 4 --policies nn:out/nn/ppo_best.bin,balanced,development,expansionist
+```
+
+`nn-eval` reports, for 3, 4, 5 and 6 players, how often the candidate wins from one random seat against
+randomly drawn heuristic opponents, and the mean of win rate ÷ fair share ("ratio": 1.0 = an average player).
+To put a network in the Unity viewer: `sh unity/sync_engine.sh out/nn/ppo_best.bin` (or
+`powershell -File unity/sync_engine.ps1 -Network out/nn/ppo_best.bin`). The shipped one is
+`unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin`.
+
+What the network sees: the encoded Observation (as for the Python interface below) and, for each legal
+action, 24 numbers computed from that same Observation (corner pips per resource, harbours, how good the corners
+a road leads to are, how many opponent buildings a robber hex blocks, what a trade gives and gets relative to
+your hand and production) and three **advisor votes**: whether the Balanced, Development and Expansionist
+heuristics would choose that action. The network learns when to follow which advisor and when to do something
+else. It never sees anything an Observation hides.
+
+### From Python
+
 See `python/README.md` for the observation and action spaces and the JSON-lines protocol.
 
 ```powershell

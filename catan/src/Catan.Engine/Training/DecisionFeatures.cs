@@ -15,7 +15,25 @@ namespace Catan.Training
         public int[] Legal = new int[ActionCodec.Count];
         public GameAction[] LegalActions = new GameAction[ActionCodec.Count];
         public int LegalCount;
+        /// <summary>Action features, <see cref="ActionFeatures.Count"/> per legal action.</summary>
+        public float[] Phi = new float[ActionCodec.Count * ActionFeatures.Count];
         private float[] _dense;
+        private readonly ActionFeatures.Context _ctx = new ActionFeatures.Context();
+        private AI.HeuristicPolicy[] _advisors;
+
+        /// <summary>Seeds the advisor heuristics for a new game (they keep small per-turn memories).</summary>
+        public void Reset(int seat, int players, ulong seed)
+        {
+            EnsureAdvisors();
+            for (int i = 0; i < _advisors.Length; i++) _advisors[i].Reset(seat, players, Rng.Mix(seed, 0xADu + (ulong)i));
+        }
+
+        private void EnsureAdvisors()
+        {
+            if (_advisors != null) return;
+            _advisors = new AI.HeuristicPolicy[ActionFeatures.Advisors];
+            for (int i = 0; i < _advisors.Length; i++) _advisors[i] = new AI.HeuristicPolicy(AI.HeuristicWeights.Preset(ActionFeatures.AdvisorNames[i]));
+        }
 
         /// <param name="allowProposals">Whether catalogue trade proposals may be offered (caller enforces any per-turn cap).</param>
         public void Build(Observation obs, IReadOnlyList<GameAction> legal, bool allowProposals)
@@ -52,6 +70,18 @@ namespace Catan.Training
                     LegalCount++;
                 }
             }
+
+            int K = ActionFeatures.Count;
+            System.Array.Clear(Phi, 0, LegalCount * K);
+            if (LegalCount <= 1) return;   // nothing to choose: skip the feature work
+            _ctx.Set(obs);
+            for (int k = 0; k < LegalCount; k++) ActionFeatures.Compute(_ctx, LegalActions[k], Phi, k * K);
+            EnsureAdvisors();
+            for (int i = 0; i < _advisors.Length; i++)
+            {
+                int k = IndexOf(_advisors[i].Choose(obs, legal, out _), me, n);
+                if (k >= 0) Phi[k * K + i] = 1;
+            }
         }
 
         /// <summary>Index in the legal list of the given action, or -1.</summary>
@@ -68,6 +98,7 @@ namespace Catan.Training
     public sealed class DecisionSample
     {
         public int[] Idx; public float[] Val; public int[] Legal;
+        public int[] PhiIdx; public float[] PhiVal;   // non-zero action features (index k*K + f)
         public int Chosen;          // index into Legal
         public float LogProb;       // log π_old(chosen)
         public float Value;         // V_old
@@ -80,7 +111,18 @@ namespace Catan.Training
             s.Idx = new int[f.Nnz]; s.Val = new float[f.Nnz]; s.Legal = new int[f.LegalCount];
             System.Array.Copy(f.Idx, s.Idx, f.Nnz); System.Array.Copy(f.Val, s.Val, f.Nnz);
             System.Array.Copy(f.Legal, s.Legal, f.LegalCount);
+            int total = f.LegalCount * ActionFeatures.Count, nz = 0;
+            for (int i = 0; i < total; i++) if (f.Phi[i] != 0) nz++;
+            s.PhiIdx = new int[nz]; s.PhiVal = new float[nz]; nz = 0;
+            for (int i = 0; i < total; i++) if (f.Phi[i] != 0) { s.PhiIdx[nz] = i; s.PhiVal[nz] = f.Phi[i]; nz++; }
             return s;
+        }
+
+        /// <summary>Writes this sample's action features densely into <paramref name="phi"/>.</summary>
+        public void ExpandPhi(float[] phi)
+        {
+            System.Array.Clear(phi, 0, Legal.Length * ActionFeatures.Count);
+            for (int i = 0; i < PhiIdx.Length; i++) phi[PhiIdx[i]] = PhiVal[i];
         }
     }
 }

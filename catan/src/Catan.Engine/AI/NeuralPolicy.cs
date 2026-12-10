@@ -7,7 +7,8 @@ namespace Catan.AI
 {
     /// <summary>
     /// Plays with a trained <see cref="PolicyNetwork"/>. Sees only the Observation and legal actions, like every
-    /// other policy. Greedy by default (always the most likely legal action); Sample mode draws from the network's
+    /// other policy. Its action features include what the three heuristic styles would do here (advisor votes),
+    /// computed from that same Observation. Greedy by default (always the most likely legal action); Sample mode draws from the network's
     /// distribution with the seat's seeded RNG (used while training).
     /// </summary>
     public sealed class NeuralPolicy : IPolicy
@@ -37,6 +38,7 @@ namespace Catan.AI
         public void Reset(int seat, int players, ulong seed)
         {
             _seat = seat; _rng = new Rng(seed); _propKey = -1; _propCount = 0;
+            _f.Reset(seat, players, seed);
         }
 
         public GameAction Choose(Observation obs, IReadOnlyList<GameAction> legal, out string explanation)
@@ -45,7 +47,7 @@ namespace Catan.AI
             if (key != _propKey) { _propKey = key; _propCount = 0; }
             _f.Build(obs, legal, _propCount < MaxProposalsPerTurn);
             int n = _f.LegalCount;
-            float v = Net.Forward(_f.Idx, _f.Val, _f.Nnz, _f.Legal, n, _probs, _act);
+            float v = Net.Forward(_f.Idx, _f.Val, _f.Nnz, _f.Legal, n, _f.Phi, _probs, _act);
 
             int pick = 0;
             if (Sample)

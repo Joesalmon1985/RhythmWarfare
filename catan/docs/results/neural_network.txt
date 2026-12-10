@@ -1,0 +1,50 @@
+Neural network vs heuristic AIs (network: unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin)
+Trained 2026-12-10: train-bc --rounds 12 --games 1000, then train-ppo --iters 300 --games 512 (best of 30 evaluations kept).
+
+1. nn-eval --games 10000 --seed 20261210 (fresh seeds, not used for selection). One candidate seat, random seat,
+   3-6 players, opponents drawn at random from balanced/development/expansionist; identical games for every row.
+   'ratio' = mean over player counts of win rate / fair share.
+
+neural net (PPO)            3p 54.1% (fair 33.3%)  4p 51.5% (fair 25.0%)  5p 37.9% (fair 20.0%)  6p 35.7% (fair 16.7%)  ratio 1.93
+imitation only (BC)          3p 35.9% (fair 33.3%)  4p 29.0% (fair 25.0%)  5p 20.8% (fair 20.0%)  6p 18.6% (fair 16.7%)  ratio 1.10
+balanced                     3p 37.4% (fair 33.3%)  4p 28.0% (fair 25.0%)  5p 23.3% (fair 20.0%)  6p 19.4% (fair 16.7%)  ratio 1.14
+development                  3p 41.4% (fair 33.3%)  4p 32.6% (fair 25.0%)  5p 23.6% (fair 20.0%)  6p 19.4% (fair 16.7%)  ratio 1.22
+expansionist                 3p 22.2% (fair 33.3%)  4p 15.2% (fair 25.0%)  5p 12.5% (fair 20.0%)  6p 10.6% (fair 16.7%)  ratio 0.63
+random                       3p 0.0% (fair 33.3%)  4p 0.0% (fair 25.0%)  5p 0.0% (fair 20.0%)  6p 0.0% (fair 16.7%)  ratio 0.00
+
+2. Head-to-head and tournaments (catan batch / tournament)
+== 4 players: network vs 3 x balanced (2000 games)
+Games: 2000  completed with a winner: 2000  truncated (no winner): 0
+Win rate by policy (wins / seats played):
+  balanced          926 / 6000   =  15.4%   avg final VP 6.84
+  neural net   1074 / 2000   =  53.7%   avg final VP 8.89
+== 4 players: network vs 3 x development (2000 games)
+Games: 2000  completed with a winner: 2000  truncated (no winner): 0
+Win rate by policy (wins / seats played):
+  development      1148 / 6000   =  19.1%   avg final VP 6.98
+  neural net    852 / 2000   =  42.6%   avg final VP 8.34
+== 4 players: network vs 3 x expansionist (2000 games)
+Games: 2000  completed with a winner: 2000  truncated (no winner): 0
+Win rate by policy (wins / seats played):
+  expansionist      664 / 6000   =  11.1%   avg final VP 6.70
+  neural net   1336 / 2000   =  66.8%   avg final VP 9.32
+== tournament, 4 players, random seats from pool nn/balanced/development/expansionist (4000 games)
+Tournament: 4000 games, pool [neural net, balanced, development, expansionist], seed 99
+Games: 4000  completed with a winner: 4000  truncated (no winner): 0
+Invalid actions attempted by policies: 0  rejected by engine (incl. those): 0
+Win rate by policy (wins / seats played):
+  balanced          827 / 3985   =  20.8%   avg final VP 7.28
+  development      1034 / 4004   =  25.8%   avg final VP 7.44
+  expansionist      489 / 3923   =  12.5%   avg final VP 6.96
+  neural net   1650 / 4088   =  40.4%   avg final VP 8.18
+Win rate by seating position (1st = the player who places and moves first):
+== tournament, 6 players (2000 games)
+Tournament: 2000 games, pool [neural net, balanced, development, expansionist], seed 98
+Games: 2000  completed with a winner: 2000  truncated (no winner): 0
+Invalid actions attempted by policies: 0  rejected by engine (incl. those): 0
+Win rate by policy (wins / seats played):
+  balanced          455 / 2972   =  15.3%   avg final VP 7.05
+  development       464 / 3061   =  15.2%   avg final VP 6.79
+  expansionist      279 / 3019   =   9.2%   avg final VP 6.64
+  neural net    802 / 2948   =  27.2%   avg final VP 7.54
+Win rate by seating position (1st = the player who places and moves first):

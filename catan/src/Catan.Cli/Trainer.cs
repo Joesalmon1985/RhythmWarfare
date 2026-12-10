@@ -23,13 +23,13 @@ public static class Trainer
     {
         public readonly PolicyNetwork.Gradients G;
         public readonly PolicyNetwork.Activations Act;
-        public readonly float[] Probs, DLogits;
+        public readonly float[] Probs, DLogits, Phi;
         public double Loss, PolicyLoss, ValueLoss, Entropy, Correct, ClipFrac;
         public int Count;
         public Worker(PolicyNetwork net)
         {
             G = new PolicyNetwork.Gradients(net); Act = new PolicyNetwork.Activations(net);
-            Probs = new float[net.Actions]; DLogits = new float[net.Actions];
+            Probs = new float[net.Actions]; DLogits = new float[net.Actions]; Phi = new float[net.Actions * net.K];
         }
         public void ResetStats() { Loss = PolicyLoss = ValueLoss = Entropy = Correct = ClipFrac = 0; Count = 0; }
     }
@@ -41,7 +41,7 @@ public static class Trainer
         public float Beta1 = 0.9f, Beta2 = 0.999f, Eps = 1e-8f;
         public Adam(PolicyNetwork n)
         {
-            _p = new[] { n.W1, n.B1, n.W2, n.B2, n.Wp, n.Bp, n.Wv };
+            _p = n.Arrays;
             _m = _p.Select(a => new float[a.Length]).ToArray();
             _v = _p.Select(a => new float[a.Length]).ToArray();
         }
@@ -51,7 +51,7 @@ public static class Trainer
         {
             _t++;
             float c1 = 1 - MathF.Pow(Beta1, _t), c2 = 1 - MathF.Pow(Beta2, _t);
-            var grads = new[] { g.W1, g.B1, g.W2, g.B2, g.Wp, g.Bp, g.Wv };
+            var grads = g.Arrays;
             Parallel.For(0, _p.Length, k =>
             {
                 var p = _p[k]; var m = _m[k]; var v = _v[k]; var gr = grads[k];
@@ -72,7 +72,7 @@ public static class Trainer
     static float GradNorm(PolicyNetwork.Gradients g, float scale)
     {
         double s = 0;
-        foreach (var a in new[] { g.W1, g.B1, g.W2, g.B2, g.Wp, g.Bp, g.Wv }) foreach (float x in a) s += (double)x * x;
+        foreach (var a in g.Arrays) foreach (float x in a) s += (double)x * x;
         s += (double)g.Bv * g.Bv;
         return (float)Math.Sqrt(s) * scale;
     }
@@ -101,7 +101,7 @@ public static class Trainer
         int _seat;
         public TeacherRecorder(IPolicy inner, List<DecisionSample> output) { _inner = inner; _out = output; }
         public string Name => _inner.Name;
-        public void Reset(int seat, int players, ulong seed) { _seat = seat; _inner.Reset(seat, players, seed); }
+        public void Reset(int seat, int players, ulong seed) { _seat = seat; _inner.Reset(seat, players, seed); _f.Reset(seat, players, seed); }
         public GameAction Choose(Observation obs, IReadOnlyList<GameAction> legal, out string explanation)
         {
             var a = _inner.Choose(obs, legal, out explanation);
@@ -166,11 +166,12 @@ public static class Trainer
                     BatchGradients(net, workers, mb, (wk, s) =>
                     {
                         int n = s.Legal.Length;
-                        float v = net.Forward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.Probs, wk.Act);
+                        s.ExpandPhi(wk.Phi);
+                        float v = net.Forward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.Phi, wk.Probs, wk.Act);
                         int best = 0;
                         for (int k = 0; k < n; k++) { wk.DLogits[k] = wk.Probs[k] - (k == s.Chosen ? 1f : 0f); if (wk.Probs[k] > wk.Probs[best]) best = k; }
                         float dv = valueCoef * (v - s.Return);
-                        net.Backward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.DLogits, dv, wk.Act, wk.G);
+                        net.Backward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.Phi, wk.DLogits, dv, wk.Act, wk.G);
                         if (ep == epochs - 1)
                         {
                             wk.Loss += -Math.Log(Math.Max(wk.Probs[s.Chosen], 1e-9f));
@@ -198,12 +199,13 @@ public static class Trainer
         var lockObj = new object();
         Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, sample.Count), new ParallelOptions { MaxDegreeOfParallelism = threads }, range =>
         {
-            var act = new PolicyNetwork.Activations(net); var probs = new float[net.Actions];
+            var act = new PolicyNetwork.Activations(net); var probs = new float[net.Actions]; var phi = new float[net.Actions * net.K];
             double a = 0, m = 0;
             for (int i = range.Item1; i < range.Item2; i++)
             {
                 var s = sample[i];
-                float v = net.Forward(s.Idx, s.Val, s.Idx.Length, s.Legal, s.Legal.Length, probs, act);
+                s.ExpandPhi(phi);
+                float v = net.Forward(s.Idx, s.Val, s.Idx.Length, s.Legal, s.Legal.Length, phi, probs, act);
                 int best = 0; for (int k = 1; k < s.Legal.Length; k++) if (probs[k] > probs[best]) best = k;
                 if (best == s.Chosen) a++;
                 m += (v - s.Return) * (v - s.Return);
@@ -287,7 +289,8 @@ public static class Trainer
                     BatchGradients(net, workers, mb, (wk, s) =>
                     {
                         int n = s.Legal.Length;
-                        float v = net.Forward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.Probs, wk.Act);
+                        s.ExpandPhi(wk.Phi);
+                        float v = net.Forward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.Phi, wk.Probs, wk.Act);
                         float p = Math.Max(wk.Probs[s.Chosen], 1e-12f);
                         float ratio = MathF.Exp(MathF.Log(p) - s.LogProb);
                         float a = s.Advantage;
@@ -303,7 +306,7 @@ public static class Trainer
                             wk.DLogits[k] = d;
                         }
                         float dv = vCoef * (v - s.Return);
-                        net.Backward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.DLogits, dv, wk.Act, wk.G);
+                        net.Backward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.Phi, wk.DLogits, dv, wk.Act, wk.G);
                         if (last)
                         {
                             wk.PolicyLoss += -Math.Min(ratio * a, Math.Clamp(ratio, 1 - clip, 1 + clip) * a);
