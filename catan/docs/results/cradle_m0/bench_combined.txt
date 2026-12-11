@@ -1,0 +1,2 @@
+random                   378.70 games/s       27210 actions/s  (1 thread, 4 players)
+pragmatic                  9.51 games/s        6272 actions/s  (1 thread, 4 players)
