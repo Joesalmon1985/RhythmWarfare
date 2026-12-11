@@ -157,7 +157,8 @@ public sealed class WorldViewer : MonoBehaviour
             var b = _world.WorldBounds;
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height - 44 * _st.Ui);
             float vt = Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad), ht = vt * aspect;
-            float dist = Mathf.Max(b.size.x * 0.5f / ht, b.size.z * 0.5f / vt * 0.8f);
+            // (the near, southern edge is closer to the camera, so the height needs more room than the 70-degree tilt suggests)
+            float dist = Mathf.Max(b.size.x * 0.5f / ht, b.size.z * 0.5f / vt * 1.15f);
             var rotO = Quaternion.Euler(70, 0, 0);
             _cam.transform.SetPositionAndRotation(new Vector3(b.center.x, 0, b.center.z) - rotO * Vector3.forward * dist, rotO);
             RenderSettings.fogStartDistance = 5000; RenderSettings.fogEndDistance = 9000;

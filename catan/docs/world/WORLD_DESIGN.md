@@ -10,7 +10,7 @@ Owner decisions (2026-12-11):
 
 | Question | Decision |
 |---|---|
-| Geography | **Cities first** (revised the same day after seeing a relaxed CATAN board): the Outbreak cities start at their real positions, then distant connected cities are pulled closer (owner, same day) with compass order kept; CATAN is overlaid on the cities. Resource hexes appear as **local patches** beside each corner city. Land is **generated** around the cities (no downloaded coastlines) |
+| Geography | **Cities first** (revised the same day after seeing a relaxed CATAN board): the Outbreak network is laid out so every connection between cities is about the same length; real geography is only the starting point (owner, same day: "don't worry about holding anything like the actual geography"). CATAN is overlaid on the cities. Resource hexes appear as **local patches** beside each corner city. Land is **generated** around the cities (no downloaded coastlines) |
 | Tribes | **Players are tribes**: each player is a tribe in their colour; their Outbreak pawn is their shaman, specialised by their Outbreak role; evil spirits come in the four strain colours |
 | Walking | **Spectator first, shaman control later** |
 | Art | **Built in code**: simple low-poly shapes made procedurally, nothing downloaded |
@@ -21,14 +21,16 @@ The engine fixes the *topology*: which CATAN vertices form each city's district,
 resource hex, and which districts are adjacent (`IslandMap`, `docs/outbreak/ISLAND_MAPPING.md`). The viewer
 chooses only positions and shapes, starting from the Outbreak network:
 
-1. **Cities** – the 48 cities start at their real latitude and longitude, projected flat
-   (x = longitude x cos 30°, z = latitude, north up) at 12 m per degree. Then distant connected cities are **pulled
-   closer** (owner: "move the currently distant cities from each other closer to each other"; `LayoutOptions.PullTogether`,
-   off gives the true positions): in six rounds the widest east-west gap between cities is cut to 12° and every
-   Outbreak link longer than 22° pulls its cities together, while nearby cities (within 32°) keep their real offset
-   from each other so regions keep their shape and orientation, and with hard rules that no link gets longer than in
-   reality (2° slack), linked cities at least 8° apart keep their north/south and east/west order, and cities stay at
-   least 5° apart. Longest link 88° → 33° (Los Angeles–Tokyo); world 2.1 x 0.7 km, 2,101 m round.
+1. **Cities** – laid out so **every connection is about the same length** (owner: "make the links between the
+   different cities as similar in length as possible"; `LayoutOptions.EvenLinks`, off puts each city at its real
+   latitude and longitude, projected x = longitude x cos 30°, z = latitude at 12 m per degree). A connection is an
+   Outbreak link or a CATAN trail between two districts (106 on the 3-4 player board, 110 on 5-6). Starting from the
+   real map, a stress layout places every pair of cities (hops between them) x 264 m apart, then springs pull every
+   connection towards 264 m while other cities push apart below 119 m (a hard minimum at the end). This is tried for
+   circumferences of 10 to 16 connection lengths and the most even result is kept; no connection then crosses the
+   widest east-west gap, so that open ocean is cut to 528 m. Result: connections' spread (standard deviation / mean)
+   0.89 → 0.13, every connection 0.6–1.3 x the mean (before: 0.2–4.5 x). The land is one island about 1.2 x 1.3 km.
+   Region names (Europe, Americas) and city names remain but no longer say where a city is.
 2. **Camps (CATAN vertices)** – a city's district has one or two settlement spots; they stand in a small cluster
    around the city, arranged as on the CATAN board (two-spot districts: two camps 12 m apart joined by their trail).
 3. **Resource patches (CATAN hexes)** – a hex has six corners, usually in six different cities thousands of km
@@ -42,7 +44,8 @@ chooses only positions and shapes, starting from the Outbreak network:
    with a small cairn every 20 m (dashed where it is a transport link with no CATAN trail).
 6. **Everything is walkable** (owner, same day: "no bridges or flights between connected cities"): every link and
    every trail between districts runs over dry land, with no boats or arcs through the sky. The world **wraps
-   east-west** (2,101 m round, seam in the widest remaining gap), so Los Angeles–Tokyo is walked westwards across the Pacific.
+   east-west** (1,790 m round on the 3-4 player board, 1,909 m on 5-6): no route crosses the seam, so walking east past
+   the island's edge crosses open sea and comes back to its west coast.
 
 ### Land (`WorldTerrain`)
 
@@ -51,7 +54,8 @@ triangles between mutually bridged cities, which give recognisable continents. E
 desert** (dunes, at least 48 m ≈ 450 km wide, normally 90 m) instead of a thin land bridge (owner: "use deserts instead
 of large patches of water where required so we don't have these thin strips of land"). Then the land is rasterised
 (6 m cells) and closed: sea channels narrower than 80 m and **every enclosed sea** (owner: "make those last 3 big
-patches of water deserts") become desert too, so the land is one continent with open ocean only around it. Coastlines are warped by
+patches of water deserts") become desert too, so the land is one island with open ocean only around it. Wild ground
+   still follows the projected latitude (tundra in the north, jungle and steppe in the south), which now gives bands across the island. Coastlines are warped by
 seeded noise, but never into a city's cluster and never within 24 m of a route's centre line.
 
 Ground: the CATAN patches beside camps (terrain from the game's board), dunes on the added desert, wild land elsewhere
@@ -62,17 +66,17 @@ hills, raised mountains and hills patches, camps on level ground.
 
 | Board | Patches | Cluster radius | Trails between cities |
 |---|---|---|---|
-| 3-4 players (19 hexes) | 105 | 22–29 m (2 cities shrunk) | median 1,402 km, longest 8,635 km; 163 walkable routes (97 links + 66 trails) |
-| 5-6 players (30 hexes) | 127 | 22–29 m (6 cities shrunk) | median 1,422 km, longest 6,793 km; 174 walkable routes (97 links + 77 trails) |
+| 3-4 players (19 hexes) | 105 | 22–29 m | median 261 m, longest 339 m; 163 walkable routes (97 links + 66 trails) |
+| 5-6 players (30 hexes) | 127 | 22–29 m | median 258 m, longest 324 m; 174 walkable routes (97 links + 77 trails) |
 
-Distances in km are measured on the pulled-together map (km = metres x 111.32 / 12).
+Trail lengths are camp to camp.
 
-Tests: with pulling off, every city exactly at its real position; with it on, the longest link under 45% of before and
-at most 1.7 x 22°, no link longer than in reality (2° slack), compass order kept, cities spaced; every camp inside its city's cluster and no clusters overlapping;
+Tests: with even links off, every city exactly at its real position; with it on, connection spread under 0.15 and every
+connection 0.55–1.45 x the mean, no two cities closer than 107 m; every camp inside its city's cluster and no clusters overlapping;
 every hex has a patch beside each of its corner cities and nowhere else, and every camp's hexes are in its cluster;
 every edge is a trail; deterministic; every city and camp on dry level land; every patch shows its hex's terrain;
 open ocean stays sea; **every link and trail walked at 1 m steps is on dry land at least 24 m from the coast and
-above the sea** (30,339 points on the 3-4 player map, 32,460 on 5-6); the world wraps without a seam.
+above the sea** (42,706 points on the 3-4 player map, 45,642 on 5-6); the world wraps without a seam.
 
 The first attempt (relaxing the CATAN board towards the real map) kept the hex grid but left cities up to 7,000 km
 from their real places and pinched territories; it was replaced at the owner's request.
@@ -153,7 +157,7 @@ corrected (and the self-test reports it).
 
 ## 5. Checks
 
-* Layout: deterministic; cities at real positions when not pulled together, compass order kept when pulled; clusters never overlap; each hex patched beside each corner city.
+* Layout: deterministic; cities at real positions with even links off; connections evenly long with it on; clusters never overlap; each hex patched beside each corner city.
 * The world viewer only reads the session; the self-test compares the session's state hash with and without the
   world viewer attached.
 * Screenshots of each step under `docs/screenshots/world_*`.

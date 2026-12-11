@@ -257,12 +257,12 @@ opportunistic, the two heuristics side by side, random) and a seed.
 Start screen → **3D world** (or the **3D world** button in the CATAN + Outbreak viewer, or
 `CatanVsAI.exe -game world [-players 3-6] [-seed N]`). Design: `docs/world/WORLD_DESIGN.md`.
 
-* The 48 Outbreak cities stand near their real positions on one generated continent (distant connected cities are
-  pulled closer, keeping north/south and east/west order); each city's CATAN camp sites sit where the
+* The 48 Outbreak cities stand on one generated island, laid out so every connection between cities is about the
+  same length (real geography is not kept); each city's CATAN camp sites sit where the
   resource patches they gather from meet (a hex shows as a patch beside each of its corner cities, with its number
   stone). Every route can be walked: brown footpaths are CATAN edges, pale paths with small cairns beside them are
   Outbreak links (dashed: transport links); where they would cross the sea they cross broad desert instead. The world wraps
-  east-west across the Pacific.
+  east-west (across open sea).
 * WASD / arrows walk, Shift runs, right mouse looks, E / Q rise and return to the ground, M toggles the overview
   (click a city there to go to it), Tab / Shift+Tab step through the cities. The top bar changes player count (3-4
   and 5-6 use different boards) and seed. The left panel lists the nearest city's camps, patches and links.

@@ -10,9 +10,9 @@ namespace World.Tests
         static readonly Outbreak.Core.Network Net = Outbreak.Core.Network.World;
 
         [Test]
-        public void Without_pulling_together_every_city_stands_exactly_at_its_real_position()
+        public void Without_evening_links_every_city_stands_exactly_at_its_real_position()
         {
-            var w = new WorldLayout(IslandMap.For(false), new LayoutOptions { PullTogether = false });
+            var w = new WorldLayout(IslandMap.For(false), new LayoutOptions { EvenLinks = false });
             Assert.That(w.Span, Is.EqualTo(360 * WorldLayout.Cos30 * w.MetresPerDegree).Within(1e-9));
             for (int c = 0; c < w.City.Length; c++)
             {
@@ -23,46 +23,37 @@ namespace World.Tests
 
         [TestCase(false)]
         [TestCase(true)]
-        public void Distant_cities_are_pulled_closer_no_link_stretches_and_compass_order_holds(bool extended)
+        public void Links_and_trails_between_cities_are_nearly_equal_in_length_and_cities_keep_apart(bool extended)
         {
             var w = WorldLayout.For(extended);
             var o = new LayoutOptions();
             TestContext.Out.WriteLine(w.Report());
-            double m = w.MetresPerDegree;
-            var real = new WorldLayout(IslandMap.For(extended), new LayoutOptions { PullTogether = false });
-            // Connections pulled together: the Outbreak links (CATAN trails between districts are not pulled; see LayoutOptions).
-            var pairs = w.Routes.Where(r => r.Link).Select(r => (r.From, r.To)).Distinct().ToList();
-            double longestBefore = pairs.Max(p => real.WrappedDistance(real.City[p.Item1], real.City[p.Item2]));
-            double longestAfter = pairs.Max(p => w.WrappedDistance(w.City[p.Item1], w.City[p.Item2]));
-            TestContext.Out.WriteLine("longest before: " + string.Join(", ", pairs.OrderByDescending(p => real.WrappedDistance(real.City[p.Item1], real.City[p.Item2])).Take(12).Select(p => $"{Net.Names[p.Item1]}-{Net.Names[p.Item2]} {real.WrappedDistance(real.City[p.Item1], real.City[p.Item2]) / m:0}->{w.WrappedDistance(w.City[p.Item1], w.City[p.Item2]) / m:0}")));
-            TestContext.Out.WriteLine("longest after: " + string.Join(", ", pairs.OrderByDescending(p => w.WrappedDistance(w.City[p.Item1], w.City[p.Item2])).Take(12).Select(p => $"{Net.Names[p.Item1]}-{Net.Names[p.Item2]} {real.WrappedDistance(real.City[p.Item1], real.City[p.Item2]) / m:0}->{w.WrappedDistance(w.City[p.Item1], w.City[p.Item2]) / m:0}")));
-            TestContext.Out.WriteLine($"longest connection {longestBefore / m:0.0} -> {longestAfter / m:0.0} degrees; world circumference {real.Span:0} -> {w.Span:0} m");
-            var bad = new System.Collections.Generic.List<string>();
+            double m = w.MetresPerDegree, L = o.LinkLength * m;
+            var real = new WorldLayout(IslandMap.For(extended), new LayoutOptions { EvenLinks = false });
+            var pairs = WorldLayout.Connections(w.Map);
+            double Spread(WorldLayout x, out double min, out double max)
+            {
+                var len = pairs.Select(p => x.WrappedDistance(x.City[p.a], x.City[p.b])).ToArray();
+                double mean = len.Average();
+                min = len.Min() / mean; max = len.Max() / mean;
+                return System.Math.Sqrt(len.Sum(v => (v - mean) * (v - mean)) / len.Length) / mean;
+            }
+            double before = Spread(real, out double min0, out double max0), after = Spread(w, out double min1, out double max1);
+            TestContext.Out.WriteLine($"{pairs.Count} connections; spread (sd / mean) {before:0.000} -> {after:0.000}; " +
+                                      $"shortest / longest vs mean {min0:0.00}-{max0:0.00} -> {min1:0.00}-{max1:0.00}; world {real.Span:0} -> {w.Span:0} m round");
+            TestContext.Out.WriteLine("longest: " + string.Join(", ", pairs.OrderByDescending(p => w.WrappedDistance(w.City[p.a], w.City[p.b])).Take(6)
+                .Select(p => $"{Net.Names[p.a]}-{Net.Names[p.b]} {w.WrappedDistance(w.City[p.a], w.City[p.b]) / L:0.00}")));
+            TestContext.Out.WriteLine("shortest: " + string.Join(", ", pairs.OrderBy(p => w.WrappedDistance(w.City[p.a], w.City[p.b])).Take(6)
+                .Select(p => $"{Net.Names[p.a]}-{Net.Names[p.b]} {w.WrappedDistance(w.City[p.a], w.City[p.b]) / L:0.00}")));
+            Assert.That(after, Is.LessThan(SpreadLimit));
+            Assert.That(min1, Is.GreaterThan(MinShare));
+            Assert.That(max1, Is.LessThan(MaxShare));
             for (int a = 0; a < w.City.Length; a++)
                 for (int b = a + 1; b < w.City.Length; b++)
-                {
-                    double need = System.Math.Min(o.MinCitySpacing, real.WrappedDistance(real.City[a], real.City[b]) / m) * 0.85 * m;
-                    double got = w.WrappedDistance(w.City[a], w.City[b]);
-                    if (got < need) bad.Add($"too close {Net.Names[a]} / {Net.Names[b]} {got:0} m < {need:0} m");
-                }
-            // Compass order between connected cities is kept where it is clear in reality (8 degrees or more).
-            foreach (var (a, b) in pairs)
-            {
-                if (a == b) continue;
-                double rz = real.City[b].Z - real.City[a].Z, rx = real.Unwrap(real.City[a], real.City[b]).X - real.City[a].X;
-                double z = w.City[b].Z - w.City[a].Z, x = w.Unwrap(w.City[a], w.City[b]).X - w.City[a].X;
-                if (System.Math.Abs(rz) >= 8 * m && System.Math.Sign(z) != System.Math.Sign(rz)) bad.Add($"north/south flipped {Net.Names[a]} - {Net.Names[b]}");
-                if (System.Math.Abs(rx) >= 8 * m && System.Math.Sign(x) != System.Math.Sign(rx)) bad.Add($"east/west flipped {Net.Names[a]} - {Net.Names[b]}");
-            }
-            foreach (var (a, b) in pairs)
-                if (w.WrappedDistance(w.City[a], w.City[b]) > real.WrappedDistance(real.City[a], real.City[b]) + 2 * m)   // compass margins may add a little
-                    bad.Add($"stretched {Net.Names[a]} - {Net.Names[b]} {w.WrappedDistance(w.City[a], w.City[b]) / m:0.00} > {real.WrappedDistance(real.City[a], real.City[b]) / m:0.00} degrees");
-            Assert.That(bad, Is.Empty, string.Join("; ", bad));
-            // Regions keep their shape and every linked pair keeps its compass order, so not every link can shrink to
-            // LongestConnection; the longest settles near 1.5x.
-            Assert.That(longestAfter, Is.LessThan(longestBefore * 0.45));
-            Assert.That(longestAfter, Is.LessThanOrEqualTo(o.LongestConnection * 1.7 * m));
+                    Assert.That(w.WrappedDistance(w.City[a], w.City[b]), Is.GreaterThanOrEqualTo(o.MinCitySpacing * L * 0.9), $"{Net.Names[a]} / {Net.Names[b]}");
         }
+
+        const double SpreadLimit = 0.15, MinShare = 0.55, MaxShare = 1.45;   // measured 0.11, 0.62, 1.34
 
         [TestCase(false)]
         [TestCase(true)]
