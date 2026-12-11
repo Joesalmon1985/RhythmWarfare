@@ -44,6 +44,22 @@ namespace Combined.Tests
         }
 
         [Test]
+        public void Rules_v2_use_three_card_cures_surges_by_player_count_and_disease_after_the_cures()
+        {
+            foreach (var (n, surges) in new[] { (3, 6), (4, 5), (5, 4), (6, 3) })
+            {
+                var g = new CombinedGame(new CombinedConfig { Players = n });
+                Assert.That(g.Outbreak.Config.Surges, Is.EqualTo(surges), $"{n} players");
+                Assert.That(g.Outbreak.Config.CureCards, Is.EqualTo(3));
+                Assert.That(g.Outbreak.Config.SpreadAfterAllCures, Is.True);
+            }
+            var v1 = new CombinedGame(new CombinedConfig { Players = 4, Surges = 6, CureCards = 4 });
+            Assert.That((v1.Outbreak.Config.Surges, v1.Outbreak.Config.CureCards), Is.EqualTo((6, 4)));
+            var custom = new CombinedGame(new CombinedConfig { Players = 4, OutbreakSet = "CureCards=5" });
+            Assert.That(custom.Outbreak.Config.CureCards, Is.EqualTo(5), "OutbreakSet has the last word");
+        }
+
+        [Test]
         public void Both_island_mappings_cover_the_board_and_keep_the_97_links()
         {
             foreach (bool ext in new[] { false, true })
@@ -305,22 +321,31 @@ namespace Combined.Tests
         }
 
         [Test]
-        public void After_every_cure_there_are_no_draws_or_infections_but_actions_continue()
+        public void After_every_cure_no_cards_are_drawn_but_disease_keeps_spreading_and_actions_continue()
         {
-            var g = AfterSetup(4, 14);
-            for (int s = 0; s < 4; s++) g.Outbreak.DebugSetCured(s);
-            Roll(g);
-            int deck = g.Outbreak.PlayerDeck.Count, discard = g.Outbreak.InfectionDiscard.Count, onBoard = Enumerable.Range(0, 4).Sum(g.Outbreak.CubesOnBoard);
-            int turn = g.Outbreak.Turn;
-            Assert.That(g.Apply(CAction.Catan(GameAction.Simple(CAT.ActionType.EndTurn))), Is.True);
-            Assert.That(g.Stage, Is.EqualTo(CStage.Outbreak));
-            Assert.That(Legal(g).Any(a => a.O.Type == OB.ActionType.Move), Is.True, "actions continue");
-            PassOutbreakTurn(g);
-            Assert.That(g.Outbreak.Turn, Is.EqualTo(turn + 1));
-            Assert.That(g.Outbreak.PlayerDeck.Count, Is.EqualTo(deck));
-            Assert.That(g.Outbreak.InfectionDiscard.Count, Is.EqualTo(discard));
-            Assert.That(Enumerable.Range(0, 4).Sum(g.Outbreak.CubesOnBoard), Is.EqualTo(onBoard));
-            Assert.That(g.Outbreak.Won, Is.False);
+            foreach (bool spread in new[] { true, false })
+            {
+                var g = AfterSetup(4, 14, new CombinedConfig { SpreadAfterCures = spread });
+                for (int s = 0; s < 4; s++) g.Outbreak.DebugSetCured(s);
+                Roll(g);
+                int deck = g.Outbreak.PlayerDeck.Count, discard = g.Outbreak.InfectionDiscard.Count, rate = g.Outbreak.SpreadRate;
+                int onBoard = Enumerable.Range(0, 4).Sum(g.Outbreak.CubesOnBoard);
+                int turn = g.Outbreak.Turn;
+                Assert.That(g.Apply(CAction.Catan(GameAction.Simple(CAT.ActionType.EndTurn))), Is.True);
+                Assert.That(g.Stage, Is.EqualTo(CStage.Outbreak));
+                Assert.That(Legal(g).Any(a => a.O.Type == OB.ActionType.Move), Is.True, "actions continue");
+                PassOutbreakTurn(g);
+                Assert.That(g.Outbreak.Turn, Is.EqualTo(turn + 1));
+                Assert.That(g.Outbreak.PlayerDeck.Count, Is.EqualTo(deck), "no player cards drawn");
+                if (spread) Assert.That(g.Outbreak.InfectionDiscard.Count, Is.EqualTo(discard + rate), "rules v2: spread cards still drawn");
+                else
+                {
+                    Assert.That(g.Outbreak.InfectionDiscard.Count, Is.EqualTo(discard));
+                    Assert.That(Enumerable.Range(0, 4).Sum(g.Outbreak.CubesOnBoard), Is.EqualTo(onBoard));
+                }
+                Assert.That(g.Outbreak.Won, Is.False);
+                Assert.That(CombinedInvariants.Check(g), Is.Empty);
+            }
         }
 
         [Test]

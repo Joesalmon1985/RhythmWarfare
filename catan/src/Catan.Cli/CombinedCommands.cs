@@ -15,7 +15,7 @@ public static class CombinedCommands
     /// Outbreak settings go in OutbreakSet, e.g. --set "OutbreakSet=CureCards=5").</summary>
     public static CombinedConfig Config(Options o, int players, ulong seed)
     {
-        var c = new CombinedConfig { Players = players, Seed = seed, Surges = o.Int("surges", 5) };
+        var c = new CombinedConfig { Players = players, Seed = seed, Surges = o.Int("surges", 0) };
         if (o.Has("timing")) c.Timing = Enum.Parse<VictoryTiming>(o.Get("timing", "OwnCatanTurn"), true);
         foreach (var kv in SplitSet(o.Get("set", "")))
         {
@@ -49,7 +49,7 @@ public static class CombinedCommands
     {
         int games = o.Int("games", 10000), threads = o.Int("threads", Environment.ProcessorCount);
         ulong baseSeed = o.ULong("seed", 20261216);
-        var pool = o.Get("policies", "random,balanced+containment,development+research,expansionist+balanced").Split(',');
+        var pool = o.Get("policies", "random,balanced+containment,development+research,altruistic,self-interested,pragmatic,opportunistic,pragmatic/expansionist/balanced").Split(',');
         var failures = new ConcurrentBag<string>();
         long checks = 0, probes = 0, actions = 0;
         var outcome = new int[3]; int allCured = 0, knights = 0, cityHosp = 0, returned = 0, lost = 0, paired = 0, gatedWaits = 0;
@@ -58,7 +58,10 @@ public static class CombinedCommands
         {
             ulong seed = Rng.Mix(baseSeed, (ulong)i);
             var rng = new Rng(seed);
-            var cfg = new CombinedConfig { Players = 3 + i % 4, Seed = seed, Surges = 4 + (i / 4) % 3, RecordEvents = false };
+            // Surges: by player count (the default), 4, 5 or 6; every seventh game uses the rules-v1 cure size.
+            var cfg = new CombinedConfig { Players = 3 + i % 4, Seed = seed, Surges = (i / 4) % 4 == 3 ? 0 : 4 + (i / 4) % 4, RecordEvents = false };
+            if (i % 7 == 3) cfg.CureCards = 4;
+            if (i % 11 == 5) cfg.SpreadAfterCures = false;   // rules v1 ending
             if ((i / 12) % 2 == 1) cfg.Timing = VictoryTiming.OwnCatanOrOutbreakTurn;
             if (i % 3 == 2) cfg.OutbreakSet = "OutbreakLimit=200,CubesPerStrain=150,DrawsPerTurn=1";
             if (i % 9 == 8) { cfg.OutbreakSet = "OutbreakLimit=200,CubesPerStrain=150,DrawsPerTurn=0"; cfg.MaxTurns = 150; }   // no cures: the gate never opens
@@ -106,7 +109,7 @@ public static class CombinedCommands
             }
             catch (Exception e) { failures.Add($"game {i} seed {seed} players {cfg.Players} [{string.Join(",", names)}] {cfg}: {e.Message}"); }
         });
-        Console.WriteLine($"CATAN + Outbreak validation: {games} games in {sw.Elapsed.TotalSeconds:F1} s (pool {string.Join(",", pool)}, 3-6 players, 4-6 surges)");
+        Console.WriteLine($"CATAN + Outbreak validation: {games} games in {sw.Elapsed.TotalSeconds:F1} s (pool {string.Join(",", pool)}, 3-6 players, 4-6 surges, 3- and 4-card cures, with and without disease after the cures)");
         Console.WriteLine($"actions {actions:N0}, invariant checks {checks:N0}, illegal-action probe rounds {probes:N0}, replays verified {games - failures.Count}");
         Console.WriteLine($"outcomes: individual winner {outcome[0]}, collective defeat {outcome[1]}, truncated {outcome[2]}");
         Console.WriteLine($"coverage: games reaching all four cures {allCured}, games where someone held 10+ VP before winning was allowed {gatedWaits}, 5-6 player (paired) games {paired}");
@@ -152,7 +155,7 @@ public static class CombinedCommands
     }
 
     public sealed record GameRow(int Index, ulong Seed, int Players, int Surges, string[] Seats, int Winner, bool Defeat, string Cause, bool Truncated,
-        int CatanTurns, int Cures, int CuresTurn, int Outbreaks, int Knights, int CityHospitals, int Returned, int[] Lost, int[] Vp, bool AllCured, int Actions, double Ms, int[] KnightsBy, int[] Withheld);
+        int CatanTurns, int Cures, int CuresTurn, int Outbreaks, int Knights, int CityHospitals, int Returned, int[] Lost, int[] Vp, bool AllCured, int Actions, double Ms, int[] KnightsBy, int[] Withheld, int First);
 
     /// <summary>
     /// combined-batch --games N [--players 3-6] [--policies a,b,...|--pool a,b,...] [--surges 5] [--set k=v,...]
@@ -182,10 +185,10 @@ public static class CombinedCommands
             var g = r.Game;
             var knightsBy = (int[])g.MedicalKnightsBy.Clone();
             var withheld = r.Seats.Select(x => x is CombinedHeuristic ch ? ch.CuresWithheldDecisions : 0).ToArray();
-            rows[i] = new GameRow(i, seed, n, cfg.Surges, seats, g.Winner, g.CollectiveDefeat, g.CollectiveDefeat ? g.Outbreak.Defeat.ToString() : "", g.Truncated,
+            rows[i] = new GameRow(i, seed, n, cfg.EffectiveSurges, seats, g.Winner, g.CollectiveDefeat, g.CollectiveDefeat ? g.Outbreak.Defeat.ToString() : "", g.Truncated,
                 g.Catan.Turn, g.Outbreak.CuredCount, g.CuresCompleteTurn, g.Outbreak.Outbreaks, g.MedicalKnights, g.CityHospitals, g.HospitalsReturned,
                 Enumerable.Range(0, n).Select(p => g.Catan.Stats[p].ResourcesLostToInfection).ToArray(),
-                Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), g.Outbreak.AllCured, r.Actions.Count, t.Elapsed.TotalMilliseconds, knightsBy, withheld);
+                Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), g.Outbreak.AllCured, r.Actions.Count, t.Elapsed.TotalMilliseconds, knightsBy, withheld, g.Catan.FirstPlayer);
         });
         double secs = sw.Elapsed.TotalSeconds;
         Console.Write(Summary(rows, secs));
@@ -216,6 +219,11 @@ public static class CombinedCommands
         if (cured.Count > 0) sb.AppendLine($"  winning games: cures complete at CATAN turn {cured.Average(r => r.CuresTurn):0.0}, win at turn {cured.Average(r => r.CatanTurns):0.0}");
         foreach (var g in rows.GroupBy(r => r.Players).OrderBy(x => x.Key))
             sb.AppendLine($"  {g.Key} players: {g.Count()} games, winner {g.Count(r => r.Winner >= 0) * 100.0 / g.Count():0.0}%, collective defeat {g.Count(r => r.Defeat) * 100.0 / g.Count():0.0}%, truncated {g.Count(r => r.Truncated) * 100.0 / g.Count():0.0}%");
+        // Turn order: which position (1st = the first player) won, as a share of decided games.
+        var won = rows.Where(r => r.Winner >= 0).ToList();
+        if (won.Count > 0)
+            sb.AppendLine("  winner by turn order: " + string.Join(", ", Enumerable.Range(0, 6).Where(k => rows.Any(r => r.Players > k))
+                .Select(k => $"{k + 1}{(k == 0 ? "st" : k == 1 ? "nd" : k == 2 ? "rd" : "th")} {won.Count(r => (r.Winner - r.First + r.Players) % r.Players == k) * 100.0 / won.Count:0.0}%")));
         // Policy performance: seats played, wins (share of seats), defeats shared.
         var seatStats = new Dictionary<string, (int seats, int wins, int lost, int vp, int knights, int withheld, double fair)>();
         foreach (var r in rows)

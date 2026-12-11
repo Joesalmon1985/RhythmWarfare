@@ -287,8 +287,10 @@ namespace CatanOutbreak
             for (int v = 0; v < g.Catan.Topo.VertexCount; v++) if (g.Catan.VertexOwner[v] >= 0 && g.Catan.VertexCity[v]) cityIn[g.Map.DistrictOfVertex[v]] = true;
             for (int d = 0; d < OB.Cards.Cities; d++)
                 if (g.Outbreak.CityHospital[d] != (cityIn[d] && g.Config.CitiesAreHospitals)) sb.Append($"district {d}: city hospital {g.Outbreak.CityHospital[d]} but CATAN city {cityIn[d]}; ");
-            if (g.Outbreak.AllCured && g.Outbreak.Phase == OB.Phase.EventWindow && g.Outbreak.Window != WindowPoint.None && g.Outbreak.Window != WindowPoint.AfterActions)
-                sb.Append("an infection/draw window after every strain was cured; ");
+            if (g.Outbreak.AllCured && g.Outbreak.Phase == OB.Phase.EventWindow
+                && (g.Outbreak.Window == WindowPoint.BetweenDraws || g.Outbreak.Window == WindowPoint.Recycle
+                    || g.Outbreak.Window == WindowPoint.BeforeSpread && !g.Config.SpreadAfterCures))
+                sb.Append("a draw window (or, under rules v1, an infection window) after every strain was cured; ");
             return sb.ToString();
         }
 

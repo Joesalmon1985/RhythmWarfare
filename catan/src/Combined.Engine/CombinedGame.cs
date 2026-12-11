@@ -26,7 +26,14 @@ namespace CatanOutbreak
     {
         public int Players = 4;                  // 3-6 (the CATAN range); 5-6 use the extended board and paired players
         public ulong Seed = 1;
-        public int Surges = 5;
+        /// <summary>Surge cards in the Outbreak player deck; 0 = by player count (rules v2: 3 players 6, 4 players 5, 5 players 4, 6 players 3).</summary>
+        public int Surges = 0;
+        /// <summary>Cards of one colour needed for a cure in the combined game (rules v2: 3; standalone Outbreak uses 4).</summary>
+        public int CureCards = 3;
+        /// <summary>Rules v2: after all cures disease keeps spreading every Outbreak turn (no player cards are drawn).
+        /// False (rules v1): after all cures there are no draws and no infections.</summary>
+        public bool SpreadAfterCures = true;
+        public int EffectiveSurges => Surges > 0 ? Surges : Players <= 3 ? 6 : Players == 4 ? 5 : Players == 5 ? 4 : 3;
         /// <summary>Cures that must be discovered before anyone can win by victory points (0 = plain CATAN victory).</summary>
         public int CuresToWin = 4;
         public VictoryTiming Timing = VictoryTiming.OwnCatanTurn;
@@ -147,7 +154,7 @@ namespace CatanOutbreak
             Catan = new Game(new GameConfig { Players = N, Seed = Rng.Mix(Config.Seed, 0xCA7A4UL), MaxTurns = Config.MaxTurns, RecordEvents = Config.RecordEvents });
             var oc = new OutbreakConfig
             {
-                Players = N, Seed = Rng.Mix(Config.Seed, 0x0B7BUL), Surges = Config.Surges, FirstPlayer = Catan.FirstPlayer,
+                Players = N, Seed = Rng.Mix(Config.Seed, 0x0B7BUL), Surges = Config.EffectiveSurges, CureCards = Config.CureCards, SpreadAfterAllCures = Config.SpreadAfterCures, FirstPlayer = Catan.FirstPlayer,
                 EndOnAllCures = false, MaxTurns = int.MaxValue / 2, RecordEvents = Config.RecordEvents,
             };
             if (!string.IsNullOrEmpty(Config.OutbreakSet))

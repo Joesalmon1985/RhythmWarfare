@@ -1,0 +1,240 @@
+# A. Rules v2 defaults by player count (seats drawn from the four tendencies)
+== 3 players
+games 2000: individual winner 59.6%, collective defeat 40.5%, truncated 0.0%  (174.9 games/s)
+  defeat by Cubes: 10.2%
+  defeat by Outbreaks: 30.3%
+means: CATAN turns 54.1, cures 3.61, all cured 74.0%, outbreaks 4.84, medical Knights 0.88, city hospitals 5.21, hospitals returned 0.57, resources lost to infection 28.3, highest VP 7.5, actions 640
+  winning games: cures complete at CATAN turn 14.8, win at turn 74.4
+  3 players: 2000 games, winner 59.6%, collective defeat 40.5%, truncated 0.0%
+  winner by turn order: 1st 35.4%, 2nd 32.3%, 3rd 32.2%
+
+== 4 players
+games 2000: individual winner 51.1%, collective defeat 49.0%, truncated 0.0%  (121.4 games/s)
+  defeat by Cubes: 11.1%
+  defeat by Outbreaks: 35.7%
+  defeat by PlayerDeck: 2.2%
+means: CATAN turns 55.7, cures 3.46, all cured 68.7%, outbreaks 5.27, medical Knights 1.46, city hospitals 6.21, hospitals returned 0.69, resources lost to infection 39.5, highest VP 7.1, actions 759
+  winning games: cures complete at CATAN turn 18.2, win at turn 80.8
+  4 players: 2000 games, winner 51.1%, collective defeat 49.0%, truncated 0.0%
+  winner by turn order: 1st 27.0%, 2nd 25.9%, 3rd 24.7%, 4th 22.4%
+
+== 5 players
+games 2000: individual winner 60.5%, collective defeat 39.6%, truncated 0.0%  (98.6 games/s)
+  defeat by Cubes: 6.7%
+  defeat by Outbreaks: 19.8%
+  defeat by PlayerDeck: 13.1%
+means: CATAN turns 52.3, cures 3.60, all cured 72.1%, outbreaks 4.05, medical Knights 1.99, city hospitals 8.74, hospitals returned 1.14, resources lost to infection 47.8, highest VP 7.8, actions 875
+  winning games: cures complete at CATAN turn 18.9, win at turn 67.6
+  5 players: 2000 games, winner 60.5%, collective defeat 39.6%, truncated 0.0%
+  winner by turn order: 1st 23.0%, 2nd 19.9%, 3rd 19.8%, 4th 18.6%, 5th 18.7%
+
+== 6 players
+games 2000: individual winner 61.9%, collective defeat 38.1%, truncated 0.0%  (84.6 games/s)
+  defeat by Cubes: 3.7%
+  defeat by Outbreaks: 9.1%
+  defeat by PlayerDeck: 25.3%
+means: CATAN turns 51.9, cures 3.59, all cured 67.8%, outbreaks 2.80, medical Knights 2.27, city hospitals 10.06, hospitals returned 1.41, resources lost to infection 43.9, highest VP 7.9, actions 984
+  winning games: cures complete at CATAN turn 19.0, win at turn 67.1
+  6 players: 2000 games, winner 61.9%, collective defeat 38.1%, truncated 0.0%
+  winner by turn order: 1st 20.4%, 2nd 17.3%, 3rd 17.7%, 4th 13.0%, 5th 16.7%, 6th 14.9%
+
+# B. One change at a time, 4 players, tendencies
+== v2 defaults
+games 2000: individual winner 51.1%, collective defeat 49.0%, truncated 0.0%  (122.7 games/s)
+  defeat by Cubes: 11.1%
+  defeat by Outbreaks: 35.7%
+  defeat by PlayerDeck: 2.2%
+means: CATAN turns 55.7, cures 3.46, all cured 68.7%, outbreaks 5.27, medical Knights 1.46, city hospitals 6.21, hospitals returned 0.69, resources lost to infection 39.5, highest VP 7.1, actions 759
+  winning games: cures complete at CATAN turn 18.2, win at turn 80.8
+  4 players: 2000 games, winner 51.1%, collective defeat 49.0%, truncated 0.0%
+  winner by turn order: 1st 27.0%, 2nd 25.9%, 3rd 24.7%, 4th 22.4%
+
+== rules v1 ending: no disease after the cures
+games 2000: individual winner 68.7%, collective defeat 31.4%, truncated 0.0%  (127.8 games/s)
+  defeat by Cubes: 8.7%
+  defeat by Outbreaks: 20.5%
+  defeat by PlayerDeck: 2.2%
+means: CATAN turns 52.9, cures 3.46, all cured 68.7%, outbreaks 4.39, medical Knights 0.11, city hospitals 7.21, hospitals returned 0.94, resources lost to infection 8.8, highest VP 7.8, actions 639
+  winning games: cures complete at CATAN turn 18.5, win at turn 70.1
+  4 players: 2000 games, winner 68.7%, collective defeat 31.4%, truncated 0.0%
+  winner by turn order: 1st 26.3%, 2nd 24.6%, 3rd 25.1%, 4th 24.0%
+
+== rules v1 cure size (4 cards)
+games 2000: individual winner 9.4%, collective defeat 90.7%, truncated 0.0%  (185.0 games/s)
+  defeat by Cubes: 14.5%
+  defeat by Outbreaks: 53.6%
+  defeat by PlayerDeck: 22.6%
+means: CATAN turns 29.2, cures 2.41, all cured 20.1%, outbreaks 6.40, medical Knights 0.43, city hospitals 2.46, hospitals returned 0.21, resources lost to infection 18.4, highest VP 4.1, actions 438
+  winning games: cures complete at CATAN turn 22.3, win at turn 82.9
+  4 players: 2000 games, winner 9.4%, collective defeat 90.7%, truncated 0.0%
+  winner by turn order: 1st 31.0%, 2nd 27.3%, 3rd 24.1%, 4th 17.6%
+
+== rules v1 (4-card cures, 5 surges, no disease after the cures)
+games 2000: individual winner 20.1%, collective defeat 79.9%, truncated 0.0%  (179.7 games/s)
+  defeat by Cubes: 13.6%
+  defeat by Outbreaks: 43.8%
+  defeat by PlayerDeck: 22.6%
+means: CATAN turns 30.4, cures 2.41, all cured 20.1%, outbreaks 6.00, medical Knights 0.11, city hospitals 3.11, hospitals returned 0.34, resources lost to infection 10.0, highest VP 4.6, actions 426
+  winning games: cures complete at CATAN turn 23.0, win at turn 71.4
+  4 players: 2000 games, winner 20.1%, collective defeat 79.9%, truncated 0.0%
+  winner by turn order: 1st 31.6%, 2nd 22.1%, 3rd 25.4%, 4th 20.9%
+
+== infection does not block production
+games 2000: individual winner 56.3%, collective defeat 43.8%, truncated 0.0%  (134.7 games/s)
+  defeat by Cubes: 10.8%
+  defeat by Outbreaks: 30.9%
+  defeat by PlayerDeck: 2.1%
+means: CATAN turns 47.1, cures 3.46, all cured 69.0%, outbreaks 5.04, medical Knights 1.53, city hospitals 6.76, hospitals returned 0.74, resources lost to infection 0.0, highest VP 7.4, actions 670
+  winning games: cures complete at CATAN turn 18.3, win at turn 65.9
+  4 players: 2000 games, winner 56.3%, collective defeat 43.8%, truncated 0.0%
+  winner by turn order: 1st 24.2%, 2nd 27.0%, 3rd 26.4%, 4th 22.4%
+
+== CATAN cities are not hospitals
+games 2000: individual winner 52.4%, collective defeat 47.6%, truncated 0.0%  (130.1 games/s)
+  defeat by Cubes: 10.6%
+  defeat by Outbreaks: 34.8%
+  defeat by PlayerDeck: 2.3%
+means: CATAN turns 59.5, cures 3.46, all cured 68.7%, outbreaks 5.22, medical Knights 1.63, city hospitals 0.00, hospitals returned 0.00, resources lost to infection 53.4, highest VP 7.1, actions 796
+  winning games: cures complete at CATAN turn 18.3, win at turn 86.1
+  4 players: 2000 games, winner 52.4%, collective defeat 47.6%, truncated 0.0%
+  winner by turn order: 1st 25.5%, 2nd 26.4%, 3rd 24.7%, 4th 23.4%
+
+== no medical Knight
+games 2000: individual winner 49.7%, collective defeat 50.4%, truncated 0.0%  (117.9 games/s)
+  defeat by Cubes: 11.1%
+  defeat by Outbreaks: 37.1%
+  defeat by PlayerDeck: 2.2%
+means: CATAN turns 56.0, cures 3.46, all cured 68.5%, outbreaks 5.35, medical Knights 0.00, city hospitals 6.15, hospitals returned 0.69, resources lost to infection 42.0, highest VP 7.0, actions 763
+  winning games: cures complete at CATAN turn 18.2, win at turn 81.3
+  4 players: 2000 games, winner 49.7%, collective defeat 50.4%, truncated 0.0%
+  winner by turn order: 1st 26.4%, 2nd 23.0%, 3rd 27.8%, 4th 22.9%
+
+== victory also at the end of own Outbreak turn
+games 2000: individual winner 51.1%, collective defeat 49.0%, truncated 0.0%  (118.4 games/s)
+  defeat by Cubes: 11.1%
+  defeat by Outbreaks: 35.7%
+  defeat by PlayerDeck: 2.2%
+means: CATAN turns 55.7, cures 3.46, all cured 68.7%, outbreaks 5.27, medical Knights 1.46, city hospitals 6.21, hospitals returned 0.69, resources lost to infection 39.5, highest VP 7.1, actions 759
+  winning games: cures complete at CATAN turn 18.2, win at turn 80.8
+  4 players: 2000 games, winner 51.1%, collective defeat 49.0%, truncated 0.0%
+  winner by turn order: 1st 27.0%, 2nd 25.9%, 3rd 24.7%, 4th 22.4%
+
+== 3 cures needed to win
+games 2000: individual winner 51.1%, collective defeat 49.0%, truncated 0.0%  (120.5 games/s)
+  defeat by Cubes: 11.1%
+  defeat by Outbreaks: 35.7%
+  defeat by PlayerDeck: 2.2%
+means: CATAN turns 55.7, cures 3.46, all cured 68.7%, outbreaks 5.27, medical Knights 1.46, city hospitals 6.21, hospitals returned 0.69, resources lost to infection 39.5, highest VP 7.1, actions 759
+  winning games: cures complete at CATAN turn 14.4, win at turn 80.8
+  4 players: 2000 games, winner 51.1%, collective defeat 49.0%, truncated 0.0%
+  winner by turn order: 1st 27.0%, 2nd 25.9%, 3rd 24.7%, 4th 22.4%
+
+== 2 cures needed to win
+games 2000: individual winner 51.1%, collective defeat 49.0%, truncated 0.0%  (122.8 games/s)
+  defeat by Cubes: 11.1%
+  defeat by Outbreaks: 35.7%
+  defeat by PlayerDeck: 2.2%
+means: CATAN turns 55.7, cures 3.46, all cured 68.7%, outbreaks 5.27, medical Knights 1.46, city hospitals 6.21, hospitals returned 0.69, resources lost to infection 39.5, highest VP 7.1, actions 759
+  winning games: cures complete at CATAN turn 10.7, win at turn 80.8
+  4 players: 2000 games, winner 51.1%, collective defeat 49.0%, truncated 0.0%
+  winner by turn order: 1st 27.0%, 2nd 25.9%, 3rd 24.7%, 4th 22.4%
+
+== 1 player card a turn
+games 2000: individual winner 79.0%, collective defeat 21.0%, truncated 0.0%  (100.1 games/s)
+  defeat by Cubes: 5.4%
+  defeat by Outbreaks: 14.5%
+  defeat by PlayerDeck: 1.2%
+means: CATAN turns 74.4, cures 3.84, all cured 90.7%, outbreaks 3.18, medical Knights 2.27, city hospitals 8.78, hospitals returned 0.94, resources lost to infection 52.5, highest VP 9.1, actions 1076
+  winning games: cures complete at CATAN turn 30.9, win at turn 80.9
+  4 players: 2000 games, winner 79.0%, collective defeat 21.0%, truncated 0.0%
+  winner by turn order: 1st 25.3%, 2nd 24.8%, 3rd 26.1%, 4th 23.7%
+
+== surges one easier (4)
+games 2000: individual winner 75.0%, collective defeat 25.1%, truncated 0.0%  (103.7 games/s)
+  defeat by Cubes: 6.0%
+  defeat by Outbreaks: 15.8%
+  defeat by PlayerDeck: 3.4%
+means: CATAN turns 67.4, cures 3.76, all cured 85.2%, outbreaks 3.57, medical Knights 1.73, city hospitals 8.15, hospitals returned 1.03, resources lost to infection 41.0, highest VP 8.6, actions 946
+  winning games: cures complete at CATAN turn 18.1, win at turn 78.8
+  4 players: 2000 games, winner 75.0%, collective defeat 25.1%, truncated 0.0%
+  winner by turn order: 1st 26.6%, 2nd 25.2%, 3rd 25.7%, 4th 22.5%
+
+== surges one harder (6)
+games 2000: individual winner 30.4%, collective defeat 69.6%, truncated 0.0%  (163.9 games/s)
+  defeat by Cubes: 14.7%
+  defeat by Outbreaks: 53.4%
+  defeat by PlayerDeck: 1.6%
+means: CATAN turns 41.0, cures 3.09, all cured 48.6%, outbreaks 6.29, medical Knights 0.96, city hospitals 4.09, hospitals returned 0.39, resources lost to infection 29.0, highest VP 5.5, actions 545
+  winning games: cures complete at CATAN turn 17.5, win at turn 82.1
+  4 players: 2000 games, winner 30.4%, collective defeat 69.6%, truncated 0.0%
+  winner by turn order: 1st 28.6%, 2nd 22.5%, 3rd 22.4%, 4th 26.5%
+
+# C. Whole team of one tendency, 4 players
+== team: altruistic
+games 2000: individual winner 52.3%, collective defeat 47.8%, truncated 0.0%  (129.5 games/s)
+  defeat by Cubes: 10.1%
+  defeat by Outbreaks: 35.3%
+  defeat by PlayerDeck: 2.4%
+means: CATAN turns 53.4, cures 3.47, all cured 69.4%, outbreaks 5.23, medical Knights 1.81, city hospitals 6.28, hospitals returned 0.70, resources lost to infection 30.8, highest VP 7.1, actions 731
+  winning games: cures complete at CATAN turn 18.3, win at turn 76.8
+  4 players: 2000 games, winner 52.3%, collective defeat 47.8%, truncated 0.0%
+  winner by turn order: 1st 27.9%, 2nd 20.9%, 3rd 29.2%, 4th 22.0%
+
+== team: self-interested
+games 2000: individual winner 49.1%, collective defeat 50.9%, truncated 0.0%  (121.4 games/s)
+  defeat by Cubes: 10.2%
+  defeat by Outbreaks: 37.9%
+  defeat by PlayerDeck: 2.9%
+means: CATAN turns 56.6, cures 3.45, all cured 66.6%, outbreaks 5.37, medical Knights 1.07, city hospitals 5.83, hospitals returned 0.68, resources lost to infection 48.5, highest VP 6.9, actions 763
+  winning games: cures complete at CATAN turn 18.3, win at turn 85.0
+  4 players: 2000 games, winner 49.1%, collective defeat 50.9%, truncated 0.0%
+  winner by turn order: 1st 27.6%, 2nd 25.8%, 3rd 24.2%, 4th 22.4%
+
+== team: pragmatic
+games 2000: individual winner 52.8%, collective defeat 47.3%, truncated 0.0%  (123.7 games/s)
+  defeat by Cubes: 10.7%
+  defeat by Outbreaks: 33.9%
+  defeat by PlayerDeck: 2.7%
+means: CATAN turns 54.9, cures 3.47, all cured 69.3%, outbreaks 5.17, medical Knights 1.76, city hospitals 6.33, hospitals returned 0.72, resources lost to infection 33.3, highest VP 7.2, actions 746
+  winning games: cures complete at CATAN turn 18.3, win at turn 78.0
+  4 players: 2000 games, winner 52.8%, collective defeat 47.3%, truncated 0.0%
+  winner by turn order: 1st 26.3%, 2nd 23.3%, 3rd 26.1%, 4th 24.4%
+
+== team: opportunistic
+games 2000: individual winner 52.3%, collective defeat 47.8%, truncated 0.0%  (115.0 games/s)
+  defeat by Cubes: 10.6%
+  defeat by Outbreaks: 35.2%
+  defeat by PlayerDeck: 2.0%
+means: CATAN turns 59.4, cures 3.48, all cured 70.4%, outbreaks 5.30, medical Knights 1.54, city hospitals 6.41, hospitals returned 0.74, resources lost to infection 48.6, highest VP 7.2, actions 801
+  winning games: cures complete at CATAN turn 18.3, win at turn 85.5
+  4 players: 2000 games, winner 52.3%, collective defeat 47.8%, truncated 0.0%
+  winner by turn order: 1st 25.9%, 2nd 25.6%, 3rd 26.7%, 4th 21.8%
+
+== team: balanced+containment
+games 2000: individual winner 56.4%, collective defeat 43.6%, truncated 0.0%  (106.1 games/s)
+  defeat by Cubes: 9.9%
+  defeat by Outbreaks: 31.3%
+  defeat by PlayerDeck: 2.5%
+means: CATAN turns 71.1, cures 3.52, all cured 71.5%, outbreaks 5.00, medical Knights 0.00, city hospitals 6.40, hospitals returned 0.79, resources lost to infection 96.1, highest VP 7.3, actions 935
+  winning games: cures complete at CATAN turn 18.4, win at turn 100.0
+  4 players: 2000 games, winner 56.4%, collective defeat 43.6%, truncated 0.0%
+  winner by turn order: 1st 25.2%, 2nd 23.1%, 3rd 23.9%, 4th 27.7%
+
+# D. Mixed tables, 3-6 players, tendencies and the baseline
+games 8000: individual winner 57.8%, collective defeat 42.3%, truncated 0.0%  (112.3 games/s)
+  defeat by Cubes: 8.0%
+  defeat by Outbreaks: 24.2%
+  defeat by PlayerDeck: 10.1%
+means: CATAN turns 54.4, cures 3.54, all cured 69.8%, outbreaks 4.26, medical Knights 1.40, city hospitals 7.50, hospitals returned 0.96, resources lost to infection 46.8, highest VP 7.5, actions 825
+  winning games: cures complete at CATAN turn 17.8, win at turn 74.6
+  3 players: 2000 games, winner 58.3%, collective defeat 41.8%, truncated 0.0%
+  4 players: 2000 games, winner 50.5%, collective defeat 49.5%, truncated 0.0%
+  5 players: 2000 games, winner 60.7%, collective defeat 39.3%, truncated 0.0%
+  6 players: 2000 games, winner 61.6%, collective defeat 38.5%, truncated 0.0%
+  winner by turn order: 1st 24.6%, 2nd 24.4%, 3rd 22.9%, 4th 15.6%, 5th 8.5%, 6th 3.9%
+  policy                         seats   win rate per seat (+/- 1 s.e.)  share of wins vs fair  final VP  lost/seat  medical Knights/seat  cure-withholding decisions/seat
+  opportunistic                    7223     14.4% +/- 0.4             1.11x         5.6       9.6        0.396           0.00
+  self-interested                  7254     14.0% +/- 0.4             1.09x         5.6       9.4        0.253           0.00
+  altruistic                       7214     12.1% +/- 0.4             0.94x         5.5       9.7        0.457           0.00
+  pragmatic                        7172     11.9% +/- 0.4             0.94x         5.4       9.3        0.447           0.00
+  balanced+containment             7137     11.8% +/- 0.4             0.91x         5.3      14.1        0.000           0.00

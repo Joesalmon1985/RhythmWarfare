@@ -46,11 +46,20 @@ spends a Knight on another player's lightly infected district and the self-inter
 holds back the last cure while a rival shows 8 VP and the pragmatist and altruist complete it; the self-interested
 AI moves its first settlement away from an infected district that the baseline still picks.
 
-## Results (`docs/results/combined_m10/tournament.txt`)
+## Results under the final rules (version 2, from M11)
+
+With disease continuing after the cures (combined rules v2), the tendencies separate (`docs/combined/BALANCE.md`,
+8,000 mixed games, 3-6 players): share of wins against the fair share opportunistic **1.11x**, self-interested
+**1.09x**, altruistic 0.94x, pragmatic 0.94x, baseline 0.91x (s.e. ≈ 0.03x). Whole 4-player teams: self-interested
+49.1% winners against 52.3-52.8% for the other tendencies and 56.4% for the baseline. Selfish play pays for the
+individual and costs the team: the social dilemma the combined game is meant to have. Medical Knights: 0.25-0.46 per
+seat (the self-interested AI least).
+
+## Results under rules v1 (M10, `docs/results/combined_m10/tournament.txt`)
 
 8,000 games, 3-6 players, every seat drawn at random from the four tendencies and the baseline, seed 1010.
 
-| | rules v1 (4-card cures) | with 3-card cures (adopted in M11) |
+| | rules v1 (4-card cures) | with 3-card cures only |
 |---|---|---|
 | games with a winner | 19.5% | 60.8% |
 | share of wins vs fair share, range over the five policies | 0.91x - 1.06x (s.e. ≈ 0.05x) | 0.98x - 1.02x |

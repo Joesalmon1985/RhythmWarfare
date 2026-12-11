@@ -15,6 +15,9 @@ namespace Outbreak.Core
         /// <summary>True (standalone): the fourth cure wins. False (combined game): play continues with no player-card draws
         /// and no infections once every strain is cured.</summary>
         public bool EndOnAllCures = true;
+        /// <summary>Combined game only (EndOnAllCures false): after all cures, keep spreading disease each turn (no player
+        /// cards are drawn). False: after all cures there are no draws and no infections.</summary>
+        public bool SpreadAfterAllCures;
         /// <summary>Player cards drawn per turn (2; fewer draws make the player deck last longer).</summary>
         public int DrawsPerTurn = 2;
         public int CureCards = 4;              // rules version 2 (version 1: 5); see docs/outbreak/BALANCE.md

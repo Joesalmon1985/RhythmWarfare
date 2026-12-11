@@ -1,8 +1,13 @@
-# CATAN + Outbreak – combined rules (version 1, 2026-12-11)
+# CATAN + Outbreak – combined rules (version 2, 2026-12-11)
+
+Version history: version 1 joined the two games unchanged. Version 2 (after the balance experiments in
+`docs/combined/BALANCE.md`) changes three Outbreak numbers for the combined game only: a cure needs **3** cards,
+the number of surges depends on the player count, and **disease keeps spreading after all cures**. Version 1 is
+`CureCards=4, Surges=5, SpreadAfterCures=false`.
 
 The same 3-6 players play a game of CATAN (rules: `docs/RULES_CHECKLIST.md`) and a game of Outbreak (rules version 2:
-`docs/outbreak/RULES.md`) on one island. Both rule engines are unchanged; this document defines only how they are
-joined. Every interaction below is a setting (`CombinedConfig`), so balance experiments can switch it off.
+`docs/outbreak/RULES.md`) on one island. Both rule engines are unchanged; this document defines how they are
+joined and the three Outbreak settings the combined game uses (section 2). Every interaction below is a setting (`CombinedConfig`), so balance experiments can switch it off.
 
 ## 1. The island (two graphs)
 
@@ -20,7 +25,9 @@ joined. Every interaction below is a setting (`CombinedConfig`), so balance expe
 
 1. CATAN setup (board, initial settlements and roads, starting resources) as usual. Its first player is also
    Outbreak's first player.
-2. Outbreak setup as usual (roles, pawns and the start hospital in New York, initial infections, hands, surges).
+2. Outbreak setup as usual (roles, pawns and the start hospital in New York, initial infections, hands, surges),
+   with the combined game's settings: a cure needs **3 cards** of its colour (standalone: 4); surge cards by player
+   count: **3 players 6, 4 players 5, 5 players 4, 6 players 3** (`Surges`; any value 1-8 may be chosen).
    Initial infections are on the board during CATAN placement, so players can see infected districts.
 3. Starting resources from the second settlement are not affected by infection (rule 4 applies to dice production).
 
@@ -65,9 +72,12 @@ move the robber and steals nothing. Cubes go back to the supply; this can eradic
 
 * **Collective defeat**: if Outbreak's defeat conditions are met (8 outbreaks, a strain's cubes run out, or the player
   deck cannot supply a draw) before every strain is cured, the game ends and **everyone loses**.
-* **All cured**: once all four strains are cured, no more player cards are drawn and no more infection cards or
-  surges are resolved. Outbreak turns continue with actions only (treating cubes still unblocks production), and the
-  Outbreak game can no longer be lost.
+* **All cured**: once all four strains are cured, no more player cards are drawn (so no surges and no running out of
+  cards), but **each Outbreak turn still ends with the spread step** (`SpreadAfterCures`, rules v2): infection cards
+  at the current spread rate, outbreaks and chains, as in Outbreak. Cured strains are still removed whole by a treat
+  and eradicated strains place nothing. The game can still be lost to outbreaks or running out of cubes, and infected
+  districts still produce nothing, so the medical Knight, cities as hospitals and treating stay useful until someone
+  wins. (Rules v1: after all cures there were no draws and no infections.)
 * **Individual winner**: a player wins when they have **10 victory points and all four cures have been discovered**,
   at a moment their timing rule allows:
   * Default `OwnCatanTurn`: the CATAN rule. The check is made after every CATAN action during that player's own CATAN
@@ -93,5 +103,5 @@ and roles are public, the deck orders are hidden. Infection, cures and hospitals
 | 4 production | `Game.ProductionBlocked` hook in CATAN `Produce` | `An_infected_district_produces_nothing…`, `Production_blocking_can_be_switched_off` |
 | 5 hospitals | `OutbreakGame.AddCityHospital`, `CityHospital[]` | `A_catan_city_is_a_hospital…`, `Building_a_city_returns…`, `A_city_hospital_is_never_offered…` |
 | 6 medical Knight | `Game.PlayKnightWithoutRobber` + `OutbreakGame.MedicalKnight` | `The_medical_knight_clears…`, `Three_medical_knights_win_largest_army` |
-| 7 victory/defeat | `Game.VictoryGate` hook, `OutbreakConfig.EndOnAllCures = false` | `Ten_points_do_not_win…`, `With_every_cure_found…`, `Under_the_default_timing…`, `After_every_cure…`, `Games_end_cleanly…` |
+| 7 victory/defeat | `Game.VictoryGate` hook, `OutbreakConfig.EndOnAllCures = false`, `SpreadAfterAllCures`, `CureCards`, `CombinedConfig.EffectiveSurges` | `Ten_points_do_not_win…`, `With_every_cure_found…`, `Under_the_default_timing…`, `After_every_cure_no_cards…`, `Rules_v2_…`, `Games_end_cleanly…` |
 | integrity | `CombinedInvariants` | `catan combined-validate` (docs/results/combined_m8/) |

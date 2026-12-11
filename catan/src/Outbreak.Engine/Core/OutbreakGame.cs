@@ -326,7 +326,7 @@ namespace Outbreak.Core
                         break;
                     case Step.AfterActions:
                         if (HaltAfterActions) { Phase = Phase.GameOver; CurrentPlayer = -1; return; }   // planning copies only
-                        if (AllCured && !Config.EndOnAllCures) { _step = Step.EndTurn; break; }       // combined game: no draws or infections
+                        if (AllCured && !Config.EndOnAllCures) { _step = Config.SpreadAfterAllCures ? Step.PreSpread : Step.EndTurn; break; }   // combined game: no draws (and, unless set, no infections)
                         _drawsLeft = Config.DrawsPerTurn;
                         if (PlayerDeck.Count < Config.DrawsPerTurn) { Lose(Defeat.PlayerDeck); break; }
                         OpenWindow(Step.Draw);
