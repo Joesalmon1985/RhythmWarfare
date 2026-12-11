@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Catan.Engine\Catan.Engine.csproj" />
+    <ProjectReference Include="..\Outbreak.Engine\Outbreak.Engine.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

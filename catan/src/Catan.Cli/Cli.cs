@@ -43,6 +43,8 @@ Commands:
   nn-eval     Same seats, games and opponents for each policy: --policies nn:ppo.bin,balanced,... --games 4000
   hashes      Determinism report: --games N (25) live AI games per player count 3-6, one line per final state.
               --seed N --out file. Compare with the Unity viewer's Catan > Determinism Report output.
+  outbreak-validate  Outbreak (docs/outbreak/RULES.md) random-play validation: --games N (10000) across 2-6 players and
+              4-6 surges, invariant checks after every action, illegal-action probes, replay of every game.  --threads N
 
 Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 

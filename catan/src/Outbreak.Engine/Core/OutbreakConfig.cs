@@ -1,0 +1,32 @@
+namespace Outbreak.Core
+{
+    /// <summary>Game settings. The defaults are the rules in docs/outbreak/RULES.md.</summary>
+    public sealed class OutbreakConfig
+    {
+        public int Players = 4;                 // 2-4 standard; 5-6 supported (adaptation: hand size 2, roles still distinct)
+        public ulong Seed = 1;
+        public int Surges = 5;                  // difficulty: 4 introductory, 5 standard, 6 heroic
+        public int ActionsPerTurn = 4;
+        public int HandLimit = 7;
+        public int CubesPerStrain = 24;
+        public int Hospitals = 6;
+        public int CureCards = 5;
+        public int OutbreakLimit = 8;
+        public int[] SpreadTrack = { 2, 2, 3, 3, 3, 4, 4 };
+        /// <summary>Starting hand size by player count (index = players). 5-6 players are an adaptation.</summary>
+        public int[] StartingHand = { 0, 0, 4, 3, 2, 2, 2 };
+        /// <summary>Optional fixed roles, one per player (Role values). Null: dealt at random from the seed.</summary>
+        public int[] Roles;
+        public int MaxTurns = 400;              // safety limit: the game is truncated, never won
+        public bool RecordEvents = true;
+
+        public OutbreakConfig Clone()
+        {
+            var c = (OutbreakConfig)MemberwiseClone();
+            c.SpreadTrack = (int[])SpreadTrack.Clone();
+            c.StartingHand = (int[])StartingHand.Clone();
+            c.Roles = Roles == null ? null : (int[])Roles.Clone();
+            return c;
+        }
+    }
+}

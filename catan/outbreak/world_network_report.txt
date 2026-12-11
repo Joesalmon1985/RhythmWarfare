@@ -1,0 +1,7 @@
+Cities: 48 (Green 12, Violet 12, Amber 12, Teal 12)
+Links: 97  (mean degree 4.04, min 2, max 7)
+Cross-region links: 17  by region pair: Green-Violet 2, Green-Amber 4, Green-Teal 2, Violet-Amber 6, Violet-Teal 1, Amber-Teal 2
+Long-haul links (>= 4000 km): 18: Vancouver-Tokyo (7554 km), Los Angeles-Tokyo (8817 km), New York-Sao Paulo (7686 km), New York-Dublin (5115 km), New York-Amsterdam (5863 km), New York-Dakar (6144 km), Bogota-Dakar (6286 km), Sao Paulo-Dakar (5306 km), Sao Paulo-Johannesburg (7429 km), Athens-Lagos (4056 km), Moscow-Beijing (5793 km), Johannesburg-Cairo (6263 km), Johannesburg-Dubai (6419 km), Delhi-Singapore (4142 km), Delhi-Tokyo (5838 km), Singapore-Tokyo (5314 km), Jakarta-Sydney (5496 km), Tokyo-Sydney (7826 km)
+Hubs (degree >= 6): New York 7, Istanbul 7, Cairo 7, Moscow 6, Dubai 6, Delhi 6, Tokyo 6
+Bridges (single links whose loss splits the network): none
+Degree 2 or less: Toronto 2, Buenos Aires 2, Mumbai 2, Jakarta 2, Sydney 2

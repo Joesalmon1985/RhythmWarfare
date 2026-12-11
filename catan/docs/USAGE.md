@@ -59,6 +59,7 @@ Replays are re-simulated from the seed, so the board, dice and deck come out the
 dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll validate --games 10000 --threads 8   # invariants after every action, illegal-action probes, replay checks
 dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll bench --games 3000 --players 4 --policies balanced
 dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll hashes --games 25                    # determinism report (see section 7)
+dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll outbreak-validate --games 10000      # the Outbreak game's rules engine (docs/outbreak/)
 ```
 
 Results recorded on the build machine are in `docs/results/`.

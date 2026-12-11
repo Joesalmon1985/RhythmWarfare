@@ -24,6 +24,7 @@ try
         case "replay": return Commands.ReplayCmd(opts);
         case "bench": return Commands.Bench(opts);
         case "validate": return Commands.Validate(opts);
+        case "outbreak-validate": return OutbreakCommands.Validate(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
         case "export": return TrainServer.Export(opts);
