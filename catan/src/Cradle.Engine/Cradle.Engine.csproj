@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Same settings as the other engines: netstandard2.1 + C# 9 so it loads unchanged in Unity 6 and in .NET 10 tools.
+       It references Catan.Engine only for the shared deterministic generator (Catan.Core.Rng) and the network class
+       (Catan.Training.PolicyNetwork). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Cradle</RootNamespace>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Catan.Engine\Catan.Engine.csproj" />
+  </ItemGroup>
+</Project>

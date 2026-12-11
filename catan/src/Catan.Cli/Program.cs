@@ -41,6 +41,7 @@ try
         case "combined-train-ppo": return CombinedTrainer.Ppo(opts);
         case "combined-nn-eval": return CombinedTrainer.Eval(opts);
         case "outbreak-nn-eval": return OutbreakTrainer.Eval(opts);
+        case "cradle-catalogue": return CradleCommands.CatalogueCmd(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
         case "export": return TrainServer.Export(opts);
