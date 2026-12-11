@@ -253,7 +253,7 @@ public static partial class CradleCommands
     /// <summary>cradle-hashes: one line per AI game (2-7 players) with the final state hash, for runtime comparisons.</summary>
     public static int Hashes(Options o)
     {
-        var text = CradleLab.DeterminismReport(o.Int("games", 25), o.ULong("seed", 20261210));
+        var text = CradleLab.DeterminismReport(o.Int("games", 25), o.ULong("seed", 20261210), o.Has("network") ? "nn:" + o.Get("network", "") : null);
         var outPath = o.Get("out", "");
         if (outPath.Length > 0) File.WriteAllText(outPath, text); else Console.Write(text);
         return 0;

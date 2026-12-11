@@ -111,7 +111,7 @@ namespace Cradle.Training
             {
                 double bv = double.NegativeInfinity;
                 for (int k = 0; k < LegalCount; k++) { double v = _advisors[i].Value(_f[k]); if (v > bv) { bv = v; best[i] = k; } }
-                Votes[i] = LegalActions[best[i]];
+                if (LegalCount > 0) Votes[i] = LegalActions[best[i]];
             }
             Array.Clear(Phi, 0, LegalCount * K);
             for (int k = 0; k < LegalCount; k++)
