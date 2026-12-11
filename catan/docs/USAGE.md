@@ -252,7 +252,7 @@ opportunistic, the two heuristics side by side, random) and a seed.
 * Self-test: `CatanVsAI.exe -game combined -selftest <folder> -seed N` (human seat played through the real input path,
   illegal actions refused in both games, the three overlays photographed, replay reload, Back/Step and rewind checked).
 
-### CATAN + Outbreak as a 3D world (W1 geography, W2 pieces)
+### CATAN + Outbreak as a 3D world (W1 geography, W2 pieces, W3 animations)
 
 Start screen → **3D world** (or the **3D world** button in the CATAN + Outbreak viewer, or
 `CatanVsAI.exe -game world [-players 3-6] [-seed N]`). Design: `docs/world/WORLD_DESIGN.md`.
@@ -271,10 +271,17 @@ Start screen → **3D world** (or the **3D world** button in the CATAN + Outbrea
   with coloured stones, the cave bear, shamans, evil spirits over infected cities, stone circles (hospitals), shrines
   (villages counted as hospitals), warding totems (quarantine) and the cure stones at the sacred site beside New York
   follow the game. The bottom panel shows the turn, cures, outbreaks and the latest events.
+* Each action is animated (W3): shamans walk the spirit routes, camps, villages and other pieces rise out of the
+  ground or sink into it, spirits come down from the sky, arc over from a neighbour's outbreak or dissolve when
+  banished. Animations never change the game; they speed up with the play speed and are skipped at 25/s and max.
+  Anim on / off (N) switches them off; Back (B) rewinds one action and shows it without animation (stepping on
+  afterwards lets the AI decide again, so the game may take another course).
 * Screenshots for checking: `CatanVsAI.exe -game world -worldshots <folder>` (geography of both boards at the start
   of a game; writes result.txt, quits).
 * Self-test: `CatanVsAI.exe -game world -selftest <folder>` plays a 4- and a 5-player game, checks every piece in the
-  scene against the engine after every action, photographs a busy city and the overview, writes result.txt, quits.
+  scene against the engine after every action (caught half way through its animation), compares the picture after
+  playing out or skipping the animations with the same state drawn without animation, checks Back five times
+  against the recorded states, photographs a busy city, a walking shaman and the overview, writes result.txt, quits.
 
 ## 7. Determinism between Unity and headless runs
 

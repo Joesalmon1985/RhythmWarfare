@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Outbreak.Core;
 using CatanOutbreak;
 using CatanOutbreak.World;
 using UnityEngine;
@@ -7,17 +9,29 @@ using UnityEngine;
 /// Draws the pieces of a running CATAN + Outbreak game in the 3D world (W2, docs/world/WORLD_DESIGN.md section 2):
 /// camps and villages in their tribe's colour, trails marked with coloured stones, the cave bear, shamans, evil
 /// spirits, stone circles, shrines, warding totems and the cure stones. Sync() asks WorldPieces for the current
-/// pieces and keeps one GameObject per piece, named by its key: a piece whose key is unchanged stays, a new key is
-/// built, a vanished key is destroyed. Reads the game; never changes it.
+/// pieces and keeps one GameObject per piece, named by its key, standing at its rest pose (its spot on the ground,
+/// scale 1). W3: with animation on, Sync also plans clips (WorldAnimation.Plan) from the previous pieces and plays
+/// them in Tick(): shamans walk the spirit routes, buildings rise and sink, spirits come down, burst from a neighbour's
+/// outbreak or dissolve when banished. Removed pieces live on as ghosts until their clip ends. Finish() (or a new Sync)
+/// puts everything at its rest pose and removes the ghosts, so skipping animations gives the same picture.
+/// Reads the game; never changes it.
 /// </summary>
 public sealed class WorldPiecesView
 {
     public readonly Transform Root;
     private readonly WorldBuilder _w;
     private readonly Dictionary<string, GameObject> _live = new Dictionary<string, GameObject>();
+    private readonly Dictionary<string, Piece> _piece = new Dictionary<string, Piece>();
     private readonly List<Transform> _spirits = new List<Transform>();
     private readonly Material _glow;
-    public int Built, Destroyed;
+    private List<Piece> _last = new List<Piece>();
+    public int Built, Destroyed, ClipsPlayed;
+
+    private sealed class Playing { public Clip Clip; public GameObject Go; public bool Ghost; public double T; }
+    private readonly List<Playing> _playing = new List<Playing>();
+    public bool Animating => _playing.Count > 0;
+    /// <summary>Longest clip of the step now playing (seconds at normal speed).</summary>
+    public double StepLength { get; private set; }
 
     public static readonly Color[] TribeColours =
     {
@@ -37,29 +51,83 @@ public sealed class WorldPiecesView
     private static readonly Color Hide = new Color(0.78f, 0.66f, 0.48f), Wood = new Color(0.45f, 0.30f, 0.17f),
         Thatch = new Color(0.72f, 0.60f, 0.34f), Stone = new Color(0.60f, 0.59f, 0.56f), Fire = new Color(1f, 0.55f, 0.12f);
 
-    public WorldPiecesView(WorldBuilder w)
+    public WorldPiecesView(WorldBuilder w, bool sacredSite = true)
     {
         _w = w;
         Root = new GameObject("Pieces").transform;
         Root.SetParent(w.Root, false);
         _glow = new Material(w.Glass) { color = new Color(1, 1, 1, 0.82f) };
         _glow.renderQueue = 3100;
-        BuildSacredSite();
+        if (sacredSite) BuildSacredSite();
     }
 
-    /// <summary>The keys of the pieces now in the scene (for the self-test's check against the engine).</summary>
-    public IEnumerable<string> Keys
+    /// <summary>The keys of the pieces of the current state now in the scene (ghosts of removed pieces excluded).</summary>
+    public IEnumerable<string> Keys => _live.Keys;
+
+    /// <summary>Where a piece rests: on the ground at its spot (spirits hover at their height).</summary>
+    public Vector3 Rest(Piece p) => G(p.At, (float)p.Lift);
+
+    /// <summary>Each live piece's position and scale, by key (for comparing two views).</summary>
+    public Dictionary<string, (Vector3 pos, Vector3 scale)> Poses()
     {
-        get { foreach (Transform t in Root) if (t.gameObject.activeSelf && t.name != "Sacred site") yield return t.name; }
+        var d = new Dictionary<string, (Vector3, Vector3)>();
+        foreach (var kv in _live) d[kv.Key] = (kv.Value.transform.position, kv.Value.transform.localScale);
+        return d;
     }
 
-    public void Sync(CombinedGame g)
+    /// <summary>Pieces not at their rest pose, and ghosts still in the scene (both empty once animations finished).</summary>
+    public List<string> PoseErrors()
     {
+        var errors = new List<string>();
+        foreach (var kv in _live)
+        {
+            var t = kv.Value.transform;
+            if ((t.position - Rest(_piece[kv.Key])).sqrMagnitude > 1e-6f) errors.Add($"{kv.Key} not at rest");
+            if ((t.localScale - Vector3.one).sqrMagnitude > 1e-6f) errors.Add($"{kv.Key} not at full size");
+        }
+        foreach (var p in _playing) if (p.Ghost) errors.Add($"ghost {p.Go.name} still shown");
+        int objects = 0;
+        foreach (Transform t in Root) if (t.gameObject.activeSelf && t.name != "Sacred site") objects++;
+        if (objects != _live.Count + _playing.Count(x => x.Ghost)) errors.Add($"{objects} objects for {_live.Count} pieces");
+        return errors;
+    }
+
+    /// <summary>
+    /// Brings the scene to the game's current state. With animate, the changes since the last Sync are played as clips
+    /// (events: the Outbreak events since then, for outbreak bursts); without, everything jumps to its rest pose.
+    /// </summary>
+    public void Sync(CombinedGame g, bool animate, IEnumerable<OEvent> events = null)
+    {
+        Finish();
         var pieces = WorldPieces.From(g, _w.L);
-        var want = new HashSet<string>();
+        var clips = animate ? WorldAnimation.Plan(_last, pieces, events ?? new OEvent[0], _w.L) : null;
+        var now = new HashSet<string>();
+        foreach (var p in pieces) now.Add(p.Key);
+        // Removed pieces: ghosts that sink or dissolve when animating, otherwise gone at once. A walking shaman's old
+        // object is dropped: the new one walks.
+        var gone = new List<string>();
+        foreach (var k in _live.Keys) if (!now.Contains(k)) gone.Add(k);
+        var ghostClip = new Dictionary<string, Clip>();
+        if (clips != null) foreach (var c in clips) if (c.HasFrom && !c.HasTo) ghostClip[c.From.Key] = c;
+        foreach (var k in gone)
+        {
+            var go = _live[k];
+            _live.Remove(k); _piece.Remove(k);
+            if (ghostClip.TryGetValue(k, out var c)) { _playing.Add(new Playing { Clip = c, Go = go, Ghost = true }); continue; }
+            Drop(go);
+        }
+        // New and moved pieces.
         foreach (var p in pieces)
         {
-            want.Add(p.Key);
+            if (_live.TryGetValue(p.Key, out var have))
+            {
+                var old = _piece[p.Key];
+                _piece[p.Key] = p;
+                if (P2.Distance(old.At, p.At) < 1e-9 && System.Math.Abs(old.Lift - p.Lift) < 1e-9) continue;
+                if (p.Kind == PieceKind.Shaman || p.Kind == PieceKind.Spirit) { have.transform.position = Rest(p); continue; }
+                Drop(have); _live.Remove(p.Key);     // other kinds never move; rebuild to be safe
+            }
+            else _piece[p.Key] = p;
             if (_live.ContainsKey(p.Key)) continue;
             var go = Make(p);
             go.name = p.Key;
@@ -67,24 +135,123 @@ public sealed class WorldPiecesView
             _live[p.Key] = go;
             Built++;
         }
-        var gone = new List<string>();
-        foreach (var k in _live.Keys) if (!want.Contains(k)) gone.Add(k);
-        foreach (var k in gone)
+        if (clips != null)
         {
-            var go = _live[k];
-            _live.Remove(k);
-            _spirits.Remove(go.transform);
-            go.SetActive(false);
-            UnityEngine.Object.Destroy(go);
-            Destroyed++;
+            StepLength = 0;
+            foreach (var c in clips)
+            {
+                if (c.Kind == ClipKind.Swap || c.Duration <= 0) continue;
+                if (c.HasTo && _live.TryGetValue(c.To.Key, out var go)) _playing.Add(new Playing { Clip = c, Go = go });
+                StepLength = System.Math.Max(StepLength, c.Duration);
+            }
+            ClipsPlayed += clips.Count;
+            Tick(0);
+        }
+        _last = pieces;
+    }
+
+    private void Drop(GameObject go)
+    {
+        _spirits.Remove(go.transform);
+        go.SetActive(false);
+        UnityEngine.Object.Destroy(go);
+        Destroyed++;
+    }
+
+    /// <summary>A shaman walking now, its route's start and end (for the self-test's photograph).</summary>
+    public bool FindWalk(out Transform walker, out P2 from, out P2 to)
+    {
+        foreach (var p in _playing)
+            if (p.Clip.Kind == ClipKind.Walk && !p.Ghost && p.Clip.Path.Length >= 2)
+            {
+                walker = p.Go.transform; from = p.Clip.Path[0]; to = p.Clip.Path[p.Clip.Path.Length - 1];
+                return true;
+            }
+        walker = null; from = to = default;
+        return false;
+    }
+
+    /// <summary>How many live pieces are away from their rest pose (mid-animation).</summary>
+    public int Moving()
+    {
+        int n = 0;
+        foreach (var p in _playing) if (!p.Ghost && p.Go != null && ((p.Go.transform.position - Rest(_piece[p.Go.name])).sqrMagnitude > 1e-4f || p.Go.transform.localScale != Vector3.one)) n++;
+        return n + _playing.Count(x => x.Ghost);
+    }
+
+    /// <summary>Advances the clips by dt seconds (normal-speed time); finished clips leave their piece at rest.</summary>
+    public void Tick(double dt)
+    {
+        for (int i = _playing.Count - 1; i >= 0; i--)
+        {
+            var p = _playing[i];
+            p.T += dt;
+            double f = p.Clip.Duration <= 0 ? 1 : System.Math.Min(1, p.T / p.Clip.Duration);
+            if (f >= 1) { End(p); _playing.RemoveAt(i); continue; }
+            Pose(p, f);
         }
     }
 
-    /// <summary>Spirits hover, bob and turn (purely visual).</summary>
+    /// <summary>Ends every clip at once: pieces at rest, ghosts removed (the picture without animation).</summary>
+    public void Finish()
+    {
+        foreach (var p in _playing) End(p);
+        _playing.Clear();
+    }
+
+    private void End(Playing p)
+    {
+        if (p.Ghost) { Drop(p.Go); return; }
+        if (p.Go == null) return;
+        var key = p.Go.name;
+        if (_piece.TryGetValue(key, out var piece)) p.Go.transform.position = Rest(piece);
+        p.Go.transform.localScale = Vector3.one;
+    }
+
+    private void Pose(Playing p, double f)
+    {
+        var t = p.Go.transform;
+        var c = p.Clip;
+        float e = (float)WorldAnimation.Ease(f);
+        switch (c.Kind)
+        {
+            case ClipKind.Walk:
+            case ClipKind.Shift:
+            {
+                var at = WorldAnimation.Along(c.Path, e);
+                float lift = (float)c.To.Lift;
+                t.position = G(new P2(_w.WrapX((float)at.X), at.Z), lift) + (c.Kind == ClipKind.Walk ? Vector3.up * Mathf.Abs(Mathf.Sin((float)f * 40f)) * 0.12f : Vector3.zero);
+                break;
+            }
+            case ClipKind.Rise:
+                t.position = Rest(c.To);
+                t.localScale = new Vector3(1, Mathf.Max(0.02f, e), 1);
+                break;
+            case ClipKind.Sink:
+                t.localScale = new Vector3(1, Mathf.Max(0.02f, 1 - e), 1);
+                break;
+            case ClipKind.Descend:
+                t.position = Rest(c.To) + Vector3.up * (1 - e) * 30f;
+                break;
+            case ClipKind.Burst:
+            {
+                var at = WorldAnimation.Along(c.Path, e);
+                t.position = G(new P2(_w.WrapX((float)at.X), at.Z), (float)c.To.Lift) + Vector3.up * Mathf.Sin((float)f * Mathf.PI) * 10f;
+                break;
+            }
+            case ClipKind.Dissolve:
+                t.position = Rest(c.From) + Vector3.up * e * 4f;
+                t.localScale = Vector3.one * Mathf.Max(0.02f, 1 - e);
+                break;
+        }
+    }
+
+    /// <summary>Spirits hover, bob and turn (purely visual; the bob is on the inner body, so rest poses are unchanged).</summary>
     public void Animate(float time)
     {
         foreach (var t in _spirits)
         {
+            if (t == null) continue;
             float ph = t.GetInstanceID() * 0.37f;
             t.localRotation = Quaternion.Euler(0, time * 60 + ph * 57, 0);
             var c = t.GetChild(0);
@@ -110,14 +277,16 @@ public sealed class WorldPiecesView
             case PieceKind.Totems: Totems(k, p); break;
             case PieceKind.CureStone: CureStone(k, p); break;
         }
-        return MakeObject(k, p.Key, _w.Lit);
+        return MakeObject(k, p.Key, _w.Lit, Rest(p));
     }
 
-    private GameObject MakeObject(MeshKit k, string name, Material mat)
+    /// <summary>An object at <paramref name="origin"/> whose mesh (shapes added in world space) is relative to it.</summary>
+    private GameObject MakeObject(MeshKit k, string name, Material mat, Vector3 origin)
     {
         var go = new GameObject(name);
-        go.AddComponent<MeshFilter>().sharedMesh = k.Build(name);
+        go.AddComponent<MeshFilter>().sharedMesh = k.Build(name, origin);
         go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        go.transform.position = origin;
         return go;
     }
 
@@ -263,8 +432,8 @@ public sealed class WorldPiecesView
         k.Box(MeshKit.At(new Vector3(-0.15f, 0.12f, 0.36f)), new Vector3(0.1f, 0.12f, 0.05f), Color.black);   // eyes
         k.Box(MeshKit.At(new Vector3(0.15f, 0.12f, 0.36f)), new Vector3(0.1f, 0.12f, 0.05f), Color.black);
         var holder = new GameObject(p.Key);
-        holder.transform.position = G(p.At, (float)p.Lift);
-        var body = MakeObject(k, "wisp", _glow);
+        holder.transform.position = Rest(p);
+        var body = MakeObject(k, "wisp", _glow, Vector3.zero);
         body.transform.SetParent(holder.transform, false);
         body.transform.localScale = Vector3.one * 1.7f;
         _spirits.Add(holder.transform);
@@ -329,7 +498,7 @@ public sealed class WorldPiecesView
             float a = i * Mathf.PI * 2 / 12;
             k.Rock(MeshKit.At(G(site + new P2(Mathf.Cos(a) * 6.8, Mathf.Sin(a) * 6.8))), 0.35f, Stone, new System.Random(i));
         }
-        var go = MakeObject(k, "Sacred site", _w.Lit);
+        var go = MakeObject(k, "Sacred site", _w.Lit, G(site));
         go.transform.SetParent(Root, true);
     }
 }

@@ -13,10 +13,14 @@ using UnityEngine;
 /// W2: a game between AI seats plays in it (play / pause / step / speed) and its pieces are drawn from the current
 /// state by WorldPiecesView: camps and villages, trails, the cave bear, shamans, spirits, stone circles, shrines,
 /// totems and cure stones; the sky darkens as outbreaks and the spread rate rise.
+/// W3: each action is animated from the action history (WorldAnimation): shamans walk the spirit routes, buildings
+/// rise, spirits come down, burst from outbreaks and dissolve when banished. Animations never change the game, are
+/// sped up to fit the play speed, can be switched off (N) and are skipped by Back (B), which rewinds one action.
 /// A spectator walks the ground (WASD, right mouse to look, Shift to run), M toggles the overview, Tab steps through
 /// the cities. All rules stay in the engine: this class only calls CombinedSession.Step and reads the game.
 /// Command line: -game world [-players 3-6] [-seed N] [-worldshots folder] (geography screenshots, then quit)
-/// [-selftest folder] (plays full games checking every piece against the engine after every action, then quits).
+/// [-selftest folder] (plays full games checking every piece against the engine after every action, every animation
+/// against the un-animated picture, and Back against the recorded states, then quits).
 /// </summary>
 public sealed class WorldViewer : MonoBehaviour
 {
@@ -26,7 +30,8 @@ public sealed class WorldViewer : MonoBehaviour
     private CombinedGame _game;
     private CombinedSession _session;
     private WorldPiecesView _pieces;
-    private int _synced = -1;
+    private int _synced = -1, _logSeen;
+    private bool _animate = true;
     private bool _paused;
     private int _speed = 2;
     private float _carry;
@@ -102,18 +107,43 @@ public sealed class WorldViewer : MonoBehaviour
         _game = _session.Game;
         _world = new WorldBuilder(_game.Catan.Board.Topo.Extended, _game.Catan.Board, transform);
         _pieces = new WorldPiecesView(_world);
+        if (_testDir != null) { _ref = new WorldPiecesView(_world, false); _ref.Root.gameObject.SetActive(false); }
         _synced = -1; _carry = 0;
-        SyncPieces();
+        SyncPieces(false);
         Debug.Log($"World built in {_world.BuildSeconds:0.0} s: {_world.L.Report()}");
         GoToCity(Net.StartCity);
     }
 
     // ------------------------------------------------------------------ the game
 
-    private void SyncPieces()
+    /// <summary>
+    /// Brings the pieces to the game's state. Animated only when exactly one action happened since the last sync (more
+    /// than one, a rewind or a new game jump straight to the new picture).
+    /// </summary>
+    private void SyncPieces(bool animate)
     {
-        if (_session.Actions.Count == _synced) return;
-        _pieces.Sync(_game);
+        int n = _session.Actions.Count;
+        if (n == _synced) return;
+        var log = _game.Outbreak.Log;
+        animate &= _synced >= 0 && n == _synced + 1 && _logSeen <= log.Count;
+        _pieces.Sync(_game, animate, animate ? log.Skip(_logSeen) : null);
+        _logSeen = log.Count;
+        _synced = n;
+    }
+
+    /// <summary>Animations play at normal pace, sped up when needed so each action's clips end before the next action.</summary>
+    private float ClipRate() => _paused ? 1f : Mathf.Max(1f, Speeds[_speed] * (float)_pieces.StepLength / 0.9f);
+
+    /// <summary>Back: rewinds one action (the session replays the rest) and shows the earlier state without animation.</summary>
+    private void Back()
+    {
+        _paused = true;
+        if (_session.Actions.Count == 0) return;
+        _session.Rewind(_session.Actions.Count - 1);
+        _game = _session.Game;              // Rewind builds a new game
+        _synced = -1;
+        _logSeen = int.MaxValue;
+        SyncPieces(false);
         _synced = _session.Actions.Count;
     }
 
@@ -129,14 +159,14 @@ public sealed class WorldViewer : MonoBehaviour
             if (!_session.Step()) break;
         }
         if (_carry > 4) _carry = 4;
-        SyncPieces();
+        SyncPieces(_animate && Speeds[_speed] <= 8);
     }
 
     private void StepOnce()
     {
         _paused = true;
         if (!_session.IsOver) _session.Step();
-        SyncPieces();
+        SyncPieces(_animate);
     }
 
     /// <summary>Sky, sun and ambient darken as outbreaks and the spread rate rise (storm clouds gather).</summary>
@@ -178,12 +208,15 @@ public sealed class WorldViewer : MonoBehaviour
         if (_world == null) return;
         if (_testStage >= 0) { TestRun(); _pieces.Animate(Time.time); Sky(); return; }
         Advance();
+        _pieces.Tick(Time.deltaTime * ClipRate());
         _pieces.Animate(Time.time);
         Sky();
         if (_shotStep >= 0) { ShotRun(); return; }
         if (GUIUtility.hotControl != 0) return;
         if (Input.GetKeyDown(KeyCode.Space)) _paused = !_paused;
         if (Input.GetKeyDown(KeyCode.Period)) StepOnce();
+        if (Input.GetKeyDown(KeyCode.B)) Back();
+        if (Input.GetKeyDown(KeyCode.N)) { _animate = !_animate; if (!_animate) _pieces.Finish(); }
         if (Input.GetKeyDown(KeyCode.M)) _overview = !_overview;
         if (Input.GetKeyDown(KeyCode.H)) _help = !_help;
         if (Input.GetKeyDown(KeyCode.Tab))
@@ -290,8 +323,10 @@ public sealed class WorldViewer : MonoBehaviour
         _seedText = GUILayout.TextField(_seedText, GUILayout.Width(80 * ui));
         if (GUILayout.Button("New game", GUILayout.Width(100 * ui)) && ulong.TryParse(_seedText, out var s)) { _seed = s; Rebuild(); }
         if (GUILayout.Button(_paused ? "Play" : "Pause", GUILayout.Width(70 * ui))) _paused = !_paused;
+        if (GUILayout.Button("Back", GUILayout.Width(60 * ui))) Back();
         if (GUILayout.Button("Step", GUILayout.Width(60 * ui))) StepOnce();
         if (GUILayout.Button("Speed " + SpeedNames[_speed], GUILayout.Width(110 * ui))) _speed = (_speed + 1) % Speeds.Length;
+        if (GUILayout.Button(_animate ? "Anim on" : "Anim off", GUILayout.Width(90 * ui))) { _animate = !_animate; if (!_animate) _pieces.Finish(); }
         if (GUILayout.Button(_overview ? "Walk (M)" : "Overview (M)", GUILayout.Width(120 * ui))) _overview = !_overview;
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Flat viewer", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Combined);
@@ -341,10 +376,10 @@ public sealed class WorldViewer : MonoBehaviour
 
         if (_help)
         {
-            var help = new Rect(Screen.width - 420 * ui, 52 * ui, 412 * ui, 160 * ui);
+            var help = new Rect(Screen.width - 420 * ui, 52 * ui, 412 * ui, 178 * ui);
             _st.Swatch(help, new Color(0.08f, 0.09f, 0.11f, 0.8f));
             GUI.Label(new Rect(help.x + 8 * ui, help.y + 6 * ui, help.width - 16 * ui, help.height),
-                "WASD / arrows: walk    Shift: run\nRight mouse: look around\nE / Q: rise / back to the ground\nM: overview (click a city to go there)\nTab / Shift+Tab: next / previous city\nSpace: play / pause    . (full stop): one step\nH: hide this help", _st.Small);
+                "WASD / arrows: walk    Shift: run\nRight mouse: look around\nE / Q: rise / back to the ground\nM: overview (click a city to go there)\nTab / Shift+Tab: next / previous city\nSpace: play / pause    . (full stop): one step\nB: back one step    N: animations on / off\nH: hide this help", _st.Small);
         }
     }
 
@@ -417,15 +452,21 @@ public sealed class WorldViewer : MonoBehaviour
     // ------------------------------------------------------------------ self-test (-selftest folder)
 
     private string _testDir;
-    private int _testStage = -1, _testWait, _testGame, _checked, _bad, _shotsTaken;
+    private int _testStage = -1, _testWait, _testGame, _checked, _bad, _shotsTaken, _midFlight, _poseChecks, _backChecks, _walkTries, _redoDiffers;
     private string _testReport = "";
+    private WorldPiecesView _ref;       // the same game drawn without animation, hidden, for comparison
+    private readonly System.Collections.Generic.Dictionary<int, ulong> _hashAt = new System.Collections.Generic.Dictionary<int, ulong>();
     private readonly System.Collections.Generic.List<string> _problems = new System.Collections.Generic.List<string>();
     private static readonly (int players, ulong seed)[] TestGames = { (4, 4242), (5, 4243) };
 
     /// <summary>
-    /// Plays one 4-player and one 5-player AI game. After every action the pieces are synced and the scene's pieces
-    /// are checked against the engine state (WorldPieces.Check reads the engine directly), and the game's state hash
-    /// must be unchanged by drawing. Photographs a busy city and the overview mid-game and at the end.
+    /// Plays one 4-player and one 5-player AI game. After every action: the pieces are synced with animation and the
+    /// clips stopped half way; the scene's pieces are checked against the engine (WorldPieces.Check reads the engine
+    /// directly) and the state hash must be unchanged by drawing. Then the clips are ended, on odd actions by playing
+    /// them out and on even ones by skipping, and every piece's position and size must equal a hidden view of the
+    /// same state drawn without animation. Mid-game, Back is pressed five times (each state must match the recorded
+    /// state hash and the un-animated picture) and the five actions are stepped again (the same states must come back).
+    /// Photographs a busy city, a shaman half way along a walk, and the overview mid-game and at the end.
     /// </summary>
     private void TestRun()
     {
@@ -434,7 +475,7 @@ public sealed class WorldViewer : MonoBehaviour
         {
             if (_testGame >= TestGames.Length)
             {
-                _testReport += $"total: {_checked} positions checked, {_bad} with a mismatch\n";
+                _testReport += $"total: {_checked} positions checked, {_bad} with a mismatch; {_poseChecks} animated pictures compared with the un-animated one ({_midFlight} caught mid-animation); {_backChecks} Back / step-again checks (after stepping again, {_redoDiffers} states differ from the first course because the AI decides afresh)\n";
                 if (_problems.Count > 0) _testReport += "first problems: " + string.Join(" | ", _problems.Take(8)) + "\n";
                 File.WriteAllText(Path.Combine(_testDir, "result.txt"), _testReport);
                 Application.Quit();
@@ -443,51 +484,152 @@ public sealed class WorldViewer : MonoBehaviour
             }
             (_players, _seed) = TestGames[_testGame];
             Rebuild();
+            _hashAt.Clear(); _hashAt[0] = _game.StateHash();
             _shotsTaken = 0;
             _testStage = 1; _testWait = 3;
             return;
         }
-        string tag = $"world_w2_{_players}p";
+        string tag = $"world_w3_{_players}p";
         if (_testStage == 1)
         {
             var t0 = Time.realtimeSinceStartup;
             while (!_session.IsOver && Time.realtimeSinceStartup - t0 < 0.05f)
             {
-                if (!_session.Step()) break;
-                ulong h = _game.StateHash();
-                SyncPieces();
-                var problems = WorldPieces.Check(_game, _world.L, _pieces.Keys);
-                _checked++;
-                if (problems.Count > 0 || _game.StateHash() != h)
-                {
-                    _bad++;
-                    if (_game.StateHash() != h) _problems.Add($"{tag} action {_session.Actions.Count}: drawing changed the game");
-                    _problems.AddRange(problems.Take(3).Select(x => $"{tag} action {_session.Actions.Count}: {x}"));
-                }
+                TestStep(tag, out _);
                 if (_shotsTaken == 0 && _game.Catan.Turn >= 30) break;
             }
             if (_shotsTaken == 0 && (_game.Catan.Turn >= 30 || _session.IsOver))
             {
+                TestBack(tag);
                 GoToCity(BusiestCity());
                 var cc = _world.L.City[_cityIndex];
                 _walkPos = new Vector3((float)cc.X, 0, (float)cc.Z - 16f);      // closer than the usual arrival spot
                 _eye = 7; LookAtCity();
                 _testStage = 2; _testWait = 6; return;
             }
-            if (_session.IsOver) { _overview = true; _testStage = 4; _testWait = 6; }
+            if (_session.IsOver) { _pieces.Finish(); _overview = true; _testStage = 4; _testWait = 6; }
             return;
         }
         // A screenshot is captured at the end of the frame, so the view changes only on a later frame.
-        if (_testStage == 2) { Shot($"{tag}_city_midgame"); _testStage = 5; _testWait = 2; _shotsTaken = 1; return; }
+        if (_testStage == 2) { Shot($"{tag}_city_midgame"); _testStage = 7; _testWait = 2; _shotsTaken = 1; _walkTries = 0; return; }
+        if (_testStage == 7)
+        {
+            // Step until a shaman sets off on a walk of two or more hops, freeze it half way and stand behind it.
+            bool found = false;
+            while (!found && !_session.IsOver && _walkTries++ < 400)
+            {
+                TestStep(tag, out var walk);
+                found = walk;
+            }
+            if (found && _pieces.FindWalk(out var walker, out var from, out var to))
+            {
+                var dir = new Vector3((float)(to.X - from.X), 0, (float)(to.Z - from.Z)).normalized;
+                var at = walker.position;
+                _overview = false;
+                _walkPos = at - dir * 14f + Vector3.Cross(Vector3.up, dir) * 3f;      // above the trees, looking down at it
+                _yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+                _eye = 10f;
+                float ground = Mathf.Max(0, _world.HeightAt(_walkPos.x, _walkPos.z));
+                _pitch = Mathf.Atan2(ground + _eye - (at.y + 1f), 14f) * Mathf.Rad2Deg;
+                _testStage = 8; _testWait = 6; return;
+            }
+            _problems.Add($"{tag}: no walking shaman found to photograph");
+            _testStage = 5; return;
+        }
+        if (_testStage == 8) { Shot($"{tag}_shaman_walking"); _testStage = 9; _testWait = 2; return; }
+        if (_testStage == 9) { EndStep(tag, true); _testStage = 5; return; }
         if (_testStage == 5) { _overview = true; _testStage = 3; _testWait = 6; return; }
         if (_testStage == 3) { Shot($"{tag}_overview_midgame"); _testStage = 6; _testWait = 2; _shotsTaken = 2; return; }
         if (_testStage == 6) { _overview = false; _testStage = 1; return; }
         if (_testStage == 4)
         {
             Shot($"{tag}_overview_end");
-            _testReport += $"{_players} players, seed {_seed}: {_session.Actions.Count} actions, {_game.ResultText}; pieces built {_pieces.Built}, removed {_pieces.Destroyed}, now {_pieces.Keys.Count()}\n";
+            _testReport += $"{_players} players, seed {_seed}: {_session.Actions.Count} actions, {_game.ResultText}; pieces built {_pieces.Built}, removed {_pieces.Destroyed}, now {_pieces.Keys.Count()}; clips {_pieces.ClipsPlayed}\n";
             _testGame++; _testStage = 0; _testWait = 4;
         }
+    }
+
+    /// <summary>One action with animation, checked mid-animation. With walk set, a shaman walk of 2+ hops started: its
+    /// clips are left half way (EndStep finishes them later); otherwise the step is ended and compared at once.</summary>
+    private void TestStep(string tag, out bool walk)
+    {
+        walk = false;
+        if (!_session.Step()) return;
+        ulong h = _game.StateHash();
+        _hashAt[_session.Actions.Count] = h;
+        SyncPieces(true);
+        _pieces.Tick(_pieces.StepLength * 0.5);
+        if (_pieces.Moving() > 0) _midFlight++;
+        var problems = WorldPieces.Check(_game, _world.L, _pieces.Keys);
+        _checked++;
+        if (problems.Count > 0 || _game.StateHash() != h)
+        {
+            _bad++;
+            if (_game.StateHash() != h) _problems.Add($"{tag} action {_session.Actions.Count}: drawing changed the game");
+            _problems.AddRange(problems.Take(3).Select(x => $"{tag} action {_session.Actions.Count}: {x}"));
+        }
+        walk = _pieces.FindWalk(out _, out var a, out var b) && _world.L.WrappedDistance(a, b) > 1.5 * new LayoutOptions().LinkLength * new LayoutOptions().MetresPerDegree;
+        if (!walk) EndStep(tag, (_session.Actions.Count & 1) == 1);
+    }
+
+    /// <summary>Ends the step's clips (played out, or skipped) and compares the picture with the un-animated view.</summary>
+    private void EndStep(string tag, bool playOut)
+    {
+        if (playOut) _pieces.Tick(_pieces.StepLength + 0.01); else _pieces.Finish();
+        if (_pieces.Animating) _pieces.Finish();
+        _ref.Sync(_game, false);
+        _poseChecks++;
+        var errors = _pieces.PoseErrors();
+        errors.AddRange(ComparePictures(_pieces, _ref));
+        if (errors.Count > 0) { _bad++; _problems.AddRange(errors.Take(3).Select(x => $"{tag} action {_session.Actions.Count}: {x}")); }
+    }
+
+    private static System.Collections.Generic.List<string> ComparePictures(WorldPiecesView a, WorldPiecesView b)
+    {
+        var errors = new System.Collections.Generic.List<string>();
+        var pa = a.Poses(); var pb = b.Poses();
+        foreach (var kv in pb)
+        {
+            if (!pa.TryGetValue(kv.Key, out var x)) { errors.Add($"{kv.Key} missing"); continue; }
+            if ((x.pos - kv.Value.pos).sqrMagnitude > 1e-6f || (x.scale - kv.Value.scale).sqrMagnitude > 1e-6f) errors.Add($"{kv.Key} at {x.pos} not {kv.Value.pos}");
+        }
+        foreach (var k in pa.Keys) if (!pb.ContainsKey(k)) errors.Add($"{k} extra");
+        return errors;
+    }
+
+    /// <summary>Back five times, then step five times: every state must match the recorded hash and picture.</summary>
+    private void TestBack(string tag)
+    {
+        _pieces.Finish();
+        int n = _session.Actions.Count, back = Math.Min(5, n);
+        for (int i = 1; i <= back; i++)
+        {
+            Back();
+            CheckState(tag, n - i, "after Back", true);
+        }
+        for (int i = back - 1; i >= 0; i--)
+        {
+            _session.Step();
+            SyncPieces(true);
+            _pieces.Finish();
+            CheckState(tag, n - i, "stepping again after Back", false);
+        }
+        _paused = true;
+    }
+
+    /// <summary>The picture must match the un-animated view and the engine. After Back the state must be the recorded
+    /// one; stepping again lets the AI decide afresh (the session resets its seats on a rewind, as in the flat viewer),
+    /// so there it is only counted whether the old course came back.</summary>
+    private void CheckState(string tag, int count, string when, bool mustMatch)
+    {
+        _backChecks++;
+        _ref.Sync(_game, false);
+        var errors = ComparePictures(_pieces, _ref);
+        errors.AddRange(WorldPieces.Check(_game, _world.L, _pieces.Keys));
+        if (_session.Actions.Count != count) errors.Add($"{_session.Actions.Count} actions, expected {count}");
+        else if (_game.StateHash() != _hashAt[count]) { if (mustMatch) errors.Add("state differs from the recorded one"); else _redoDiffers++; }
+        _hashAt[count] = _game.StateHash();
+        if (errors.Count > 0) { _bad++; _problems.AddRange(errors.Take(3).Select(x => $"{tag} {when} to action {count}: {x}")); }
     }
 
     /// <summary>The city with the most going on (a village, spirits, shamans), for the mid-game photograph.</summary>

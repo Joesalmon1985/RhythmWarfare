@@ -100,6 +100,14 @@ public sealed class MeshKit
 
     private static Vector3 P(Matrix4x4 m, float x, float y, float z) => m.MultiplyPoint3x4(new Vector3(x, y, z));
 
+    /// <summary>Builds the mesh with its vertices relative to <paramref name="origin"/> (shapes were added in world space),
+    /// so the object placed at origin can be moved, raised or scaled as a whole (W3 animations).</summary>
+    public Mesh Build(string name, Vector3 origin)
+    {
+        for (int i = 0; i < _v.Count; i++) _v[i] -= origin;
+        return Build(name);
+    }
+
     public Mesh Build(string name)
     {
         var mesh = new Mesh { name = name, indexFormat = _v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
