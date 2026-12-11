@@ -14,6 +14,9 @@ namespace Trio.Tests
     {
         static readonly List<TAction> L = new();
 
+        /// <summary>CATAN + Outbreak settings under which disease cannot end a match early (tests of long play).</summary>
+        public const string Endurance = "OutbreakSet=OutbreakLimit=200,CubesPerStrain=150,DrawsPerTurn=1";
+
         public static List<TAction> Legal(TrioGame g) { g.GetLegalActions(L); return L.ToList(); }
 
         /// <summary>A match with CATAN setup finished (first legal placement each time); first primary player to act.</summary>
@@ -74,7 +77,7 @@ namespace Trio.Tests
             int turn = g.Catan.Turn, guard = 20000;
             while (!g.IsOver && guard-- > 0)
             {
-                if (g.Catan.Turn != turn && g.Stage == TStage.Combined) return;
+                if (g.Catan.Turn != turn && (g.Stage == TStage.Combined || g.Stage == TStage.Industry)) return;
                 StepSimple(g, cradle);
             }
         }
@@ -98,6 +101,12 @@ namespace Trio.Tests
             g.Catan.DebugGiveDevCard(p, DevCard.VictoryPoint, 0);
             g.Catan.DebugGiveDevCard(p, DevCard.VictoryPoint, 0);
         }
+
+        /// <summary>Always sells the first card (so drafting adds nothing to any city).</summary>
+        public static TAction SellFirst(TrioGame g, List<TAction> legal) =>
+            legal.Where(x => x.Kind == TKind.Cradle && (x.D.Type == CR.ActionType.Sell || x.D.Type == CR.ActionType.Skip)).DefaultIfEmpty(legal[0]).First();
+
+        public static CR.CardDef Card(TrioGame g, string name) => g.Cradle.Cat.Cards.First(c => c.Name == name);
 
         /// <summary>Plays one whole match with the runner; checks the invariants after every action.</summary>
         public static TrioRunner PlayChecked(TrioConfig cfg, string[] seats)
