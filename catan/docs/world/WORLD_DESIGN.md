@@ -151,7 +151,7 @@ corrected (and the self-test reports it).
 | W1 Geography (done) | layout + land + tests, cities, camps, resource patches from the game's board, trails, spirit routes, district names, number stones, walking and overview cameras | the 3-4 and 5-6 player worlds can be walked; solver tests pass; screenshots |
 | W2 Pieces (done) | camps, villages, trails, robber bear, harbours, shamans, spirits, stone circles, totems drawn from the current game state; spectator watches a game (AI seats) with play / pause / speed | every piece matches the engine state at every step of a full game (self-test) |
 | W3 Animations (done) | an animation queue driven by the action history: walking shamans and porters, building, banishing, outbreak bursts, bear moves; time can still be paused, stepped and rewound | animations never change state; skipping them gives the same picture |
-| W4 Goods | stash ledger and porters | ledger totals equal every hand at every step of full games |
+| W4 Goods (done) | stash ledger and porters | ledger totals equal every hand at every step of full games |
 | W5 Play | the flat viewer's decision panel over the world; a person plays a seat | the self-test plays a human seat in the 3D world |
 | W6 Shaman control | walking the shaman as the Outbreak move | |
 
@@ -214,6 +214,33 @@ seats on a rewind (as in the flat viewer), so the game can continue differently 
 
 Not in W3: porters and goods (W4); the bear jumps between hexes as Sink + Rise instead of walking; walks cut across
 the world's east-west seam as a jump; Knight bands are not drawn.
+
+### W4 as built
+
+`WorldGoods` (in `src/World.Layout`, no Unity) is the stash ledger. It reads only the CATAN event log and keeps its own
+copy of camp owners, villages and the robber from the events, so a ledger can be rebuilt from any game's log (Back
+does that). Where goods are:
+
+| Event | Goods |
+|---|---|
+| Starting resources | appear at the tribe's second camp |
+| Production (roll) | appear at each camp that produced them: the engine's rule (hexes with the rolled number, not the robber's, camp 1 / village 2) recomputed camp by camp, minus camps that lost the good to spirits |
+| Year of Plenty | appear at the elders' fire (the tribe's first camp) |
+| Building a camp, village or trail | porters carry the cost from the stashes nearest the site to the site, where it is used |
+| Development card | carried to the elders' fire |
+| Harbour trade | carried to the tribe's camp on a harbour of the rate used (2:1 of that good, 3:1 any), or for 4:1 to the camp holding most of it; the good received appears there |
+| Trade between tribes, theft, Monopoly | carried from the giver's stash nearest the taker to the taker's nearest camp |
+| Discard on a 7 | rots where it lies (from the largest pile) |
+
+After every update each tribe's ledger total per resource is compared with its hand; a difference would be corrected
+(the hand wins) and counted. `WorldGoodsView` draws each non-empty stash as a mat in the tribe's colour just outside the
+camp (south, beyond a village's palisade gate) with one item per good (logs, clay blocks, hides, grain sheaves, flint;
+up to 7 per row), plays porters (a short figure in the carrying tribe's colour with the goods on its back), goods
+dropping onto a pile and discarded goods shrinking; the left panel lists each camp's stores.
+
+Not in W4: porters walk straight lines (not along trails) and cross the world's east-west seam as a jump; harbour
+trades do not show the received goods being carried back (they appear at the landing camp, which is where the trade
+happened); a pile shows at most 7 items per good (one extra item on top marks more).
 
 ## 5. Checks
 

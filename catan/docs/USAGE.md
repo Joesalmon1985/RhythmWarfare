@@ -252,7 +252,7 @@ opportunistic, the two heuristics side by side, random) and a seed.
 * Self-test: `CatanVsAI.exe -game combined -selftest <folder> -seed N` (human seat played through the real input path,
   illegal actions refused in both games, the three overlays photographed, replay reload, Back/Step and rewind checked).
 
-### CATAN + Outbreak as a 3D world (W1 geography, W2 pieces, W3 animations)
+### CATAN + Outbreak as a 3D world (W1 geography, W2 pieces, W3 animations, W4 goods)
 
 Start screen → **3D world** (or the **3D world** button in the CATAN + Outbreak viewer, or
 `CatanVsAI.exe -game world [-players 3-6] [-seed N]`). Design: `docs/world/WORLD_DESIGN.md`.
@@ -276,12 +276,17 @@ Start screen → **3D world** (or the **3D world** button in the CATAN + Outbrea
   banished. Animations never change the game; they speed up with the play speed and are skipped at 25/s and max.
   Anim on / off (N) switches them off; Back (B) rewinds one action and shows it without animation (stepping on
   afterwards lets the AI decide again, so the game may take another course).
+* Goods (W4): every tribe's resources lie in stashes at the camps that gathered them (a mat in the tribe's colour just
+  south of the camp: logs, clay blocks, hides, grain sheaves, flint). Porters carry them to build sites, the elders'
+  fire (development cards), the canoe landings (harbour trades) and other tribes (trades, theft, Monopoly); discards
+  rot. The left panel lists each camp's stores. The stashes always add up to each tribe's hand.
 * Screenshots for checking: `CatanVsAI.exe -game world -worldshots <folder>` (geography of both boards at the start
   of a game; writes result.txt, quits).
 * Self-test: `CatanVsAI.exe -game world -selftest <folder>` plays a 4- and a 5-player game, checks every piece in the
   scene against the engine after every action (caught half way through its animation), compares the picture after
   playing out or skipping the animations with the same state drawn without animation, checks Back five times
-  against the recorded states, photographs a busy city, a walking shaman and the overview, writes result.txt, quits.
+  against the recorded states, checks the goods ledger against every hand and the drawn stashes against the ledger,
+  photographs a busy city, a walking shaman, a porter, the biggest stash and the overview, writes result.txt, quits.
 
 ## 7. Determinism between Unity and headless runs
 

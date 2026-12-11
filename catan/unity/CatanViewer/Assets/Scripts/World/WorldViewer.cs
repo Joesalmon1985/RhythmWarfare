@@ -16,6 +16,8 @@ using UnityEngine;
 /// W3: each action is animated from the action history (WorldAnimation): shamans walk the spirit routes, buildings
 /// rise, spirits come down, burst from outbreaks and dissolve when banished. Animations never change the game, are
 /// sped up to fit the play speed, can be switched off (N) and are skipped by Back (B), which rewinds one action.
+/// W4: goods lie in stashes at the camps that gathered them (WorldGoods ledger, equal to every hand) and porters carry
+/// them to where they are used or traded (WorldGoodsView).
 /// A spectator walks the ground (WASD, right mouse to look, Shift to run), M toggles the overview, Tab steps through
 /// the cities. All rules stay in the engine: this class only calls CombinedSession.Step and reads the game.
 /// Command line: -game world [-players 3-6] [-seed N] [-worldshots folder] (geography screenshots, then quit)
@@ -30,6 +32,7 @@ public sealed class WorldViewer : MonoBehaviour
     private CombinedGame _game;
     private CombinedSession _session;
     private WorldPiecesView _pieces;
+    private WorldGoodsView _goods;
     private int _synced = -1, _logSeen;
     private bool _animate = true;
     private bool _paused;
@@ -108,8 +111,10 @@ public sealed class WorldViewer : MonoBehaviour
         _world = new WorldBuilder(_game.Catan.Board.Topo.Extended, _game.Catan.Board, transform);
         _pieces = new WorldPiecesView(_world);
         if (_testDir != null) { _ref = new WorldPiecesView(_world, false); _ref.Root.gameObject.SetActive(false); }
+        _goods = new WorldGoodsView(_world, _players);
         _synced = -1; _carry = 0;
         SyncPieces(false);
+        _goods.Reset(_game);
         Debug.Log($"World built in {_world.BuildSeconds:0.0} s: {_world.L.Report()}");
         GoToCity(Net.StartCity);
     }
@@ -127,12 +132,13 @@ public sealed class WorldViewer : MonoBehaviour
         var log = _game.Outbreak.Log;
         animate &= _synced >= 0 && n == _synced + 1 && _logSeen <= log.Count;
         _pieces.Sync(_game, animate, animate ? log.Skip(_logSeen) : null);
+        if (_goods != null) _goods.Sync(_game, animate);
         _logSeen = log.Count;
         _synced = n;
     }
 
     /// <summary>Animations play at normal pace, sped up when needed so each action's clips end before the next action.</summary>
-    private float ClipRate() => _paused ? 1f : Mathf.Max(1f, Speeds[_speed] * (float)_pieces.StepLength / 0.9f);
+    private float ClipRate() => _paused ? 1f : Mathf.Max(1f, Speeds[_speed] * (float)System.Math.Max(_pieces.StepLength, _goods.StepLength) / 0.9f);
 
     /// <summary>Back: rewinds one action (the session replays the rest) and shows the earlier state without animation.</summary>
     private void Back()
@@ -143,7 +149,9 @@ public sealed class WorldViewer : MonoBehaviour
         _game = _session.Game;              // Rewind builds a new game
         _synced = -1;
         _logSeen = int.MaxValue;
+        _goods.Finish();
         SyncPieces(false);
+        _goods.Reset(_game);               // the ledger is rebuilt from the replayed game's log
         _synced = _session.Actions.Count;
     }
 
@@ -208,7 +216,9 @@ public sealed class WorldViewer : MonoBehaviour
         if (_world == null) return;
         if (_testStage >= 0) { TestRun(); _pieces.Animate(Time.time); Sky(); return; }
         Advance();
-        _pieces.Tick(Time.deltaTime * ClipRate());
+        float rate = ClipRate();
+        _pieces.Tick(Time.deltaTime * rate);
+        _goods.Tick(Time.deltaTime * rate);
         _pieces.Animate(Time.time);
         Sky();
         if (_shotStep >= 0) { ShotRun(); return; }
@@ -216,7 +226,7 @@ public sealed class WorldViewer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Space)) _paused = !_paused;
         if (Input.GetKeyDown(KeyCode.Period)) StepOnce();
         if (Input.GetKeyDown(KeyCode.B)) Back();
-        if (Input.GetKeyDown(KeyCode.N)) { _animate = !_animate; if (!_animate) _pieces.Finish(); }
+        if (Input.GetKeyDown(KeyCode.N)) { _animate = !_animate; if (!_animate) { _pieces.Finish(); _goods.Finish(); } }
         if (Input.GetKeyDown(KeyCode.M)) _overview = !_overview;
         if (Input.GetKeyDown(KeyCode.H)) _help = !_help;
         if (Input.GetKeyDown(KeyCode.Tab))
@@ -326,7 +336,7 @@ public sealed class WorldViewer : MonoBehaviour
         if (GUILayout.Button("Back", GUILayout.Width(60 * ui))) Back();
         if (GUILayout.Button("Step", GUILayout.Width(60 * ui))) StepOnce();
         if (GUILayout.Button("Speed " + SpeedNames[_speed], GUILayout.Width(110 * ui))) _speed = (_speed + 1) % Speeds.Length;
-        if (GUILayout.Button(_animate ? "Anim on" : "Anim off", GUILayout.Width(90 * ui))) { _animate = !_animate; if (!_animate) _pieces.Finish(); }
+        if (GUILayout.Button(_animate ? "Anim on" : "Anim off", GUILayout.Width(90 * ui))) { _animate = !_animate; if (!_animate) { _pieces.Finish(); _goods.Finish(); } }
         if (GUILayout.Button(_overview ? "Walk (M)" : "Overview (M)", GUILayout.Width(120 * ui))) _overview = !_overview;
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Flat viewer", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Combined);
@@ -353,6 +363,8 @@ public sealed class WorldViewer : MonoBehaviour
             if (o < 0) continue;
             lines.AppendLine($"  {(_game.Catan.VertexCity[v] ? "Village" : "Camp")} of tribe P{o + 1}{(_game.Infected(v) ? " (spirits: no gathering)" : "")}");
             extra++;
+            var store = string.Join(", ", Enumerable.Range(0, 5).Where(r => _goods.Ledger.At(o, v, r) > 0).Select(r => $"{_goods.Ledger.At(o, v, r)} {WorldGoodsView.GoodsNames[r]}"));
+            if (store.Length > 0) { lines.AppendLine("    stores: " + store); extra++; }
         }
         var ob = _game.Outbreak;
         var spirits = string.Join(", ", Enumerable.Range(0, 4).Where(st => ob.Cubes[c, st] > 0).Select(st => $"{ob.Cubes[c, st]} {SpiritName(st)}"));
@@ -452,7 +464,7 @@ public sealed class WorldViewer : MonoBehaviour
     // ------------------------------------------------------------------ self-test (-selftest folder)
 
     private string _testDir;
-    private int _testStage = -1, _testWait, _testGame, _checked, _bad, _shotsTaken, _midFlight, _poseChecks, _backChecks, _walkTries, _redoDiffers;
+    private int _testStage = -1, _testWait, _testGame, _checked, _bad, _shotsTaken, _midFlight, _poseChecks, _backChecks, _walkTries, _redoDiffers, _goodsChecks, _portersMidway;
     private string _testReport = "";
     private WorldPiecesView _ref;       // the same game drawn without animation, hidden, for comparison
     private readonly System.Collections.Generic.Dictionary<int, ulong> _hashAt = new System.Collections.Generic.Dictionary<int, ulong>();
@@ -475,7 +487,7 @@ public sealed class WorldViewer : MonoBehaviour
         {
             if (_testGame >= TestGames.Length)
             {
-                _testReport += $"total: {_checked} positions checked, {_bad} with a mismatch; {_poseChecks} animated pictures compared with the un-animated one ({_midFlight} caught mid-animation); {_backChecks} Back / step-again checks (after stepping again, {_redoDiffers} states differ from the first course because the AI decides afresh)\n";
+                _testReport += $"total: {_checked} positions checked, {_bad} with a mismatch; {_poseChecks} animated pictures compared with the un-animated one ({_midFlight} caught mid-animation); {_backChecks} Back / step-again checks (after stepping again, {_redoDiffers} states differ from the first course because the AI decides afresh); goods: {_goodsChecks} ledger checks against every hand, {_portersMidway} steps caught with porters on the way\n";
                 if (_problems.Count > 0) _testReport += "first problems: " + string.Join(" | ", _problems.Take(8)) + "\n";
                 File.WriteAllText(Path.Combine(_testDir, "result.txt"), _testReport);
                 Application.Quit();
@@ -489,7 +501,7 @@ public sealed class WorldViewer : MonoBehaviour
             _testStage = 1; _testWait = 3;
             return;
         }
-        string tag = $"world_w3_{_players}p";
+        string tag = $"world_w4_{_players}p";
         if (_testStage == 1)
         {
             var t0 = Time.realtimeSinceStartup;
@@ -537,7 +549,49 @@ public sealed class WorldViewer : MonoBehaviour
             _testStage = 5; return;
         }
         if (_testStage == 8) { Shot($"{tag}_shaman_walking"); _testStage = 9; _testWait = 2; return; }
-        if (_testStage == 9) { EndStep(tag, true); _testStage = 5; return; }
+        if (_testStage == 9) { EndStep(tag, true); _testStage = 10; _walkTries = 0; return; }
+        if (_testStage == 10)
+        {
+            // Step until a porter sets off on a carry of 8 m or more, freeze it half way and look at it from the side.
+            bool found = false;
+            while (!found && !_session.IsOver && _walkTries++ < 600) TestStep(tag, out found, true);
+            if (found && _goods.FindPorter(out var porter, out _, out _))
+            {
+                var at = porter.position;
+                var dir = porter.forward;
+                var side = Vector3.Cross(Vector3.up, dir);
+                _overview = false;
+                _walkPos = at - dir * 5f + side * 5f;
+                var look = at - _walkPos;
+                _yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
+                _eye = 3.5f;
+                float ground = Mathf.Max(0, _world.HeightAt(_walkPos.x, _walkPos.z));
+                _pitch = Mathf.Atan2(ground + _eye - (at.y + 0.8f), new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg;
+                _testStage = 11; _testWait = 6; return;
+            }
+            _problems.Add($"{tag}: no porter found to photograph");
+            _testStage = 5; return;
+        }
+        if (_testStage == 11) { Shot($"{tag}_porter"); _testStage = 12; _testWait = 2; return; }
+        if (_testStage == 12)
+        {
+            EndStep(tag, true);
+            // Close-up of the biggest stash: the camp, its pile of goods and the panel listing its stores.
+            int best = -1, most = 0;
+            foreach (var (p, v, c) in _goods.Ledger.Stashes()) { int n = c.Sum(); if (n > most) { most = n; best = v; } }
+            if (best < 0) { _problems.Add($"{tag}: no stash to photograph"); _testStage = 5; return; }
+            var pile = _goods.Ledger.PileAt(best);
+            _cityIndex = _world.L.Map.DistrictOfVertex[best];
+            _overview = false;
+            _walkPos = new Vector3((float)pile.X + 1.5f, 0, (float)pile.Z - 7f);
+            var look = new Vector3((float)pile.X, 0, (float)pile.Z) - _walkPos;
+            _yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
+            _eye = 3.2f;
+            float g0 = Mathf.Max(0, _world.HeightAt(_walkPos.x, _walkPos.z));
+            _pitch = Mathf.Atan2(g0 + _eye - _world.HeightAt((float)pile.X, (float)pile.Z), look.magnitude) * Mathf.Rad2Deg;
+            _testStage = 13; _testWait = 6; return;
+        }
+        if (_testStage == 13) { Shot($"{tag}_stash"); _testStage = 5; _testWait = 2; return; }
         if (_testStage == 5) { _overview = true; _testStage = 3; _testWait = 6; return; }
         if (_testStage == 3) { Shot($"{tag}_overview_midgame"); _testStage = 6; _testWait = 2; _shotsTaken = 2; return; }
         if (_testStage == 6) { _overview = false; _testStage = 1; return; }
@@ -549,9 +603,10 @@ public sealed class WorldViewer : MonoBehaviour
         }
     }
 
-    /// <summary>One action with animation, checked mid-animation. With walk set, a shaman walk of 2+ hops started: its
-    /// clips are left half way (EndStep finishes them later); otherwise the step is ended and compared at once.</summary>
-    private void TestStep(string tag, out bool walk)
+    /// <summary>One action with animation, checked mid-animation. With walk set, a shaman walk of 2+ hops (or with
+    /// wantPorter, a porter's carry of 8 m or more) started: the clips are left half way for a photograph (EndStep
+    /// finishes them later); otherwise the step is ended and compared at once.</summary>
+    private void TestStep(string tag, out bool walk, bool wantPorter = false)
     {
         walk = false;
         if (!_session.Step()) return;
@@ -559,8 +614,11 @@ public sealed class WorldViewer : MonoBehaviour
         _hashAt[_session.Actions.Count] = h;
         SyncPieces(true);
         _pieces.Tick(_pieces.StepLength * 0.5);
+        _goods.Tick(_goods.StepLength * 0.5);
         if (_pieces.Moving() > 0) _midFlight++;
+        if (_goods.FindPorter(out _, out _, out _)) _portersMidway++;
         var problems = WorldPieces.Check(_game, _world.L, _pieces.Keys);
+        problems.AddRange(GoodsProblems());
         _checked++;
         if (problems.Count > 0 || _game.StateHash() != h)
         {
@@ -568,19 +626,35 @@ public sealed class WorldViewer : MonoBehaviour
             if (_game.StateHash() != h) _problems.Add($"{tag} action {_session.Actions.Count}: drawing changed the game");
             _problems.AddRange(problems.Take(3).Select(x => $"{tag} action {_session.Actions.Count}: {x}"));
         }
-        walk = _pieces.FindWalk(out _, out var a, out var b) && _world.L.WrappedDistance(a, b) > 1.5 * new LayoutOptions().LinkLength * new LayoutOptions().MetresPerDegree;
+        if (wantPorter) walk = _goods.FindPorter(out _, out var pa, out var pb) && P2.Distance(pa, pb) >= 8;
+        else walk = _pieces.FindWalk(out _, out var a, out var b) && _world.L.WrappedDistance(a, b) > 1.5 * new LayoutOptions().LinkLength * new LayoutOptions().MetresPerDegree;
         if (!walk) EndStep(tag, (_session.Actions.Count & 1) == 1);
+    }
+
+    /// <summary>The goods ledger must equal every hand and never have needed a correction.</summary>
+    private System.Collections.Generic.List<string> GoodsProblems()
+    {
+        _goodsChecks++;
+        var e = new System.Collections.Generic.List<string>();
+        var l = _goods.Ledger;
+        if (l.Corrections > 0) e.Add($"goods ledger corrected {l.Corrections} times: {string.Join("; ", l.CorrectionNotes.Take(2))}");
+        for (int p = 0; p < _players; p++)
+            for (int r = 0; r < 5; r++)
+                if (l.Total(p, r) != _game.Catan.Hand[p][r]) e.Add($"P{p + 1} {WorldGoodsView.GoodsNames[r]}: ledger {l.Total(p, r)}, hand {_game.Catan.Hand[p][r]}");
+        return e;
     }
 
     /// <summary>Ends the step's clips (played out, or skipped) and compares the picture with the un-animated view.</summary>
     private void EndStep(string tag, bool playOut)
     {
-        if (playOut) _pieces.Tick(_pieces.StepLength + 0.01); else _pieces.Finish();
+        if (playOut) { _pieces.Tick(_pieces.StepLength + 0.01); _goods.Tick(_goods.StepLength + 0.01); } else { _pieces.Finish(); _goods.Finish(); }
         if (_pieces.Animating) _pieces.Finish();
+        if (_goods.Animating) { _problems.Add($"{tag} action {_session.Actions.Count}: goods still moving after their clips"); _goods.Finish(); }
         _ref.Sync(_game, false);
         _poseChecks++;
         var errors = _pieces.PoseErrors();
         errors.AddRange(ComparePictures(_pieces, _ref));
+        errors.AddRange(_goods.Errors());
         if (errors.Count > 0) { _bad++; _problems.AddRange(errors.Take(3).Select(x => $"{tag} action {_session.Actions.Count}: {x}")); }
     }
 
@@ -626,6 +700,8 @@ public sealed class WorldViewer : MonoBehaviour
         _ref.Sync(_game, false);
         var errors = ComparePictures(_pieces, _ref);
         errors.AddRange(WorldPieces.Check(_game, _world.L, _pieces.Keys));
+        errors.AddRange(GoodsProblems());
+        errors.AddRange(_goods.Errors());
         if (_session.Actions.Count != count) errors.Add($"{_session.Actions.Count} actions, expected {count}");
         else if (_game.StateHash() != _hashAt[count]) { if (mustMatch) errors.Add("state differs from the recorded one"); else _redoDiffers++; }
         _hashAt[count] = _game.StateHash();
