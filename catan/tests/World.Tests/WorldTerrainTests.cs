@@ -90,7 +90,7 @@ namespace World.Tests
             var dir = System.Environment.GetEnvironmentVariable("WORLD_DUMP");
             if (string.IsNullOrEmpty(dir)) Assert.Pass("WORLD_DUMP not set");
             var col = new (byte, byte, byte)[] { (40, 70, 120), (220, 205, 150), (180, 95, 60), (35, 100, 45), (150, 205, 100), (230, 200, 80),
-                (125, 125, 135), (205, 180, 130), (200, 205, 195), (110, 160, 80), (165, 170, 100), (60, 130, 60), (120, 85, 50) };
+                (125, 125, 135), (205, 180, 130), (200, 205, 195), (110, 160, 80), (165, 170, 100), (60, 130, 60), (120, 85, 50), (225, 195, 125) };
             foreach (bool ext in new[] { false, true })
             {
                 var t = Make(ext);

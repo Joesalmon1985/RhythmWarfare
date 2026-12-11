@@ -260,7 +260,7 @@ Start screen → **3D world** (or the **3D world** button in the CATAN + Outbrea
 * The 48 Outbreak cities stand at their real positions on generated land; each city's CATAN camp sites sit where the
   resource patches they gather from meet (a hex shows as a patch beside each of its corner cities, with its number
   stone). Every route can be walked: brown footpaths are CATAN edges, pale paths with small cairns beside them are
-  Outbreak links (dashed: transport links), and narrow land bridges carry them across oceans. The world wraps
+  Outbreak links (dashed: transport links); where they would cross the sea they cross broad desert instead. The world wraps
   east-west across the Pacific.
 * WASD / arrows walk, Shift runs, right mouse looks, E / Q rise and return to the ground, M toggles the overview
   (click a city there to go to it), Tab / Shift+Tab step through the cities. The top bar changes player count (3-4

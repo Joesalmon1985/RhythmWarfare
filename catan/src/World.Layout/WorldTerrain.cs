@@ -11,14 +11,17 @@ namespace CatanOutbreak.World
     {
         Sea, Beach,
         Hills, Forest, Pasture, Fields, Mountains, Desert,   // CATAN patches (same order as Catan.Core.Terrain)
-        Tundra, Grassland, Steppe, Jungle, Camp             // wild land by latitude; the trodden ground at camps
+        Tundra, Grassland, Steppe, Jungle, Camp,            // wild land by latitude; the trodden ground at camps
+        Dunes                                               // desert land carrying long routes where there would be sea
     }
 
     /// <summary>
     /// Generated land around the true city positions (owner decision: no downloaded coastlines). Land = a disc around
-    /// every city, wide land bridges along short routes and the triangles between mutually bridged cities, and a
-    /// narrow isthmus (an ice-age land bridge) along every other route, so every Outbreak link and every CATAN trail
-    /// can be walked on dry land: no boats, no flights. Coastlines are warped by seeded noise, never onto a route.
+    /// every city, wide land bridges along short routes and the triangles between mutually bridged cities ("natural"
+    /// land); then broad desert (dunes) along every longer route, and sea channels narrower than 2 x CloseRadius and
+    /// enclosed seas smaller than MaxLakeArea filled with desert too, so every Outbreak link and every CATAN trail can
+    /// be walked on dry land (no boats, no flights) and there are no thin strips of land. Coastlines are warped by
+    /// seeded noise, never onto a route.
     /// The world wraps east-west (one period of LayoutOptions.MetresPerDegree x 360° x cos 30°, seam in the Pacific).
     /// Ground: CATAN patches next to the camps (terrain from the game's board), wild land elsewhere by latitude.
     /// Heights: gentle hills, mountains and hills patches raised, camps flat, sea floor below the coast.
@@ -29,9 +32,21 @@ namespace CatanOutbreak.World
         public readonly WorldLayout L;
         private readonly Terrain[] _hexTerrain;
         private readonly List<(P2 a, P2 b, double half)> _bridges = new List<(P2, P2, double)>();
+        private readonly List<(P2 a, P2 b, double half)> _desert = new List<(P2, P2, double)>();
         private readonly List<(P2 a, P2 b)> _routes = new List<(P2, P2)>();
         private readonly List<(P2 a, P2 b, P2 c)> _fills = new List<(P2, P2, P2)>();
-        public const double CityLand = 70, BridgeHalfWidth = 22, IsthmusHalfWidth = 10, RouteDry = 7, MaxBridgeDegrees = 30, CoastNoise = 22;
+        public const double CityLand = 70, BridgeHalfWidth = 22, DesertHalfWidth = 45, RouteDry = 24, MaxBridgeDegrees = 30, CoastNoise = 22;
+        /// <summary>Sea channels narrower than twice this are filled with desert.</summary>
+        public const double CloseRadius = 40;
+        /// <summary>Enclosed seas smaller than this (square metres) are filled with desert.</summary>
+        public const double MaxLakeArea = 300 * 300;
+        private const double FillCell = 6;
+
+        // Desert fill raster over one period: 1 where channels / small seas were filled (plus a rim into the land).
+        private float[] _fill;
+        private int _fw, _fh;
+        private double _fz0;
+        public int FilledCells { get; private set; }
 
         public int BridgeCount => _bridges.Count;
         public int FillCount => _fills.Count;
@@ -47,7 +62,8 @@ namespace CatanOutbreak.World
             {
                 int a = r.Link ? r.From : layout.Map.DistrictOfVertex[r.From], b = r.Link ? r.To : layout.Map.DistrictOfVertex[r.To];
                 bool wide = layout.WrappedDistance(layout.City[a], layout.City[b]) <= max;
-                AddSegment(_bridges, r.A, r.B, wide ? BridgeHalfWidth : IsthmusHalfWidth);
+                if (wide) AddSegment(_bridges, r.A, r.B, BridgeHalfWidth);
+                else AddSegment(_desert, r.A, r.B, DesertHalfWidth);
                 AddSegment(_routes, r.A, r.B);
                 if (wide && a != b && !bridged[a, b])
                 {
@@ -60,6 +76,106 @@ namespace CatanOutbreak.World
                     if (bridged[a, b])
                         for (int c = b + 1; c < n; c++)
                             if (bridged[a, c] && bridged[b, c]) _fills.Add((layout.City[a], layout.Unwrap(layout.City[a], layout.City[b]), layout.Unwrap(layout.City[a], layout.City[c])));
+            BuildFill();
+        }
+
+        /// <summary>
+        /// Rasterise the land (6 m cells, one period, wrapping in x), close it (fill sea narrower than 2 x CloseRadius)
+        /// and fill enclosed seas smaller than MaxLakeArea; the filled cells become desert.
+        /// </summary>
+        private void BuildFill()
+        {
+            _fw = (int)Math.Round(L.Span / FillCell);
+            double cell = L.Span / _fw;
+            _fz0 = L.City.Min(c => c.Z) - 140;
+            _fh = (int)Math.Ceiling((L.City.Max(c => c.Z) + 140 - _fz0) / FillCell) + 1;
+            int w = _fw, h = _fh, n = w * h;
+            var land = new bool[n];
+            System.Threading.Tasks.Parallel.For(0, h, z =>
+            {
+                for (int x = 0; x < w; x++) land[z * w + x] = LandWithoutFill(new P2(L.SeamX + x * cell, _fz0 + z * FillCell)) > 0;
+            });
+            // Closing: grow the land by CloseRadius, then shrink it back by the same amount.
+            var toLand = Chamfer(land, false);
+            var grown = new bool[n];
+            for (int i = 0; i < n; i++) grown[i] = toLand[i] * FillCell <= CloseRadius;
+            var toSea = Chamfer(grown, true);
+            var closed = new bool[n];
+            for (int i = 0; i < n; i++) closed[i] = land[i] || toSea[i] * FillCell > CloseRadius;
+            // Enclosed small seas.
+            var comp = new int[n];
+            for (int i = 0; i < n; i++) comp[i] = -1;
+            var stack = new Stack<int>();
+            int id = 0;
+            for (int start = 0; start < n; start++)
+            {
+                if (closed[start] || comp[start] >= 0) continue;
+                var cells = new List<int>();
+                bool edge = false;
+                comp[start] = id; stack.Push(start);
+                while (stack.Count > 0)
+                {
+                    int i = stack.Pop(); cells.Add(i);
+                    int x = i % w, z = i / w;
+                    if (z == 0 || z == h - 1) edge = true;
+                    foreach (int j in new[] { z * w + (x + 1) % w, z * w + (x + w - 1) % w, z > 0 ? i - w : -1, z < h - 1 ? i + w : -1 })
+                        if (j >= 0 && !closed[j] && comp[j] < 0) { comp[j] = id; stack.Push(j); }
+                }
+                if (!edge && cells.Count * FillCell * FillCell < MaxLakeArea) foreach (int i in cells) closed[i] = true;
+                id++;
+            }
+            // Filled = land now that was sea; widened by two cells into the old land so the seams are covered.
+            var filled = new bool[n];
+            int count = 0;
+            for (int i = 0; i < n; i++) if (closed[i] && !land[i]) { filled[i] = true; count++; }
+            FilledCells = count;
+            var toFilled = Chamfer(filled, false);
+            _fill = new float[n];
+            for (int i = 0; i < n; i++) _fill[i] = filled[i] || (land[i] && toFilled[i] <= 2.01) ? 1f : 0f;
+        }
+
+        /// <summary>Approximate distance in cells to the nearest true cell (or false cell if fromFalse); two-pass chamfer, x wraps.</summary>
+        private float[] Chamfer(bool[] source, bool fromFalse)
+        {
+            int w = _fw, h = _fh, n = w * h;
+            const float big = 1e6f, d1 = 1f, d2 = 1.4142f;
+            var d = new float[n];
+            for (int i = 0; i < n; i++) d[i] = source[i] != fromFalse ? 0 : big;
+            for (int iter = 0; iter < 2; iter++)
+            {
+                for (int z = 0; z < h; z++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int i = z * w + x; float v = d[i];
+                        int xl = (x + w - 1) % w, xr = (x + 1) % w;
+                        v = Math.Min(v, d[z * w + xl] + d1);
+                        if (z > 0) { v = Math.Min(v, d[(z - 1) * w + x] + d1); v = Math.Min(v, d[(z - 1) * w + xl] + d2); v = Math.Min(v, d[(z - 1) * w + xr] + d2); }
+                        d[i] = v;
+                    }
+                for (int z = h - 1; z >= 0; z--)
+                    for (int x = w - 1; x >= 0; x--)
+                    {
+                        int i = z * w + x; float v = d[i];
+                        int xl = (x + w - 1) % w, xr = (x + 1) % w;
+                        v = Math.Min(v, d[z * w + xr] + d1);
+                        if (z < h - 1) { v = Math.Min(v, d[(z + 1) * w + x] + d1); v = Math.Min(v, d[(z + 1) * w + xl] + d2); v = Math.Min(v, d[(z + 1) * w + xr] + d2); }
+                        d[i] = v;
+                    }
+            }
+            return d;
+        }
+
+        /// <summary>The fill raster at a point (bilinear, 0..1).</summary>
+        private double FillAt(P2 p)
+        {
+            if (_fill == null) return 0;
+            double fx = (p.X - L.SeamX) / (L.Span / _fw), fz = (p.Z - _fz0) / FillCell;
+            int ix = (int)Math.Floor(fx), iz = (int)Math.Floor(fz);
+            if (iz < 0 || iz >= _fh - 1) return 0;
+            double ax = fx - ix, az = fz - iz;
+            int x0 = ((ix % _fw) + _fw) % _fw, x1 = (x0 + 1) % _fw;
+            double a = _fill[iz * _fw + x0], b = _fill[iz * _fw + x1], c = _fill[(iz + 1) * _fw + x0], e = _fill[(iz + 1) * _fw + x1];
+            return (a + (b - a) * ax) * (1 - az) + (c + (e - c) * ax) * az;
         }
 
         /// <summary>A segment plus its copies one world-width east / west where it crosses the seam.</summary>
@@ -102,7 +218,7 @@ namespace CatanOutbreak.World
         }
 
         /// <summary>Signed distance to the coast (metres, positive on land), before the coastline noise.</summary>
-        private double RawLand(P2 p)
+        private double RawNatural(P2 p)
         {
             double best = double.NegativeInfinity;
             foreach (var c in L.City) best = Math.Max(best, CityLand - P2.Distance(p, c));
@@ -111,21 +227,41 @@ namespace CatanOutbreak.World
             return best;
         }
 
-        /// <summary>Signed distance to the coast in metres (positive = land), coastline warped by noise.</summary>
-        public double Land(P2 p) => LandAt(Wrap(p), RawLand(Wrap(p)));
-
-        private double LandAt(P2 p, double d)
+        private double RawDesert(P2 p)
         {
-            if (d < -3 * CoastNoise) return d;
+            double best = double.NegativeInfinity;
+            foreach (var (a, b, half) in _desert) best = Math.Max(best, half - SegmentDistance(p, a, b));
+            return best;
+        }
+
+        /// <summary>Signed distance to the coast in metres (positive = land), coastline warped by noise.</summary>
+        public double Land(P2 p) { Split(Wrap(p), out double land, out _); return land; }
+
+        /// <summary>Land before the desert fill (what the fill raster is computed from).</summary>
+        private double LandWithoutFill(P2 p) { p = Wrap(p); return Combine(p, RawNatural(p), RawDesert(p), 0, out _); }
+
+        /// <summary>Land (signed coast distance) and whether the point is natural land (not added desert).</summary>
+        private void Split(P2 p, out double land, out bool natural)
+        {
+            land = Combine(p, RawNatural(p), RawDesert(p), FillAt(p), out double nat);
+            natural = nat > 0;
+        }
+
+        private double Combine(P2 p, double rawNatural, double rawDesert, double fill, out double natural)
+        {
+            double far = -3 * CoastNoise;
+            if (rawNatural < far && rawDesert < far && fill <= 0) { natural = rawNatural; return Math.Max(rawNatural, rawDesert); }
             double nearCity = L.City.Min(c => P2.Distance(p, c));
             double warp = PFbm(p, 90, 3, 11) * CoastNoise;
             // Never warp the sea into a city's cluster.
             double keep = Math.Max(0, 1 - Math.Max(0, nearCity - 35) / 25);
-            double land = d + warp * (1 - keep) + keep * Math.Max(0, 30 - nearCity);
+            natural = rawNatural + warp * (1 - keep) + keep * Math.Max(0, 30 - nearCity);
+            double desert = rawDesert + warp * 0.5;
+            double filled = (fill - 0.5) * 24 + PFbm(p, 30, 2, 17) * 3;
             // Never warp the sea onto a route: its centre line stays at least RouteDry metres from the coast.
             double route = double.MaxValue;
             foreach (var (a, b) in _routes) route = Math.Min(route, SegmentDistance(p, a, b));
-            return Math.Max(land, RouteDry - route);
+            return Math.Max(Math.Max(natural, desert), Math.Max(filled, RouteDry - route));
         }
 
         /// <summary>The patch (index into the layout's Patches) covering this point, or -1.</summary>
@@ -154,15 +290,17 @@ namespace CatanOutbreak.World
         public void Sample(P2 p, out Ground ground, out double height)
         {
             p = Wrap(p);
-            double raw = RawLand(p);
-            if (raw < -3 * CoastNoise - 30) { ground = Ground.Sea; height = -6.3; return; }
-            double land = LandAt(p, raw);
+            double fill = FillAt(p);
+            double rn = RawNatural(p), rd = RawDesert(p);
+            if (rn < -3 * CoastNoise - 30 && rd < -3 * CoastNoise - 30 && fill <= 0) { ground = Ground.Sea; height = -6.3; return; }
+            double land = Combine(p, rn, rd, fill, out double nat);
             int patch = land < 0 ? -1 : PatchAt(p);
             height = HeightFrom(p, land, patch);
             if (land < 0) ground = Ground.Sea;
             else if (NearCamp(p, 3.2)) ground = Ground.Camp;
             else if (patch >= 0) ground = _hexTerrain == null ? Ground.Grassland : (Ground)((int)Ground.Hills + (int)_hexTerrain[L.Patches[patch].Hex]);
             else if (land < 4) ground = Ground.Beach;
+            else if (nat <= 0) ground = Ground.Dunes;
             else ground = Wild(p);
         }
 

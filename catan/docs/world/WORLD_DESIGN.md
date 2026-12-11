@@ -41,12 +41,16 @@ chooses only positions and shapes, starting from the Outbreak network:
 ### Land (`WorldTerrain`)
 
 Generated in code: a disc of land around every city, wide land bridges along routes shorter than 30° and the
-triangles between mutually bridged cities, which give recognisable continents; and a narrow isthmus (an ice-age land
-bridge, 20 m wide) along every longer route, across oceans where the network or the board says so. Coastlines are
-warped by seeded noise, but never into a city's cluster and never within 7 m of a route's centre line. Where several
-isthmuses run side by side they merge into a broader causeway, sometimes with small lagoons between them. Ground: the CATAN patches beside camps (terrain
-from the game's board), wild land elsewhere by latitude (tundra above 58°, grassland, steppe, jungle below 14°),
-beaches at the coast. Heights: gentle noise hills, raised mountains and hills patches, camps on level ground.
+triangles between mutually bridged cities, which give recognisable continents. Every longer route crosses **broad
+desert** (dunes, at least 48 m ≈ 450 km wide, normally 90 m) instead of a thin land bridge (owner: "use deserts instead
+of large patches of water where required so we don't have these thin strips of land"). Then the land is rasterised
+(6 m cells) and closed: sea channels narrower than 80 m and enclosed seas smaller than 300 x 300 m become desert too.
+Open oceans remain where no route crosses (Pacific, South Atlantic, Indian Ocean basins). Coastlines are warped by
+seeded noise, but never into a city's cluster and never within 24 m of a route's centre line.
+
+Ground: the CATAN patches beside camps (terrain from the game's board), dunes on the added desert, wild land elsewhere
+by latitude (tundra above 58°, grassland, steppe, jungle below 14°), beaches at the coast. Heights: gentle noise
+hills, raised mountains and hills patches, camps on level ground.
 
 ### Measured (`tests/World.Tests`, 17 tests)
 
@@ -58,7 +62,7 @@ beaches at the coast. Heights: gentle noise hills, raised mountains and hills pa
 Tests: every city exactly at its real position; every camp inside its city's cluster and no clusters overlapping;
 every hex has a patch beside each of its corner cities and nowhere else, and every camp's hexes are in its cluster;
 every edge is a trail; deterministic; every city and camp on dry level land; every patch shows its hex's terrain;
-open ocean stays sea; **every link and trail walked at 1 m steps is on dry land at least 7 m from the coast and
+open ocean stays sea; **every link and trail walked at 1 m steps is on dry land at least 24 m from the coast and
 above the sea** (48,315 points on the 3-4 player map, 52,855 on 5-6); the world wraps without a seam.
 
 The first attempt (relaxing the CATAN board towards the real map) kept the hex grid but left cities up to 7,000 km

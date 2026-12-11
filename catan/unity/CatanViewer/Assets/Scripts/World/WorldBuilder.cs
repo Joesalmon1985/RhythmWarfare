@@ -56,6 +56,7 @@ public sealed class WorldBuilder
             case Ground.Steppe: return new Color(0.64f, 0.64f, 0.38f);
             case Ground.Jungle: return new Color(0.22f, 0.50f, 0.22f);
             case Ground.Camp: return new Color(0.50f, 0.38f, 0.24f);
+            case Ground.Dunes: return new Color(0.88f, 0.74f, 0.48f);       // desert carrying long routes
         }
         return Color.magenta;
     }
@@ -420,13 +421,18 @@ public sealed class WorldBuilder
             {
                 float jx = x + (float)rng.NextDouble() * 8, jz = z + (float)rng.NextDouble() * 8;
                 var g = GroundAt(jx, jz);
-                double chance = g == Ground.Jungle ? 0.55 : g == Ground.Grassland ? 0.12 : g == Ground.Tundra ? 0.10 : g == Ground.Steppe ? 0.06 : 0;
+                double chance = g == Ground.Jungle ? 0.55 : g == Ground.Grassland ? 0.12 : g == Ground.Tundra ? 0.10 : g == Ground.Steppe ? 0.06 : g == Ground.Dunes ? 0.025 : 0;
                 if (chance == 0 || rng.NextDouble() > chance) continue;
                 var p = new P2(jx, jz);
                 if (T.NearCamp(p, 6)) continue;
                 var at = OnGround(jx, jz);
                 float s = 0.8f + (float)rng.NextDouble() * 0.7f;
                 if (g == Ground.Steppe) k.Frustum(MeshKit.At(at), 5, 0.5f * s, 0.05f, 0.7f * s, new Color(0.55f, 0.55f, 0.3f));
+                else if (g == Ground.Dunes)
+                {
+                    if (rng.NextDouble() < 0.5) k.Rock(MeshKit.At(at, (float)rng.NextDouble() * 360), 0.9f * s, new Color(0.72f, 0.55f, 0.38f), rng);   // sandstone
+                    else k.Frustum(MeshKit.At(at), 5, 0.35f * s, 0.04f, 0.5f * s, new Color(0.55f, 0.48f, 0.30f));                                     // dry scrub
+                }
                 else Tree(k, at, s * (g == Ground.Jungle ? 1.3f : 1f), g == Ground.Tundra || (g == Ground.Grassland && rng.NextDouble() < 0.4));
             }
         AddMesh(Child("Wild land"), "Wild vegetation", k.Build("wild vegetation"), _lit);
