@@ -47,6 +47,9 @@ Commands:
               4-6 surges, invariant checks after every action, illegal-action probes, replay of every game.  --threads N
               --policies list: the same checks on games played by those AIs.
   outbreak-play / outbreak-batch / outbreak-replay / outbreak-bench   Outbreak laboratory (see docs/outbreak/AI.md).
+  outbreak-train-bc / outbreak-train-ppo / outbreak-nn-eval   Outbreak network (docs/outbreak/NETWORK.md):
+              --teacher containment --teammates nn|<heuristic> --policies nn:a.bin,containment --mixed <heuristic>
+  outbreak-hashes   Outbreak determinism report (2-6 players), for unity/determinism/check.sh ... outbreak.
 
 Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 
