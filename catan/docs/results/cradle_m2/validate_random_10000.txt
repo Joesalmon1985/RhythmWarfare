@@ -1,0 +1,7 @@
+Cradle random-play validation: 10000 games in 12.5 s
+games 10000 (2p 1667, 3p 1667, 4p 1667, 5p 1667, 6p 1666, 7p 1666; neutral-seat games 1667), actions 822011, invariant checks 822011, illegal probe rounds 266710
+builds 455883 (with purchases from neighbours 191243, chain 26210, free ability 2394, discard pile 6116), stages 78381, monuments completed 14193, sells 317636, coin effects 53427
+last-card plays 5850, last cards discarded 134139, guilds copied 1241, science wildcards 5206, science sets 6624
+conflicts: won 100636, lost 100636, tied 78706; shared wins 12
+actions by type: Build 421201, BuildFree 2394, Stage 77399, Sell 314759, DiscardBuild 6052, Skip 206
+failures 0
