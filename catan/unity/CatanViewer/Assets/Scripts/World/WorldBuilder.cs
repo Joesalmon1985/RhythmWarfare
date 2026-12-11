@@ -10,8 +10,9 @@ using Terrain = Catan.Core.Terrain;
 
 /// <summary>
 /// Builds the static 3D world (W1 geography, docs/world/WORLD_DESIGN.md) from the layout library and the game's
-/// board: generated land and sea, resource patches with their props and number stones, camps, CATAN trails,
-/// Outbreak spirit routes and city names. Reads the game; changes nothing.
+/// board: generated land and sea, resource patches with their props and number stones, camp sites, CATAN trails,
+/// Outbreak spirit routes and city names. The pieces of a running game are drawn over it by WorldPiecesView (W2).
+/// Reads the game; changes nothing.
 /// </summary>
 public sealed class WorldBuilder
 {
@@ -32,6 +33,9 @@ public sealed class WorldBuilder
 
     private static readonly Network Net = Network.World;
     private readonly Material _lit, _glass;
+    /// <summary>The world's materials (lit vertex colour; unlit transparent vertex colour), shared with the pieces.</summary>
+    public Material Lit => _lit;
+    public Material Glass => _glass;
     private readonly Font _font;
 
     public static readonly Color[] RegionColour =

@@ -148,12 +148,42 @@ corrected (and the self-test reports it).
 
 | Step | Content | Done when |
 |---|---|---|
-| W1 Geography | layout + land + tests, cities, camps, resource patches from the game's board, trails, spirit routes, district names, number stones, walking and overview cameras | the 3-4 and 5-6 player worlds can be walked; solver tests pass; screenshots |
-| W2 Pieces | camps, villages, trails, robber bear, harbours, shamans, spirits, stone circles, totems drawn from the current game state; spectator watches a game (AI seats) with play / pause / speed | every piece matches the engine state at every step of a full game (self-test) |
+| W1 Geography (done) | layout + land + tests, cities, camps, resource patches from the game's board, trails, spirit routes, district names, number stones, walking and overview cameras | the 3-4 and 5-6 player worlds can be walked; solver tests pass; screenshots |
+| W2 Pieces (done) | camps, villages, trails, robber bear, harbours, shamans, spirits, stone circles, totems drawn from the current game state; spectator watches a game (AI seats) with play / pause / speed | every piece matches the engine state at every step of a full game (self-test) |
 | W3 Animations | an animation queue driven by the action history: walking shamans and porters, building, banishing, outbreak bursts, bear moves; time can still be paused, stepped and rewound | animations never change state; skipping them gives the same picture |
 | W4 Goods | stash ledger and porters | ledger totals equal every hand at every step of full games |
 | W5 Play | the flat viewer's decision panel over the world; a person plays a seat | the self-test plays a human seat in the 3D world |
 | W6 Shaman control | walking the shaman as the Outbreak move | |
+
+### W2 as built
+
+`WorldPieces` (in `src/World.Layout`, no Unity) turns the current `CombinedGame` into a list of pieces, each with a key
+naming it and its look (`camp v12 P2 dimmed`, `shaman P3 Courier c17`, `spirit c5 Amber 2`):
+
+| Piece | Where | Look (`WorldPiecesView`, built in code) |
+|---|---|---|
+| Camp (settlement) | its camp site | hide hut with a band and flag in the tribe's colour, a lit fire; **dimmed** with a cold fire while its district has spirits (no gathering) |
+| Village (city) | its camp site | longhouse with a ridge in the tribe's colour inside a palisade of stakes, banner, fire; dimmed the same way |
+| Trail (road) | along its CATAN edge | marker stones in the tribe's colour beside the footpath |
+| Robber | on every patch of its hex | a cave bear |
+| Shaman (pawn) | a free spot beside its city, clear of camps and other shamans | robe in the tribe's colour, feathered headdress and staff in the role's colour, the role's mark (satchel, bone charms, sandals, drum, stone hammer, mask, star staff) |
+| Spirits (cubes) | a ring hovering over the city, one per cube | glowing wisps in the strain's colour, bobbing and turning |
+| Hospital | a free spot beside the city | a circle of standing stones |
+| Village counted as a hospital | beside the village | a stone shrine with a golden cap |
+| Quarantine | around the city | a ring of eight warding totems |
+| Cures | the sacred site beside the start city | a plinth per spirit kind; the carved stone is raised once cured and capped with gold once eradicated |
+
+The sky, sun and ambient light darken as outbreaks and the spread rate rise. Harbours stay the canoes of W1.
+`WorldPieces.Check` compares a set of keys with the engine state directly (counts and owners of camps, villages,
+trails, bears, shamans, spirits per city and strain, shrines, stone circles, totems, cure stones).
+
+The viewer plays a game between AI seats (pragmatic, opportunistic, altruistic, self-interested, ...) with Play / Pause
+(Space), Step (full stop) and six speeds; the panel shows whose turn it is, cures, outbreaks and the last events.
+`WorldPiecesView.Sync` keeps one object per key: unchanged keys stay, new keys are built, vanished keys removed.
+
+Not in W2: pieces move instantly (animations are W3); pieces are drawn only in the main copy of the wrapping world, not
+in the east and west copies (they are beyond the fog from the island); pieces are too small to see in the overview;
+Knight bands and the goods ledger are later steps.
 
 ## 5. Checks
 

@@ -1,0 +1,3 @@
+4 players, seed 4242: 953 actions, P3 wins; pieces built 665, removed 543, now 122
+5 players, seed 4243: 663 actions, P3 wins; pieces built 389, removed 307, now 82
+total: 1616 positions checked, 0 with a mismatch

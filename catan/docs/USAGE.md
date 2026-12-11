@@ -252,7 +252,7 @@ opportunistic, the two heuristics side by side, random) and a seed.
 * Self-test: `CatanVsAI.exe -game combined -selftest <folder> -seed N` (human seat played through the real input path,
   illegal actions refused in both games, the three overlays photographed, replay reload, Back/Step and rewind checked).
 
-### CATAN + Outbreak as a 3D world (W1: geography)
+### CATAN + Outbreak as a 3D world (W1 geography, W2 pieces)
 
 Start screen → **3D world** (or the **3D world** button in the CATAN + Outbreak viewer, or
 `CatanVsAI.exe -game world [-players 3-6] [-seed N]`). Design: `docs/world/WORLD_DESIGN.md`.
@@ -266,8 +266,15 @@ Start screen → **3D world** (or the **3D world** button in the CATAN + Outbrea
 * WASD / arrows walk, Shift runs, right mouse looks, E / Q rise and return to the ground, M toggles the overview
   (click a city there to go to it), Tab / Shift+Tab step through the cities. The top bar changes player count (3-4
   and 5-6 use different boards) and seed. The left panel lists the nearest city's camps, patches and links.
-* W1 shows only the board's geography: no pieces, shamans or spirits yet, and no game is played.
-* Screenshots for checking: `CatanVsAI.exe -game world -worldshots <folder>` (both boards; writes result.txt, quits).
+* A game between AI seats plays in the world: Play / Pause (Space), Step (full stop) and Speed in the top bar;
+  New game starts one with the seed and player count shown. Camps and villages in each tribe's colour, trails marked
+  with coloured stones, the cave bear, shamans, evil spirits over infected cities, stone circles (hospitals), shrines
+  (villages counted as hospitals), warding totems (quarantine) and the cure stones at the sacred site beside New York
+  follow the game. The bottom panel shows the turn, cures, outbreaks and the latest events.
+* Screenshots for checking: `CatanVsAI.exe -game world -worldshots <folder>` (geography of both boards at the start
+  of a game; writes result.txt, quits).
+* Self-test: `CatanVsAI.exe -game world -selftest <folder>` plays a 4- and a 5-player game, checks every piece in the
+  scene against the engine after every action, photographs a busy city and the overview, writes result.txt, quits.
 
 ## 7. Determinism between Unity and headless runs
 

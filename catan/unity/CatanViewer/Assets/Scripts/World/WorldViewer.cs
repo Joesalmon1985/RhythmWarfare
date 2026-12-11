@@ -8,12 +8,15 @@ using Outbreak.Core;
 using UnityEngine;
 
 /// <summary>
-/// The 3D world viewer (docs/world/WORLD_DESIGN.md), step W1: the geography of a CATAN + Outbreak game as one
-/// walkable prehistoric world. Cities stand at their real positions; each city's camps and the resource patches
-/// they gather from surround it; trails and spirit routes join the cities. A spectator walks the ground (WASD,
-/// right mouse to look, Shift to run), M toggles the overview, Tab steps through the cities.
-/// Reads a new game's board (seed, player count) and changes nothing in it.
-/// Command line: -game world [-players 3-6] [-seed N] [-worldshots folder] (screenshots for checking, then quit).
+/// The 3D world viewer (docs/world/WORLD_DESIGN.md): a CATAN + Outbreak game as one walkable prehistoric world.
+/// W1: the geography (cities, their camps and the resource patches they gather from, trails and spirit routes).
+/// W2: a game between AI seats plays in it (play / pause / step / speed) and its pieces are drawn from the current
+/// state by WorldPiecesView: camps and villages, trails, the cave bear, shamans, spirits, stone circles, shrines,
+/// totems and cure stones; the sky darkens as outbreaks and the spread rate rise.
+/// A spectator walks the ground (WASD, right mouse to look, Shift to run), M toggles the overview, Tab steps through
+/// the cities. All rules stay in the engine: this class only calls CombinedSession.Step and reads the game.
+/// Command line: -game world [-players 3-6] [-seed N] [-worldshots folder] (geography screenshots, then quit)
+/// [-selftest folder] (plays full games checking every piece against the engine after every action, then quits).
 /// </summary>
 public sealed class WorldViewer : MonoBehaviour
 {
@@ -21,6 +24,16 @@ public sealed class WorldViewer : MonoBehaviour
     private ViewerStyles _st;
     private WorldBuilder _world;
     private CombinedGame _game;
+    private CombinedSession _session;
+    private WorldPiecesView _pieces;
+    private int _synced = -1;
+    private bool _paused;
+    private int _speed = 2;
+    private float _carry;
+    public static readonly float[] Speeds = { 1, 3, 8, 25, 80, 100000 };
+    public static readonly string[] SpeedNames = { "1/s", "3/s", "8/s", "25/s", "80/s", "max" };
+    private static readonly string[] AiSeats = { "pragmatic", "opportunistic", "altruistic", "self-interested", "pragmatic", "opportunistic" };
+    private static readonly Color ClearSky = new Color(0.62f, 0.76f, 0.88f), StormSky = new Color(0.33f, 0.35f, 0.42f);
     private int _players = 4;
     private ulong _seed = 1;
     private string _seedText = "1";
@@ -44,6 +57,7 @@ public sealed class WorldViewer : MonoBehaviour
             if (args[i] == "-players" && int.TryParse(args[i + 1], out var p)) _players = Mathf.Clamp(p, 3, 6);
             if (args[i] == "-seed" && ulong.TryParse(args[i + 1], out var s)) { _seed = s; _seedText = args[i + 1]; }
             if (args[i] == "-worldshots") _shotDir = args[i + 1];
+            if (args[i] == "-selftest") _testDir = args[i + 1];
         }
         _cam = Camera.main;
         if (_cam == null) { var go = new GameObject("Main Camera"); go.tag = "MainCamera"; _cam = go.AddComponent<Camera>(); }
@@ -68,7 +82,8 @@ public sealed class WorldViewer : MonoBehaviour
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogColor = _cam.backgroundColor;
         _st = new ViewerStyles();
-        if (_shotDir != null) { Directory.CreateDirectory(_shotDir); Application.runInBackground = true; _shotStep = 0; _shotWait = 5; }
+        if (_shotDir != null) { Directory.CreateDirectory(_shotDir); Application.runInBackground = true; _shotStep = 0; _shotWait = 5; _paused = true; }
+        if (_testDir != null) { Directory.CreateDirectory(_testDir); Application.runInBackground = true; _testStage = 0; _testWait = 5; _paused = true; }
         Rebuild();
     }
 
@@ -83,10 +98,56 @@ public sealed class WorldViewer : MonoBehaviour
     private void Rebuild()
     {
         if (_world != null) Destroy(_world.Root.gameObject);
-        _game = new CombinedGame(new CombinedConfig { Players = _players, Seed = _seed });
+        _session = new CombinedSession(new CombinedConfig { Players = _players, Seed = _seed }, AiSeats.Take(_players).ToArray());
+        _game = _session.Game;
         _world = new WorldBuilder(_game.Catan.Board.Topo.Extended, _game.Catan.Board, transform);
+        _pieces = new WorldPiecesView(_world);
+        _synced = -1; _carry = 0;
+        SyncPieces();
         Debug.Log($"World built in {_world.BuildSeconds:0.0} s: {_world.L.Report()}");
         GoToCity(Net.StartCity);
+    }
+
+    // ------------------------------------------------------------------ the game
+
+    private void SyncPieces()
+    {
+        if (_session.Actions.Count == _synced) return;
+        _pieces.Sync(_game);
+        _synced = _session.Actions.Count;
+    }
+
+    /// <summary>Plays AI decisions at the chosen speed (max: as many as fit in about 30 ms per frame).</summary>
+    private void Advance()
+    {
+        if (_paused || _session.IsOver) { _carry = 0; return; }
+        _carry += Time.deltaTime * Speeds[_speed];
+        var start = Time.realtimeSinceStartup;
+        while (_carry >= 1 && !_session.IsOver && Time.realtimeSinceStartup - start < 0.03f)
+        {
+            _carry -= 1;
+            if (!_session.Step()) break;
+        }
+        if (_carry > 4) _carry = 4;
+        SyncPieces();
+    }
+
+    private void StepOnce()
+    {
+        _paused = true;
+        if (!_session.IsOver) _session.Step();
+        SyncPieces();
+    }
+
+    /// <summary>Sky, sun and ambient darken as outbreaks and the spread rate rise (storm clouds gather).</summary>
+    private void Sky()
+    {
+        float d = (float)WorldPieces.Darkness(_game);
+        var sky = Color.Lerp(ClearSky, StormSky, d);
+        _cam.backgroundColor = sky; RenderSettings.fogColor = sky;
+        _sun.intensity = Mathf.Lerp(0.75f, 0.42f, d);
+        var amb = Color.Lerp(new Color(0.42f, 0.44f, 0.50f), new Color(0.30f, 0.31f, 0.38f), d);
+        Shader.SetGlobalVector("_WorldAmbient", new Vector4(amb.r, amb.g, amb.b, 1));
     }
 
     // ------------------------------------------------------------------ cameras
@@ -115,8 +176,14 @@ public sealed class WorldViewer : MonoBehaviour
     private void Update()
     {
         if (_world == null) return;
+        if (_testStage >= 0) { TestRun(); _pieces.Animate(Time.time); Sky(); return; }
+        Advance();
+        _pieces.Animate(Time.time);
+        Sky();
         if (_shotStep >= 0) { ShotRun(); return; }
         if (GUIUtility.hotControl != 0) return;
+        if (Input.GetKeyDown(KeyCode.Space)) _paused = !_paused;
+        if (Input.GetKeyDown(KeyCode.Period)) StepOnce();
         if (Input.GetKeyDown(KeyCode.M)) _overview = !_overview;
         if (Input.GetKeyDown(KeyCode.H)) _help = !_help;
         if (Input.GetKeyDown(KeyCode.Tab))
@@ -215,13 +282,16 @@ public sealed class WorldViewer : MonoBehaviour
         _st.Background(bar);
         GUILayout.BeginArea(new Rect(8 * ui, 6 * ui, Screen.width - 16 * ui, 34 * ui));
         GUILayout.BeginHorizontal();
-        GUILayout.Label("CATAN + Outbreak — 3D world (W1: geography)", _st.Bold, GUILayout.Width(380 * ui));
+        GUILayout.Label("CATAN + Outbreak — 3D world", _st.Bold, GUILayout.Width(300 * ui));
         GUILayout.Label($"Players: {_players}", _st.Label, GUILayout.Width(90 * ui));
         if (GUILayout.Button("−", GUILayout.Width(28 * ui)) && _players > 3) { _players--; Rebuild(); }
         if (GUILayout.Button("+", GUILayout.Width(28 * ui)) && _players < 6) { _players++; Rebuild(); }
         GUILayout.Label("Seed", _st.Label, GUILayout.Width(40 * ui));
         _seedText = GUILayout.TextField(_seedText, GUILayout.Width(80 * ui));
-        if (GUILayout.Button("New board", GUILayout.Width(100 * ui)) && ulong.TryParse(_seedText, out var s)) { _seed = s; Rebuild(); }
+        if (GUILayout.Button("New game", GUILayout.Width(100 * ui)) && ulong.TryParse(_seedText, out var s)) { _seed = s; Rebuild(); }
+        if (GUILayout.Button(_paused ? "Play" : "Pause", GUILayout.Width(70 * ui))) _paused = !_paused;
+        if (GUILayout.Button("Step", GUILayout.Width(60 * ui))) StepOnce();
+        if (GUILayout.Button("Speed " + SpeedNames[_speed], GUILayout.Width(110 * ui))) _speed = (_speed + 1) % Speeds.Length;
         if (GUILayout.Button(_overview ? "Walk (M)" : "Overview (M)", GUILayout.Width(120 * ui))) _overview = !_overview;
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Flat viewer", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Combined);
@@ -240,19 +310,45 @@ public sealed class WorldViewer : MonoBehaviour
             int num = _world.Board.HexNumber[pa.Hex];
             lines.AppendLine($"  {WorldBuilder.ResourceName(t)}{(num > 0 ? $", stone {num}" : "")}  (hex {pa.Hex})");
         }
-        lines.Append("Spirit routes to: " + string.Join(", ", Net.Neighbours[c].Select(n => Net.Names[n])));
-        var info = new Rect(8 * ui, 52 * ui, 430 * ui, (22 + 18 * (camps + _world.L.PatchesOf(c).Count() + 3)) * ui);
+        lines.AppendLine("Spirit routes to: " + string.Join(", ", Net.Neighbours[c].Select(n => Net.Names[n])));
+        int extra = 0;
+        foreach (int v in _world.L.Map.Vertices[c])
+        {
+            int o = _game.Catan.VertexOwner[v];
+            if (o < 0) continue;
+            lines.AppendLine($"  {(_game.Catan.VertexCity[v] ? "Village" : "Camp")} of tribe P{o + 1}{(_game.Infected(v) ? " (spirits: no gathering)" : "")}");
+            extra++;
+        }
+        var ob = _game.Outbreak;
+        var spirits = string.Join(", ", Enumerable.Range(0, 4).Where(st => ob.Cubes[c, st] > 0).Select(st => $"{ob.Cubes[c, st]} {SpiritName(st)}"));
+        if (spirits.Length > 0) { lines.AppendLine("Spirits: " + spirits); extra++; }
+        var shamans = Enumerable.Range(0, ob.N).Where(p => ob.Location[p] == c).Select(p => $"P{p + 1} {Roles.Names[ob.Role[p]]}").ToList();
+        if (shamans.Count > 0) { lines.AppendLine("Shamans: " + string.Join(", ", shamans)); extra++; }
+        if (ob.Hospital[c] || ob.Quarantined[c]) { lines.AppendLine((ob.CityHospital[c] ? "Shrine (village hospital)" : ob.Hospital[c] ? "Stone circle (hospital)" : "") + (ob.Quarantined[c] ? (ob.Hospital[c] ? " · " : "") + "warding totems (quarantine)" : "")); extra++; }
+        var info = new Rect(8 * ui, 52 * ui, 430 * ui, (22 + 18 * (camps + _world.L.PatchesOf(c).Count() + 3 + extra)) * ui);
         _st.Swatch(info, new Color(0.08f, 0.09f, 0.11f, 0.8f));
         GUI.Label(new Rect(info.x + 8 * ui, info.y + 6 * ui, info.width - 16 * ui, info.height), lines.ToString(), _st.Small);
+
+        // The game: whose turn, cures, outbreaks; and the latest events.
+        var g = _game;
+        string state = g.IsOver ? "Game over: " + g.ResultText
+            : $"CATAN turn {g.Catan.Turn} · {(g.Stage == CStage.Catan ? "CATAN" : "Outbreak")}: P{g.CurrentPlayer + 1} ({AiSeats[g.CurrentPlayer]}) deciding";
+        state += $"\nCures {ob.CuredCount} / {g.Config.CuresToWin} · outbreaks {ob.Outbreaks} / {ob.Config.OutbreakLimit} · spread rate {ob.SpreadRate} · action {_session.Actions.Count}{(_paused ? " · paused (Space)" : "")}";
+        var feed = _session.Feed.Skip(Math.Max(0, _session.Feed.Count - 7)).ToList();
+        var fr = new Rect(8 * ui, Screen.height - (52 + 18 * feed.Count) * ui, 720 * ui, (44 + 18 * feed.Count) * ui);
+        _st.Swatch(fr, new Color(0.08f, 0.09f, 0.11f, 0.8f));
+        GUI.Label(new Rect(fr.x + 8 * ui, fr.y + 4 * ui, fr.width - 16 * ui, fr.height), "<b>" + state + "</b>\n" + string.Join("\n", feed), _st.Small);
 
         if (_help)
         {
             var help = new Rect(Screen.width - 420 * ui, 52 * ui, 412 * ui, 160 * ui);
             _st.Swatch(help, new Color(0.08f, 0.09f, 0.11f, 0.8f));
             GUI.Label(new Rect(help.x + 8 * ui, help.y + 6 * ui, help.width - 16 * ui, help.height),
-                "WASD / arrows: walk    Shift: run\nEvery link and trail is walkable; the world wraps east-west\nRight mouse: look around\nE / Q: rise / back to the ground\nM: overview (click a city to go there)\nTab / Shift+Tab: next / previous city\nH: hide this help", _st.Small);
+                "WASD / arrows: walk    Shift: run\nRight mouse: look around\nE / Q: rise / back to the ground\nM: overview (click a city to go there)\nTab / Shift+Tab: next / previous city\nSpace: play / pause    . (full stop): one step\nH: hide this help", _st.Small);
         }
     }
+
+    public static string SpiritName(int s) => s == 0 ? "forest wraiths" : s == 1 ? "night shades" : s == 2 ? "fever sprites" : "drowned spirits";
 
     private static string RegionName(int r) => r == 0 ? "Americas" : r == 1 ? "Europe" : r == 2 ? "Africa & Middle East" : "Asia-Pacific";
 
@@ -316,5 +412,99 @@ public sealed class WorldViewer : MonoBehaviour
         _cityIndex = NearestCity(_walkPos);
     }
 
-    private void Shot(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(_shotDir, name + ".png"));
+    private void Shot(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(_shotDir ?? _testDir, name + ".png"));
+
+    // ------------------------------------------------------------------ self-test (-selftest folder)
+
+    private string _testDir;
+    private int _testStage = -1, _testWait, _testGame, _checked, _bad, _shotsTaken;
+    private string _testReport = "";
+    private readonly System.Collections.Generic.List<string> _problems = new System.Collections.Generic.List<string>();
+    private static readonly (int players, ulong seed)[] TestGames = { (4, 4242), (5, 4243) };
+
+    /// <summary>
+    /// Plays one 4-player and one 5-player AI game. After every action the pieces are synced and the scene's pieces
+    /// are checked against the engine state (WorldPieces.Check reads the engine directly), and the game's state hash
+    /// must be unchanged by drawing. Photographs a busy city and the overview mid-game and at the end.
+    /// </summary>
+    private void TestRun()
+    {
+        if (_testWait-- > 0) return;
+        if (_testStage == 0)
+        {
+            if (_testGame >= TestGames.Length)
+            {
+                _testReport += $"total: {_checked} positions checked, {_bad} with a mismatch\n";
+                if (_problems.Count > 0) _testReport += "first problems: " + string.Join(" | ", _problems.Take(8)) + "\n";
+                File.WriteAllText(Path.Combine(_testDir, "result.txt"), _testReport);
+                Application.Quit();
+                _testStage = -1;
+                return;
+            }
+            (_players, _seed) = TestGames[_testGame];
+            Rebuild();
+            _shotsTaken = 0;
+            _testStage = 1; _testWait = 3;
+            return;
+        }
+        string tag = $"world_w2_{_players}p";
+        if (_testStage == 1)
+        {
+            var t0 = Time.realtimeSinceStartup;
+            while (!_session.IsOver && Time.realtimeSinceStartup - t0 < 0.05f)
+            {
+                if (!_session.Step()) break;
+                ulong h = _game.StateHash();
+                SyncPieces();
+                var problems = WorldPieces.Check(_game, _world.L, _pieces.Keys);
+                _checked++;
+                if (problems.Count > 0 || _game.StateHash() != h)
+                {
+                    _bad++;
+                    if (_game.StateHash() != h) _problems.Add($"{tag} action {_session.Actions.Count}: drawing changed the game");
+                    _problems.AddRange(problems.Take(3).Select(x => $"{tag} action {_session.Actions.Count}: {x}"));
+                }
+                if (_shotsTaken == 0 && _game.Catan.Turn >= 30) break;
+            }
+            if (_shotsTaken == 0 && (_game.Catan.Turn >= 30 || _session.IsOver))
+            {
+                GoToCity(BusiestCity());
+                var cc = _world.L.City[_cityIndex];
+                _walkPos = new Vector3((float)cc.X, 0, (float)cc.Z - 16f);      // closer than the usual arrival spot
+                _eye = 7; LookAtCity();
+                _testStage = 2; _testWait = 6; return;
+            }
+            if (_session.IsOver) { _overview = true; _testStage = 4; _testWait = 6; }
+            return;
+        }
+        // A screenshot is captured at the end of the frame, so the view changes only on a later frame.
+        if (_testStage == 2) { Shot($"{tag}_city_midgame"); _testStage = 5; _testWait = 2; _shotsTaken = 1; return; }
+        if (_testStage == 5) { _overview = true; _testStage = 3; _testWait = 6; return; }
+        if (_testStage == 3) { Shot($"{tag}_overview_midgame"); _testStage = 6; _testWait = 2; _shotsTaken = 2; return; }
+        if (_testStage == 6) { _overview = false; _testStage = 1; return; }
+        if (_testStage == 4)
+        {
+            Shot($"{tag}_overview_end");
+            _testReport += $"{_players} players, seed {_seed}: {_session.Actions.Count} actions, {_game.ResultText}; pieces built {_pieces.Built}, removed {_pieces.Destroyed}, now {_pieces.Keys.Count()}\n";
+            _testGame++; _testStage = 0; _testWait = 4;
+        }
+    }
+
+    /// <summary>The city with the most going on (a village, spirits, shamans), for the mid-game photograph.</summary>
+    private int BusiestCity()
+    {
+        var pieces = WorldPieces.From(_game, _world.L);
+        int best = Net.StartCity, score = -1;
+        for (int c = 0; c < Net.CityCount; c++)
+        {
+            int sc = 0;
+            foreach (var p in pieces)
+            {
+                if ((p.Kind == PieceKind.Camp || p.Kind == PieceKind.Village) && _world.L.Map.DistrictOfVertex[p.Index] == c) sc += p.Kind == PieceKind.Village ? 4 : 2;
+                if ((p.Kind == PieceKind.Spirit || p.Kind == PieceKind.Shaman || p.Kind == PieceKind.StoneCircle) && p.Index == c) sc += p.Kind == PieceKind.Shaman ? 3 : 2;
+            }
+            if (sc > score) { score = sc; best = c; }
+        }
+        return best;
+    }
 }
