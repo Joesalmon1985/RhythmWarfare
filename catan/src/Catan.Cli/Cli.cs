@@ -59,6 +59,17 @@ Commands:
   combined-play / combined-replay / combined-batch   Combined laboratory: --players 3-6 --policies|--pool
               altruistic,self-interested,pragmatic,opportunistic,<catan>+<outbreak>,random  --set Name=value,...  --csv f
 
+  cradle-catalogue   Cradle (docs/cradle/): validate the card catalogue; --json f --md f write its copies.
+  cradle-play        One Cradle game with events and AI explanations: --players 2-7 (4) --policies a,b,.. --seed N
+              --sides A|B|random --set Name=value,... --replay file --quiet
+  cradle-batch       Many games: --games N --players 4 | 3-7 | 2,4 --policies list [--rotate] (or --pool list) --seed N
+              --threads N --csv f (one row per seat) --json f (summary) --replays dir
+  cradle-tournament  Like cradle-batch with every seat drawn from --pool (default: all seven policies), players 3-7.
+  cradle-replay / cradle-bench / cradle-weights --preset name / cradle-hashes   Replay check, speed, weights file, determinism.
+  cradle-validate    Random-play integrity campaign (--games 10000), or --policies list for AI-played games.
+  cradle-train-bc / cradle-train-ppo / cradle-nn-eval   Cradle network (docs/cradle/NETWORK.md).
+              Cradle policies: random, balanced, industrial, scientific, militaristic, civilian, monument, heuristic:<file>, nn:<file>
+
 Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 
     public static Options ParseOptions(string[] args)

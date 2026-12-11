@@ -43,6 +43,13 @@ try
         case "outbreak-nn-eval": return OutbreakTrainer.Eval(opts);
         case "cradle-catalogue": return CradleCommands.CatalogueCmd(opts);
         case "cradle-validate": return CradleCommands.Validate(opts);
+        case "cradle-play": return CradleCommands.Play(opts);
+        case "cradle-batch": return CradleCommands.Batch(opts, tournament: false);
+        case "cradle-tournament": return CradleCommands.Batch(opts, tournament: true);
+        case "cradle-replay": return CradleCommands.Replay(opts);
+        case "cradle-bench": return CradleCommands.Bench(opts);
+        case "cradle-weights": return CradleCommands.Weights(opts);
+        case "cradle-hashes": return CradleCommands.Hashes(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
         case "export": return TrainServer.Export(opts);

@@ -480,7 +480,8 @@ namespace Cradle.Core
             {
                 var c = Cities[s];
                 Add(c.Coins); Add(c.Shields); Add(c.Stages); Add(c.Monument * 2 + c.Side); Add(c.ConflictPoints); Add(c.Victories); Add(c.Defeats);
-                Add(c.FreeBuildUsed ? 1 : 0); Add(HasPending[s] ? Pending[s].GetHashCode() : -7);
+                Add(c.FreeBuildUsed ? 1 : 0);
+                if (HasPending[s]) { Add((int)Pending[s].Type); Add(Pending[s].Card); Add(Pending[s].PayLeft); Add(Pending[s].PayRight); } else Add(-7);
                 foreach (int id in c.Built) Add(id);
                 Add(-1);
                 foreach (int id in Hands[s]) Add(id);

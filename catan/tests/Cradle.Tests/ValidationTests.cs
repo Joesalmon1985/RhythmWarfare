@@ -61,4 +61,16 @@ public class ValidationTests
         Assert.That(g.Hands[2].Count, Is.EqualTo(7));
         Assert.That(o.DiscardVisible, Is.Empty);
     }
+
+    [Test]
+    public void State_hash_is_the_same_in_every_process()
+    {
+        // A game played by the engine-only random chooser; the constant was recorded once. A process-seeded hash
+        // (such as HashCode.Combine) would make this differ from run to run and break saved replays.
+        var g = new CradleGame(new CradleConfig { Players = 4, Seed = 2026 });
+        var rng = new Catan.Core.Rng(11);
+        var legal = new List<CAction>();
+        for (int i = 0; i < 30; i++) { g.GetLegalActions(legal); g.Apply(legal[rng.Next(legal.Count)]); }
+        Assert.That(g.StateHash().ToString("x16"), Is.EqualTo("6cbbdbc29f5dda7b"));
+    }
 }

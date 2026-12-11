@@ -41,7 +41,8 @@ namespace Cradle.AI
         public static ICradlePolicy Create(string name)
         {
             if (name == "random") return new RandomCradlePolicy();
-            // HEURISTICS
+            if (Array.IndexOf(Heuristics, name) >= 0) return new CradleHeuristic(CWeights.Preset(name));
+            if (name.StartsWith("heuristic:")) return new CradleHeuristic(CWeights.Load(name.Substring(10)));
             if (name.StartsWith("nn:") && NetworkFactory != null) return NetworkFactory(name);
             throw new ArgumentException($"Unknown Cradle policy '{name}'. Known: {string.Join(", ", Known)}, heuristic:<weights file>, nn:<file>");
         }
