@@ -29,7 +29,8 @@ namespace Catan.Core
         LargestArmyChanged,// Player = new holder, A = knights
         TurnEnded,         // Player
         GameWon,           // Player, A = victory points
-        GameTruncated      // A = reason code
+        GameTruncated,     // A = reason code
+        ProductionInfected // combined game only: Player lost A = resource x B = count to infection at vertex C
     }
 
     /// <summary>A structured log entry. Plain fields, so the log is cheap to record and easy to inspect.</summary>

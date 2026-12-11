@@ -25,7 +25,10 @@ namespace Outbreak.Core
         public readonly int[,] Cubes;              // [city, strain]
         public readonly int[] Supply = new int[Strain.Count];
         public readonly bool[] Cured = new bool[Strain.Count], Eradicated = new bool[Strain.Count];
-        public readonly bool[] Hospital;
+        public readonly bool[] Hospital;                // any hospital: standalone or (combined game) a CATAN city
+        /// <summary>Combined game: a CATAN city stands in this district and serves as its hospital.</summary>
+        public readonly bool[] CityHospital;
+        /// <summary>Standalone hospitals on the board (the supply limit counts only these).</summary>
         public int HospitalsPlaced { get; private set; }
         public readonly List<int> PlayerDeck = new List<int>(64), PlayerDiscard = new List<int>(64);       // top = end
         public readonly List<int> InfectionDeck = new List<int>(48), InfectionDiscard = new List<int>(48); // top = end
@@ -91,6 +94,7 @@ namespace Outbreak.Core
             for (int p = 0; p < N; p++) Hand[p] = new List<int>(10);
             Cubes = new int[cities, Strain.Count];
             Hospital = new bool[cities];
+            CityHospital = new bool[cities];
             Quarantined = new bool[cities];
             for (int s = 0; s < Strain.Count; s++) Supply[s] = Config.CubesPerStrain;
             Setup();
@@ -105,7 +109,7 @@ namespace Outbreak.Core
             for (int p = 0; p < N; p++) Hand[p] = new List<int>(g.Hand[p]);
             Cubes = (int[,])g.Cubes.Clone();
             Array.Copy(g.Supply, Supply, Supply.Length); Array.Copy(g.Cured, Cured, Cured.Length); Array.Copy(g.Eradicated, Eradicated, Eradicated.Length);
-            Hospital = (bool[])g.Hospital.Clone(); Quarantined = (bool[])g.Quarantined.Clone();
+            Hospital = (bool[])g.Hospital.Clone(); CityHospital = (bool[])g.CityHospital.Clone(); Quarantined = (bool[])g.Quarantined.Clone();
             HospitalsPlaced = g.HospitalsPlaced;
             PlayerDeck.AddRange(g.PlayerDeck); PlayerDiscard.AddRange(g.PlayerDiscard);
             InfectionDeck.AddRange(g.InfectionDeck); InfectionDiscard.AddRange(g.InfectionDiscard);
@@ -168,7 +172,7 @@ namespace Outbreak.Core
             int start = Net.StartCity;
             for (int p = 0; p < N; p++) Location[p] = start;
             Hospital[start] = true; HospitalsPlaced = 1;
-            FirstPlayer = _rng.Next(N);
+            FirstPlayer = Config.FirstPlayer >= 0 ? Config.FirstPlayer % N : _rng.Next(N);
             Active = FirstPlayer;
             Record(OEventType.GameStarted, -1, FirstPlayer, 0, 0);
             for (int p = 0; p < N; p++) Record(OEventType.RoleAssigned, p, Role[p], 0, 0);
@@ -225,6 +229,7 @@ namespace Outbreak.Core
         public bool HoldsEvent(int p) { foreach (var c in Hand[p]) if (Cards.IsEvent(c)) return true; return false; }
         public int CubesOn(int city) { int t = 0; for (int s = 0; s < Strain.Count; s++) t += Cubes[city, s]; return t; }
         public int CubesOnBoard(int s) => Config.CubesPerStrain - Supply[s];
+        public bool AllCured => CuredCount == Strain.Count;
         public int CuredCount { get { int n = 0; for (int s = 0; s < Strain.Count; s++) if (Cured[s]) n++; return n; } }
 
         /// <summary>A city where cubes cannot be placed: the Sentinel stands there, or a Quarantine Order covers it.</summary>
@@ -321,8 +326,9 @@ namespace Outbreak.Core
                         break;
                     case Step.AfterActions:
                         if (HaltAfterActions) { Phase = Phase.GameOver; CurrentPlayer = -1; return; }   // planning copies only
-                        _drawsLeft = 2;
-                        if (PlayerDeck.Count < 2) { Lose(Defeat.PlayerDeck); break; }
+                        if (AllCured && !Config.EndOnAllCures) { _step = Step.EndTurn; break; }       // combined game: no draws or infections
+                        _drawsLeft = Config.DrawsPerTurn;
+                        if (PlayerDeck.Count < Config.DrawsPerTurn) { Lose(Defeat.PlayerDeck); break; }
                         OpenWindow(Step.Draw);
                         break;
                     case Step.Draw:
@@ -487,7 +493,7 @@ namespace Outbreak.Core
                     bool ok = c == loc || (role == Core.Role.Builder && Net.Region[c] == Net.Region[loc]);
                     if (!ok) continue;
                     if (HospitalsPlaced < Config.Hospitals) list.Add(new OAction(ActionType.BuildHospital, c, -1));
-                    else for (int r = 0; r < cities; r++) if (Hospital[r]) list.Add(new OAction(ActionType.BuildHospital, c, r));
+                    else for (int r = 0; r < cities; r++) if (Hospital[r] && !CityHospital[r]) list.Add(new OAction(ActionType.BuildHospital, c, r));
                 }
             }
 
@@ -567,7 +573,7 @@ namespace Outbreak.Core
                         {
                             if (Hospital[city] || !HasPawn(city)) continue;
                             if (HospitalsPlaced < Config.Hospitals) list.Add(new OAction(ActionType.PlayEvent, c, city, -1));
-                            else for (int r = 0; r < cities; r++) if (Hospital[r]) list.Add(new OAction(ActionType.PlayEvent, c, city, r));
+                            else for (int r = 0; r < cities; r++) if (Hospital[r] && !CityHospital[r]) list.Add(new OAction(ActionType.PlayEvent, c, city, r));
                         }
                         break;
                     case Cards.Lockdown:
@@ -649,7 +655,7 @@ namespace Outbreak.Core
                     CuresDiscovered++;
                     Record(OEventType.Cured, p, a.Arg, 0, 0);
                     CheckEradication(a.Arg);
-                    if (CuredCount == Strain.Count) { Won = true; Record(OEventType.Won, -1, 0, 0, 0); }
+                    if (CuredCount == Strain.Count && Config.EndOnAllCures) { Won = true; Record(OEventType.Won, -1, 0, 0, 0); }
                     ActionsLeft--;
                     break;
                 case ActionType.CoordinatorMove: MovePawn(a.Arg, a.Arg2, a.Type); ActionsLeft--; break;
@@ -693,7 +699,7 @@ namespace Outbreak.Core
 
         private void PlaceHospital(int p, int city, int movedFrom)
         {
-            if (movedFrom >= 0) Hospital[movedFrom] = false; else HospitalsPlaced++;
+            if (movedFrom >= 0) Hospital[movedFrom] = CityHospital[movedFrom]; else HospitalsPlaced++;
             Hospital[city] = true;
             HospitalsBuilt++;
             Record(OEventType.HospitalBuilt, p, city, movedFrom, 0);
@@ -738,7 +744,8 @@ namespace Outbreak.Core
             M(Turn); M(Active); M(ActionsLeft); M((int)Phase); M(CurrentPlayer); M(Outbreaks); M(SpreadIndex); M(SurgesDrawn);
             M(HospitalsPlaced); M(Won ? 1 : 0); M((int)Defeat); M(Truncated ? 1 : 0); M(LockdownPending); M(InfectionKnownTop); M((long)_rng.State);
             for (int p = 0; p < N; p++) { M(Role[p]); M(Location[p]); M(-1); foreach (int c in Hand[p]) M(c); }
-            for (int c = 0; c < Net.CityCount; c++) { M(Hospital[c] ? 1 : 0); M(Quarantined[c] ? 1 : 0); for (int s = 0; s < Strain.Count; s++) M(Cubes[c, s]); }
+            for (int c = 0; c < Net.CityCount; c++) { M(Hospital[c] ? 1 : 0); if (CityHospital[c]) M(7000 + c);   // only mixed when set: standalone hashes unchanged
+                M(Quarantined[c] ? 1 : 0); for (int s = 0; s < Strain.Count; s++) M(Cubes[c, s]); }
             for (int s = 0; s < Strain.Count; s++) { M(Supply[s]); M(Cured[s] ? 1 : 0); M(Eradicated[s] ? 1 : 0); }
             M(-2); foreach (int c in PlayerDeck) M(c);
             M(-3); foreach (int c in PlayerDiscard) M(c);
@@ -765,6 +772,32 @@ namespace Outbreak.Core
             Advance();
         }
         public void DebugSetLocation(int p, int city) { Location[p] = city; }
+        // ---------------------------------------------------------------- combined game (CATAN + Outbreak)
+
+        /// <summary>A CATAN city was built in this district: it serves as a hospital from now on. A standalone hospital
+        /// already there goes back to the supply. Returns true if one was returned.</summary>
+        public bool AddCityHospital(int city)
+        {
+            if (CityHospital[city]) return false;
+            CityHospital[city] = true;
+            bool returned = Hospital[city];
+            if (returned) HospitalsPlaced--;
+            Hospital[city] = true;
+            Record(OEventType.CityHospital, -1, city, returned ? 1 : 0, 0);
+            return returned;
+        }
+
+        /// <summary>The medical Knight (combined game): removes every cube of one strain from one district.</summary>
+        public int MedicalKnight(int p, int city, int s)
+        {
+            int n = Cubes[city, s];
+            if (n == 0) return 0;
+            RemoveCubes(city, s, n);
+            CubesTreated += n;
+            Record(OEventType.Treated, p, city, s, n);
+            return n;
+        }
+
         public void DebugSetHospital(int city, bool on) { if (Hospital[city] != on) { Hospital[city] = on; HospitalsPlaced += on ? 1 : -1; } }
         public void DebugSetOutbreaks(int n) { Outbreaks = n; }
         public void DebugSetCured(int s) { Cured[s] = true; CheckEradication(s); }

@@ -1,11 +1,13 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Catan.Cli/Catan.Cli.csproj" />
+    <Project Path="src/Combined.Engine/Combined.Engine.csproj" />
     <Project Path="src/Catan.Engine/Catan.Engine.csproj" />
     <Project Path="src/Outbreak.Engine/Outbreak.Engine.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Catan.Tests/Catan.Tests.csproj" />
+    <Project Path="tests/Combined.Tests/Combined.Tests.csproj" />
     <Project Path="tests/Outbreak.Tests/Outbreak.Tests.csproj" />
   </Folder>
 </Solution>

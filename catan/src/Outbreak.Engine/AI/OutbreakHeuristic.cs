@@ -544,7 +544,7 @@ namespace Outbreak.AI
 
         private static int FirstHospitalAwayFrom(OutbreakGame s, int city)
         {
-            for (int c = 0; c < Cards.Cities; c++) if (s.Hospital[c] && c != city) return c;
+            for (int c = 0; c < Cards.Cities; c++) if (s.Hospital[c] && !s.CityHospital[c] && c != city) return c;
             return -1;
         }
     }

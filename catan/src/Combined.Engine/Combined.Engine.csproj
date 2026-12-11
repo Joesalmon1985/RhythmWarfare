@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CATAN + Outbreak. Same settings as the two engines it joins (netstandard2.1 + C# 9: loads in Unity 6). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>CatanOutbreak</RootNamespace>
+    <AssemblyName>CatanOutbreak.Engine</AssemblyName>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Catan.Engine\Catan.Engine.csproj" />
+    <ProjectReference Include="..\Outbreak.Engine\Outbreak.Engine.csproj" />
+  </ItemGroup>
+</Project>

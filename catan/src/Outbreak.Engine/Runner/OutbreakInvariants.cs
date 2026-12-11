@@ -45,9 +45,15 @@ namespace Outbreak.Runner
             for (int c = 0; c < cities; c++) if (inf[c] != 1) sb.Append($"infection card {c} appears {inf[c]} times; ");
 
             // Hospitals.
-            int hosp = 0; for (int c = 0; c < cities; c++) if (g.Hospital[c]) hosp++;
-            if (hosp != g.HospitalsPlaced) sb.Append($"{hosp} hospitals on the board but {g.HospitalsPlaced} placed; ");
-            if (hosp > cfg.Hospitals || hosp < 1) sb.Append($"{hosp} hospitals; ");
+            int hosp = 0, any = 0;
+            for (int c = 0; c < cities; c++)
+            {
+                if (g.Hospital[c] && !g.CityHospital[c]) hosp++;
+                if (g.Hospital[c]) any++;
+                if (g.CityHospital[c] && !g.Hospital[c]) sb.Append($"city hospital in {c} not counted as a hospital; ");
+            }
+            if (hosp != g.HospitalsPlaced) sb.Append($"{hosp} standalone hospitals on the board but {g.HospitalsPlaced} placed; ");
+            if (hosp > cfg.Hospitals || any < 1) sb.Append($"{hosp} standalone hospitals, {any} in all; ");
 
             // Players, roles, hand limit at decisions other than discarding.
             var roles = new HashSet<int>();

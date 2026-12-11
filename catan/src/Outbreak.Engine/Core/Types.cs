@@ -108,6 +108,7 @@ namespace Outbreak.Core
         Won,
         Lost,              // A = (int)Defeat
         Truncated,
+        CityHospital,      // combined game: A = city, B = 1 if a standalone hospital there went back to the supply
     }
 
     public readonly struct OEvent

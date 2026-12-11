@@ -14,6 +14,7 @@ namespace Catan.Core
         public int ResourcesProduced, ResourcesSpent, ResourcesDiscarded, ResourcesStolen, ResourcesLostToRobber;
         public int RoadsBuilt, SettlementsBuilt, CitiesBuilt, DevCardsBought, DevCardsPlayed;
         public int TradesProposed, TradesCompleted, MaritimeTrades, RobberMoves;
+        public int ResourcesLostToInfection;   // combined game only
     }
 
     /// <summary>
@@ -22,6 +23,12 @@ namespace Catan.Core
     /// </summary>
     public sealed class Game
     {
+        // --- Hooks for the combined CATAN + Outbreak game. Null in plain CATAN, where they change nothing. ---
+        /// <summary>True when the building on this vertex produces nothing (its district is infected).</summary>
+        public Func<int, bool> ProductionBlocked;
+        /// <summary>False when this player may not win yet even with enough victory points.</summary>
+        public Func<int, bool> VictoryGate;
+
         public readonly GameConfig Config;
         public readonly Board Board;
         public readonly BoardTopology Topo;
@@ -740,6 +747,13 @@ namespace Catan.Core
                     {
                         int o = VertexOwner[v];
                         if (o < 0) continue;
+                        if (ProductionBlocked != null && ProductionBlocked(v))
+                        {
+                            int lost = VertexCity[v] ? 2 : 1;
+                            Stats[o].ResourcesLostToInfection += lost;
+                            Emit(EventType.ProductionInfected, o, r, lost, v);
+                            continue;
+                        }
                         _demand[o] += VertexCity[v] ? 2 : 1;
                     }
                 }
@@ -830,7 +844,7 @@ namespace Catan.Core
         {
             int p = TurnOwner;
             if (p < 0 || Phase == Phase.SetupSettlement || Phase == Phase.SetupRoad) return;
-            if (TotalVictoryPoints(p) >= GameConfig.VictoryPointsToWin)
+            if (TotalVictoryPoints(p) >= GameConfig.VictoryPointsToWin && (VictoryGate == null || VictoryGate(p)))
             {
                 Winner = p;
                 Phase = Phase.GameOver;
@@ -844,6 +858,26 @@ namespace Catan.Core
             Phase = Phase.GameOver;
             Emit(EventType.GameTruncated, -1, reason);
         }
+
+        /// <summary>
+        /// Combined game: plays a Knight as the medical option. It counts as a played Knight (Largest Army, one
+        /// development card per turn) but does not move the robber or steal. The caller applies the medical effect.
+        /// False (nothing changes) when a Knight could not be played now.
+        /// </summary>
+        public bool PlayKnightWithoutRobber()
+        {
+            if (!IsLegal(GameAction.Simple(ActionType.PlayKnight))) { RejectedActionCount++; return false; }
+            int p = CurrentPlayer;
+            ActionCount++;
+            UseDevCard(p, DevCard.Knight);
+            UpdateLargestArmy(p);
+            if (Phase != Phase.GameOver) CheckWin();
+            if (Phase != Phase.GameOver && ActionCount >= Config.MaxActions) Truncate(1);
+            return true;
+        }
+
+        /// <summary>Re-runs the win check for the player whose turn it is (combined game: after a gate opens).</summary>
+        public void RecheckWin() { if (Phase != Phase.GameOver) CheckWin(); }
 
         /// <summary>Ends the game as truncated (used by runners enforcing their own safety limits).</summary>
         public void ForceTruncate(int reason) { if (!IsOver) Truncate(reason); }
