@@ -152,7 +152,7 @@ public static class CombinedCommands
     }
 
     public sealed record GameRow(int Index, ulong Seed, int Players, int Surges, string[] Seats, int Winner, bool Defeat, string Cause, bool Truncated,
-        int CatanTurns, int Cures, int CuresTurn, int Outbreaks, int Knights, int CityHospitals, int Returned, int[] Lost, int[] Vp, bool AllCured, int Actions, double Ms, int[] Shares, int[] Treated);
+        int CatanTurns, int Cures, int CuresTurn, int Outbreaks, int Knights, int CityHospitals, int Returned, int[] Lost, int[] Vp, bool AllCured, int Actions, double Ms, int[] KnightsBy, int[] Withheld);
 
     /// <summary>
     /// combined-batch --games N [--players 3-6] [--policies a,b,...|--pool a,b,...] [--surges 5] [--set k=v,...]
@@ -180,11 +180,12 @@ public static class CombinedCommands
             var r = CombinedRunner.Create(cfg, seats);
             r.RunToEnd();
             var g = r.Game;
-            var shares = new int[n]; var treated = new int[n];
+            var knightsBy = (int[])g.MedicalKnightsBy.Clone();
+            var withheld = r.Seats.Select(x => x is CombinedHeuristic ch ? ch.CuresWithheldDecisions : 0).ToArray();
             rows[i] = new GameRow(i, seed, n, cfg.Surges, seats, g.Winner, g.CollectiveDefeat, g.CollectiveDefeat ? g.Outbreak.Defeat.ToString() : "", g.Truncated,
                 g.Catan.Turn, g.Outbreak.CuredCount, g.CuresCompleteTurn, g.Outbreak.Outbreaks, g.MedicalKnights, g.CityHospitals, g.HospitalsReturned,
                 Enumerable.Range(0, n).Select(p => g.Catan.Stats[p].ResourcesLostToInfection).ToArray(),
-                Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), g.Outbreak.AllCured, r.Actions.Count, t.Elapsed.TotalMilliseconds, shares, treated);
+                Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), g.Outbreak.AllCured, r.Actions.Count, t.Elapsed.TotalMilliseconds, knightsBy, withheld);
         });
         double secs = sw.Elapsed.TotalSeconds;
         Console.Write(Summary(rows, secs));
@@ -216,16 +217,21 @@ public static class CombinedCommands
         foreach (var g in rows.GroupBy(r => r.Players).OrderBy(x => x.Key))
             sb.AppendLine($"  {g.Key} players: {g.Count()} games, winner {g.Count(r => r.Winner >= 0) * 100.0 / g.Count():0.0}%, collective defeat {g.Count(r => r.Defeat) * 100.0 / g.Count():0.0}%, truncated {g.Count(r => r.Truncated) * 100.0 / g.Count():0.0}%");
         // Policy performance: seats played, wins (share of seats), defeats shared.
-        var seatStats = new Dictionary<string, (int seats, int wins, int lost)>();
+        var seatStats = new Dictionary<string, (int seats, int wins, int lost, int vp, int knights, int withheld, double fair)>();
         foreach (var r in rows)
             for (int p = 0; p < r.Players; p++)
             {
                 seatStats.TryGetValue(r.Seats[p], out var s);
-                seatStats[r.Seats[p]] = (s.seats + 1, s.wins + (r.Winner == p ? 1 : 0), s.lost + r.Lost[p]);
+                seatStats[r.Seats[p]] = (s.seats + 1, s.wins + (r.Winner == p ? 1 : 0), s.lost + r.Lost[p], s.vp + r.Vp[p], s.knights + r.KnightsBy[p],
+                                         s.withheld + r.Withheld[p], s.fair + (r.Winner >= 0 ? 1.0 / r.Players : 0));
             }
-        sb.AppendLine("  policy                         seats   win rate per seat   resources lost/seat");
+        sb.AppendLine("  policy                         seats   win rate per seat (+/- 1 s.e.)  share of wins vs fair  final VP  lost/seat  medical Knights/seat  cure-withholding decisions/seat");
         foreach (var kv in seatStats.OrderByDescending(k => k.Value.wins * 1.0 / k.Value.seats))
-            sb.AppendLine($"  {kv.Key,-30} {kv.Value.seats,6}   {kv.Value.wins * 100.0 / kv.Value.seats,8:0.0}%          {kv.Value.lost * 1.0 / kv.Value.seats,8:0.0}");
+        {
+            var v = kv.Value; double w = v.wins * 1.0 / v.seats;
+            sb.AppendLine($"  {kv.Key,-30} {v.seats,6}   {w * 100,6:0.0}% +/- {Math.Sqrt(w * (1 - w) / v.seats) * 100:0.0}" +
+                          $"            {(v.fair > 0 ? v.wins / v.fair : 0),5:0.00}x      {v.vp * 1.0 / v.seats,6:0.0}   {v.lost * 1.0 / v.seats,7:0.0}   {v.knights * 1.0 / v.seats,10:0.000}   {v.withheld * 1.0 / v.seats,12:0.00}");
+        }
         return sb.ToString();
     }
 }

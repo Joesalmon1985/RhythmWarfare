@@ -50,6 +50,9 @@ Commands:
   outbreak-train-bc / outbreak-train-ppo / outbreak-nn-eval   Outbreak network (docs/outbreak/NETWORK.md):
               --teacher containment --teammates nn|<heuristic> --policies nn:a.bin,containment --mixed <heuristic>
   outbreak-hashes   Outbreak determinism report (2-6 players), for unity/determinism/check.sh ... outbreak.
+  combined-validate  CATAN + Outbreak (docs/combined/RULES.md) integrity campaign: --games N (10000) --pool list --threads N
+  combined-play / combined-replay / combined-batch   Combined laboratory: --players 3-6 --policies|--pool
+              altruistic,self-interested,pragmatic,opportunistic,<catan>+<outbreak>,random  --set Name=value,...  --csv f
 
 Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 

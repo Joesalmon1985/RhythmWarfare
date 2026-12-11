@@ -29,6 +29,10 @@ namespace Catan.AI
         private readonly double[] _myProd = new double[5];
 
         public HeuristicPolicy(HeuristicWeights w) { W = w; _rw = w.ResourceWeights; }
+
+        /// <summary>Optional multiplier on the value of an open intersection (null in plain CATAN). The combined
+        /// CATAN + Outbreak AI uses it to avoid infected districts.</summary>
+        public Func<int, double> VertexFactor;
         public string Name => W.Name;
 
         public void Reset(int seat, int players, ulong seed)
@@ -136,7 +140,7 @@ namespace Catan.AI
                 int hb = _o.Board.VertexHarbour[v];
                 if (hb == Harbour.Generic) val += W.GenericHarbourBonus;
                 else if (hb >= 0) val += W.SpecificHarbourBonus * Math.Min(1.0, _myProd[hb] / 5.0 + 0.2);
-                _vertexValue[v] = val;
+                _vertexValue[v] = VertexFactor == null ? val : val * VertexFactor(v);
             }
         }
 

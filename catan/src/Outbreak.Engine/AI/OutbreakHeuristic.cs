@@ -162,10 +162,21 @@ namespace Outbreak.AI
             HospitalDistances(s);
         }
 
+        /// <summary>Optional extra term (null in plain Outbreak): the combined AI adds its own interests here.
+        /// When set, the value is TeamScale x team evaluation + Extra(state).</summary>
+        public Func<OutbreakGame, double> Extra;
+        public double TeamScale = 1.0;
+
         public double Evaluate(OutbreakGame s)
         {
             if (s.Won) return 1e7;
             if (s.Defeat != Defeat.None) return -1e7;
+            double team = TeamEvaluate(s);
+            return Extra == null ? team : TeamScale * team + Extra(s);
+        }
+
+        private double TeamEvaluate(OutbreakGame s)
+        {
             Prepare(s);
             var w = W;
             int n = s.N, need = s.Config.CureCards;

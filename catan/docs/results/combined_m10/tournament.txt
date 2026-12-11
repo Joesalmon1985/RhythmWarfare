@@ -1,0 +1,32 @@
+games 8000: individual winner 19.5%, collective defeat 80.5%, truncated 0.0%  (200.5 games/s)
+  defeat by Cubes: 13.8%
+  defeat by Outbreaks: 44.5%
+  defeat by PlayerDeck: 22.2%
+means: CATAN turns 28.7, cures 2.23, all cured 19.5%, outbreaks 6.02, medical Knights 0.11, city hospitals 3.05, hospitals returned 0.30, resources lost to infection 13.3, highest VP 4.7, actions 421
+  winning games: cures complete at CATAN turn 21.1, win at turn 67.9
+  3 players: 2000 games, winner 48.5%, collective defeat 51.6%, truncated 0.0%
+  4 players: 2000 games, winner 20.1%, collective defeat 79.9%, truncated 0.0%
+  5 players: 2000 games, winner 7.6%, collective defeat 92.5%, truncated 0.0%
+  6 players: 2000 games, winner 1.8%, collective defeat 98.3%, truncated 0.0%
+  policy                         seats   win rate per seat (+/- 1 s.e.)  share of wins vs fair  final VP  lost/seat  medical Knights/seat  cure-withholding decisions/seat
+  opportunistic                    7231      4.5% +/- 0.2             1.00x         3.5       2.5        0.030           0.00
+  self-interested                  7184      4.5% +/- 0.2             1.06x         3.4       2.2        0.019           0.00
+  pragmatic                        7086      4.4% +/- 0.2             1.05x         3.4       2.4        0.032           0.00
+  balanced+containment             7115      4.1% +/- 0.2             0.91x         3.3       5.0        0.000           0.00
+  altruistic                       7384      4.1% +/- 0.2             0.99x         3.4       2.6        0.038           0.00
+games 8000: individual winner 60.8%, collective defeat 39.2%, truncated 0.0%  (136.8 games/s)
+  defeat by Cubes: 9.9%
+  defeat by Outbreaks: 23.6%
+  defeat by PlayerDeck: 5.7%
+means: CATAN turns 46.1, cures 3.32, all cured 60.8%, outbreaks 4.53, medical Knights 0.12, city hospitals 6.92, hospitals returned 0.94, resources lost to infection 12.4, highest VP 7.4, actions 600
+  winning games: cures complete at CATAN turn 17.7, win at turn 65.6
+  3 players: 2000 games, winner 85.9%, collective defeat 14.2%, truncated 0.0%
+  4 players: 2000 games, winner 68.0%, collective defeat 32.1%, truncated 0.0%
+  5 players: 2000 games, winner 54.3%, collective defeat 45.8%, truncated 0.0%
+  6 players: 2000 games, winner 35.1%, collective defeat 64.9%, truncated 0.0%
+  policy                         seats   win rate per seat (+/- 1 s.e.)  share of wins vs fair  final VP  lost/seat  medical Knights/seat  cure-withholding decisions/seat
+  opportunistic                    7231     13.9% +/- 0.4             1.02x         5.3       2.2        0.028           0.00
+  balanced+containment             7115     13.7% +/- 0.4             0.98x         5.2       4.8        0.000           0.00
+  self-interested                  7184     13.5% +/- 0.4             1.00x         5.3       2.0        0.014           0.00
+  pragmatic                        7086     13.4% +/- 0.4             1.01x         5.2       2.2        0.040           0.00
+  altruistic                       7384     13.2% +/- 0.4             0.99x         5.2       2.5        0.054           0.00

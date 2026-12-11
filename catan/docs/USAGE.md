@@ -213,6 +213,21 @@ player-deck and infection-deck counts (with the publicly known top), controls an
   reloads the replay, checks the final state matches and that Back/Step restore it, and writes screenshots and
   `result.txt`.
 
+## 6b. CATAN + Outbreak (combined game)
+
+Rules: `docs/combined/RULES.md`. Seats are combined policies: `random`, `<catan>+<outbreak>` (a CATAN heuristic and an
+Outbreak heuristic side by side, e.g. `development+containment`) or a combined AI tendency (`docs/combined/AI.md`).
+
+```
+C="dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll"
+$C combined-validate --games 10000                      # integrity campaign (invariants, probes, replays)
+$C combined-play --players 4 --seed 7 --policies pragmatic,altruistic --replay g.txt
+$C combined-replay --file g.txt
+$C combined-batch --games 2000 --players 3-6 --pool pragmatic,altruistic,self-interested,opportunistic --csv c.csv
+$C combined-batch --games 2000 --players 4 --policies pragmatic --set "MedicalKnight=false,Timing=OwnCatanOrOutbreakTurn"
+$C combined-batch --games 2000 --players 4 --policies pragmatic --set "OutbreakSet=CureCards=5;DrawsPerTurn=1"
+```
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:
