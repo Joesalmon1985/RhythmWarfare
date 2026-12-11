@@ -1,0 +1,6 @@
+CATAN + Outbreak validation: 10000 games in 397.7 s (pool nn:combined_ppo_best.bin@altruistic,nn:combined_ppo_best.bin@self-interested,nn:combined_ppo_best.bin@pragmatic,nn:combined_ppo_best.bin@opportunistic,pragmatic,opportunistic,random, 3-6 players, 4-6 surges, 3- and 4-card cures, with and without disease after the cures)
+actions 7,069,136, invariant checks 7,069,136, illegal-action probe rounds 1,409,893, replays verified 10000
+outcomes: individual winner 3040, collective defeat 6067, truncated 893
+coverage: games reaching all four cures 3780, games where someone held 10+ VP before winning was allowed 1044, 5-6 player (paired) games 5000
+          medical Knights 21990, CATAN cities as hospitals 54843, standalone hospitals returned 5030, resources lost to infection 488,403
+failures 0

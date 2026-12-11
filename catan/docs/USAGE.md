@@ -247,6 +247,8 @@ opportunistic, the two heuristics side by side, random) and a seed.
   the medical Knight, Outbreak actions, events, discards); click a district to show only the actions that concern it.
   *Suggest* asks the pragmatic AI and marks its choice with ★ and a ring on the island. Proposing a trade to another
   player is not offered to people in this viewer (trades with the supply are).
+* With the trained combined network installed (`sh unity/sync_engine.sh "" "" combined_nn.bin`; the repository ships
+  one), seats can also be `nn@<tendency>`: the network playing that tendency (docs/combined/NETWORK.md).
 * Self-test: `CatanVsAI.exe -game combined -selftest <folder> -seed N` (human seat played through the real input path,
   illegal actions refused in both games, the three overlays photographed, replay reload, Back/Step and rewind checked).
 

@@ -50,7 +50,7 @@ public sealed class CombinedSelfTest
             case Stage.StartScreen:
                 if (_shots == 0) { Shot("0_combined_start"); _shots++; _hold = 5; return; }
                 v.Players = 4; v.Surges = 0;
-                v.Seats[0] = CombinedSession.Human; v.Seats[1] = "pragmatic"; v.Seats[2] = "opportunistic"; v.Seats[3] = "altruistic";
+                v.Seats[0] = CombinedSession.Human; v.Seats[1] = "pragmatic"; v.Seats[2] = CombinedViewer.HasNetwork ? "nn@opportunistic" : "opportunistic"; v.Seats[3] = "altruistic";
                 v.NewGame(newSeed: true);
                 v.Speed = CombinedViewer.Speeds.Length - 1;
                 if (v.Session == null) { _result += "start failed: " + v.Status + "\n"; _stage = Stage.Done; }
@@ -70,7 +70,7 @@ public sealed class CombinedSelfTest
                     _hash = s.Game.StateHash();
                     string path = v.SaveReplay(_dir);
                     var g = s.Game;
-                    _result += $"seed {v.Seed}\nseats {string.Join(",", s.Policies)}\nresult {g.ResultText}\ncatan turns {g.Catan.Turn}\ncures {g.Outbreak.CuredCount}\n" +
+                    _result += $"seed {v.Seed}\nseats {string.Join(",", s.Policies.Select(CombinedViewer.Short))}\nresult {g.ResultText}\ncatan turns {g.Catan.Turn}\ncures {g.Outbreak.CuredCount}\n" +
                                $"medical knights {g.MedicalKnights}\ncity hospitals {g.CityHospitals}\nhuman CATAN moves {_humanCatan}\nhuman Outbreak moves {_humanOutbreak}\n" +
                                $"illegal CATAN action refused {_refusedCatan}\nillegal Outbreak action refused {_refusedOutbreak}\nhuman refusals {_refused}\n";
                     v.LoadReplay(path);

@@ -24,7 +24,13 @@ public sealed class CombinedViewer : MonoBehaviour
     public enum Overlay { Catan, Outbreak, Combined }
     public static readonly float[] Speeds = { 2, 6, 20, 60, 200, 100000 };
     public static readonly string[] SpeedNames = { "2/s", "6/s", "20/s", "60/s", "200/s", "max" };
-    public static readonly string[] SeatChoices = { CombinedSession.Human, "pragmatic", "altruistic", "self-interested", "opportunistic", "balanced+containment", "random" };
+    private static readonly string[] BaseSeats = { CombinedSession.Human, "pragmatic", "altruistic", "self-interested", "opportunistic", "balanced+containment", "random" };
+    /// <summary>The trained combined network (sync_engine installs it); its seats are "nn@tendency".</summary>
+    public static string NetworkPath => Path.Combine(Application.streamingAssetsPath, "combined_nn.bin");
+    public static bool HasNetwork => File.Exists(NetworkPath);
+    public static string[] SeatChoices => HasNetwork ? BaseSeats.Concat(Tendency.Names.Select(t => "nn@" + t)).ToArray() : BaseSeats;
+    public static string PolicyName(string seat) => seat.StartsWith("nn@") ? "nn:" + NetworkPath + seat.Substring(2) : seat;
+    public static string Short(string policy) => policy.StartsWith("nn:") ? "network " + (policy.Contains("@") ? policy.Substring(policy.LastIndexOf('@') + 1) : "pragmatic") : policy;
 
     // ---- setup
     public bool OnStartScreen = true;
@@ -98,7 +104,7 @@ public sealed class CombinedViewer : MonoBehaviour
             if (newSeed || Seed == 0)
                 Seed = ulong.TryParse(SeedText.Trim(), out var s) && SeedText.Trim().Length > 0 ? s : (ulong)DateTime.Now.Ticks % 1000000007UL;
             var cfg = new CombinedConfig { Players = Players, Seed = Seed, Surges = Surges };
-            Begin(new CombinedSession(cfg, Seats.Take(Players).ToArray()));
+            Begin(new CombinedSession(cfg, Seats.Take(Players).Select(PolicyName).ToArray()));
             Paused = false;
             Status = "";
         }
@@ -457,7 +463,7 @@ public sealed class CombinedViewer : MonoBehaviour
             st.Swatch(new Rect(head.x, head.y + 3 * ui, 16 * ui, 16 * ui), BoardRenderer.PlayerColours[p]);
             bool deciding = !g.IsOver && g.CurrentPlayer == p, turn = g.TurnPlayer == p;
             GUI.Label(new Rect(head.x + 22 * ui, head.y, head.width, head.height),
-                $"<b>P{p + 1}</b> <size={Mathf.RoundToInt(12 * ui)}>{Session.Policies[p]}</size>" + (deciding ? "  <color=#ffd84a>◀ deciding</color>" : turn ? "  <color=#aaa>(turn)</color>" : ""), st.Label);
+                $"<b>P{p + 1}</b> <size={Mathf.RoundToInt(12 * ui)}>{Short(Session.Policies[p])}</size>" + (deciding ? "  <color=#ffd84a>◀ deciding</color>" : turn ? "  <color=#aaa>(turn)</color>" : ""), st.Label);
             string vp = v.HiddenVictoryPoints[p] > 0 ? $"{v.ShownVictoryPoints(p)} VP ({v.PublicVictoryPoints[p]} public)" : $"{v.PublicVictoryPoints[p]} VP";
             string extra = (v.LongestRoadHolder == p ? " · Longest Road" : "") + (v.LargestArmyHolder == p ? " · Largest Army" : "");
             GUILayout.Label($"<b>CATAN</b> {vp}{extra} · knights {v.Knights[p]}" + (g.MedicalKnightsBy[p] > 0 ? $" ({g.MedicalKnightsBy[p]} medical)" : ""), st.TinyText);

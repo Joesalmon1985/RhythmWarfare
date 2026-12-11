@@ -1,0 +1,15 @@
+seed 4242
+seats human,pragmatic,network opportunistic,altruistic
+result P3 wins
+catan turns 76
+cures 4
+medical knights 2
+city hospitals 11
+human CATAN moves 95
+human Outbreak moves 294
+illegal CATAN action refused True
+illegal Outbreak action refused True
+human refusals 0
+replay same final state True
+back and step restore the state True
+rewind to action 261 reproduces the recorded state True

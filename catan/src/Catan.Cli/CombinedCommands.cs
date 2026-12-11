@@ -45,6 +45,24 @@ public static class CombinedCommands
     /// switched off. After every action: CATAN, Outbreak and combined invariants; every 5th action: illegal probes;
     /// at the end: an exact replay from the saved text.
     /// </summary>
+    /// <summary>combined-bench --policies a,b --games N --players P: single-thread speed, every seat the same policy.</summary>
+    public static int Bench(Options o)
+    {
+        int games = o.Int("games", 50), players = o.Int("players", 4);
+        foreach (var pol in o.Get("policies", "random,pragmatic").Split(','))
+        {
+            var sw = Stopwatch.StartNew(); long decisions = 0;
+            for (int i = 0; i < games; i++)
+            {
+                var r = CombinedRunner.Create(new CombinedConfig { Players = players, Seed = Rng.Mix(77, (ulong)i), RecordEvents = false }, Enumerable.Repeat(pol, players));
+                r.RunToEnd(); decisions += r.Actions.Count;
+            }
+            double s = sw.Elapsed.TotalSeconds;
+            Console.WriteLine($"{(pol.StartsWith("nn:") ? "nn" + (pol.Contains('@') ? pol.Substring(pol.LastIndexOf('@')) : "") : pol),-22} {games / s,8:0.00} games/s  {decisions / s,10:0} actions/s  (1 thread, {players} players)");
+        }
+        return 0;
+    }
+
     public static int Validate(Options o)
     {
         int games = o.Int("games", 10000), threads = o.Int("threads", Environment.ProcessorCount);

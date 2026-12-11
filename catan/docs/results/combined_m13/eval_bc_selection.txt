@@ -1,0 +1,15 @@
+Combined network evaluation: combined_bc.bin, 1000 games per row, seed 99001, players 3,4,5,6 (rules v2 defaults)
+One candidate seat per game; the other seats are tendency AIs drawn from the seed; heuristic and network rows of a tendency use the same games.
+  candidate                     win   fair     share of fair  defeat    VP   lost  med.K
+  heuristic altruistic        11.6%  23.7%    0.508 +/- 0.046   41.4%  5.38   8.89   0.38
+  nn altruistic               11.8%  23.7%    0.502 +/- 0.045   42.1%  5.29   8.76   0.35
+  heuristic self-interested   13.7%  23.7%    0.575 +/- 0.047   42.2%  5.42   8.66   0.27
+  nn self-interested          11.3%  23.7%    0.485 +/- 0.045   43.2%  5.28   9.04   0.26
+  heuristic pragmatic         14.0%  23.7%    0.623 +/- 0.051   43.5%  5.52   8.58   0.46
+  nn pragmatic                11.8%  23.7%    0.514 +/- 0.046   41.6%  5.39   8.57   0.41
+  heuristic opportunistic     13.3%  23.7%    0.566 +/- 0.047   43.9%  5.41   8.75   0.35
+  nn opportunistic            14.3%  23.7%    0.615 +/- 0.050   43.2%  5.44   8.50   0.32
+Whole tables (1000 games each, same seeds): every seat the AIs vs every seat the network
+  tendency AIs   winner 58.8%  collective defeat 41.2%  truncated 0.0%  mean VP 5.53  lost to infection 8.66
+  network        winner 57.8%  collective defeat 42.2%  truncated 0.0%  mean VP 5.51  lost to infection 8.76
+[208s]

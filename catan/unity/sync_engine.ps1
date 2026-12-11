@@ -1,7 +1,8 @@
 # Build the engines in Release and copy them into the Unity viewer. Run from the catan/ folder.
 # Optional: -Network path\to\network.bin installs a trained CATAN network as the viewer's "nn" AI;
-#           -OutbreakNetwork path\to\outbreak.bin installs a trained Outbreak network.
-param([string]$Network = "", [string]$OutbreakNetwork = "")
+#           -OutbreakNetwork path\to\outbreak.bin installs a trained Outbreak network;
+#           -CombinedNetwork path\to\combined.bin installs a trained CATAN + Outbreak network.
+param([string]$Network = "", [string]$OutbreakNetwork = "", [string]$CombinedNetwork = "")
 dotnet build src/Combined.Engine -c Release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $B = "src/Combined.Engine/bin/Release/netstandard2.1"
@@ -18,4 +19,9 @@ if ($OutbreakNetwork -ne "") {
   New-Item -ItemType Directory -Force unity/CatanViewer/Assets/StreamingAssets | Out-Null
   Copy-Item $OutbreakNetwork unity/CatanViewer/Assets/StreamingAssets/outbreak_nn.bin -Force
   Write-Output "Installed $OutbreakNetwork as Assets/StreamingAssets/outbreak_nn.bin"
+}
+if ($CombinedNetwork -ne "") {
+  New-Item -ItemType Directory -Force unity/CatanViewer/Assets/StreamingAssets | Out-Null
+  Copy-Item $CombinedNetwork unity/CatanViewer/Assets/StreamingAssets/combined_nn.bin -Force
+  Write-Output "Installed $CombinedNetwork as Assets/StreamingAssets/combined_nn.bin"
 }

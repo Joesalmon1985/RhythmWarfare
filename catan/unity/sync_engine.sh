@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the engines in Release and copy them into the Unity viewer. Run from the catan/ folder.
-# Optional: sh unity/sync_engine.sh [catan_network.bin] [outbreak_network.bin]  installs trained networks
-# as the viewer's "nn" AIs (pass "" to skip the first).
+# Optional: sh unity/sync_engine.sh [catan_network.bin] [outbreak_network.bin] [combined_network.bin] installs
+# trained networks as the viewer's "nn" AIs (pass "" to skip one).
 set -e
 dotnet build src/Combined.Engine -c Release
 B=src/Combined.Engine/bin/Release/netstandard2.1
@@ -18,4 +18,9 @@ if [ -n "$2" ]; then
   mkdir -p unity/CatanViewer/Assets/StreamingAssets
   cp "$2" unity/CatanViewer/Assets/StreamingAssets/outbreak_nn.bin
   echo "Installed $2 as Assets/StreamingAssets/outbreak_nn.bin"
+fi
+if [ -n "$3" ]; then
+  mkdir -p unity/CatanViewer/Assets/StreamingAssets
+  cp "$3" unity/CatanViewer/Assets/StreamingAssets/combined_nn.bin
+  echo "Installed $3 as Assets/StreamingAssets/combined_nn.bin"
 fi

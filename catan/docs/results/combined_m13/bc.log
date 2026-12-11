@@ -1,0 +1,13 @@
+Combined BC: 12 rounds x 400 games (players 3,4,5,6, mixed tendencies), recording 30 % of decisions, 2 epochs, lr 0.001, hidden 256, inputs 4728, actions 1086, action features 62
+round   1:  84,858 decisions, winner 56% of games, held-out agreement 94.9% (advisor of own tendency 96.2%), value mse 0.189 (constant 0.149)  [27s]
+round   2:  82,828 decisions, winner 52% of games, held-out agreement 95.2% (advisor of own tendency 95.8%), value mse 0.175 (constant 0.146)  [51s]
+round   3:  86,602 decisions, winner 60% of games, held-out agreement 95.3% (advisor of own tendency 95.9%), value mse 0.129 (constant 0.119)  [78s]
+round   4:  84,334 decisions, winner 57% of games, held-out agreement 95.4% (advisor of own tendency 96.4%), value mse 0.176 (constant 0.153)  [104s]
+round   5:  82,437 decisions, winner 56% of games, held-out agreement 95.9% (advisor of own tendency 96.6%), value mse 0.178 (constant 0.151)  [130s]
+round   6:  85,368 decisions, winner 58% of games, held-out agreement 95.8% (advisor of own tendency 96.2%), value mse 0.158 (constant 0.143)  [156s]
+round   7:  82,083 decisions, winner 55% of games, held-out agreement 96.4% (advisor of own tendency 96.6%), value mse 0.170 (constant 0.144)  [181s]
+round   8:  85,351 decisions, winner 59% of games, held-out agreement 95.5% (advisor of own tendency 95.8%), value mse 0.119 (constant 0.126)  [208s]
+round   9:  83,272 decisions, winner 58% of games, held-out agreement 95.7% (advisor of own tendency 96.1%), value mse 0.165 (constant 0.154)  [233s]
+round  10:  81,744 decisions, winner 58% of games, held-out agreement 95.9% (advisor of own tendency 96.2%), value mse 0.167 (constant 0.148)  [258s]
+round  11:  84,315 decisions, winner 58% of games, held-out agreement 95.6% (advisor of own tendency 96.0%), value mse 0.186 (constant 0.169)  [284s]
+round  12:  88,137 decisions, winner 59% of games, held-out agreement 95.5% (advisor of own tendency 96.4%), value mse 0.148 (constant 0.152)  [312s]

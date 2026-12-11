@@ -35,7 +35,11 @@ try
         case "combined-play": return CombinedCommands.Play(opts);
         case "combined-batch": return CombinedCommands.Batch(opts);
         case "combined-replay": return CombinedCommands.Replay(opts);
+        case "combined-bench": return CombinedCommands.Bench(opts);
         case "outbreak-train-ppo": return OutbreakTrainer.Ppo(opts);
+        case "combined-train-bc": return CombinedTrainer.BehaviourCloning(opts);
+        case "combined-train-ppo": return CombinedTrainer.Ppo(opts);
+        case "combined-nn-eval": return CombinedTrainer.Eval(opts);
         case "outbreak-nn-eval": return OutbreakTrainer.Eval(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);

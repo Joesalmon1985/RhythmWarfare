@@ -50,7 +50,11 @@ Commands:
   outbreak-train-bc / outbreak-train-ppo / outbreak-nn-eval   Outbreak network (docs/outbreak/NETWORK.md):
               --teacher containment --teammates nn|<heuristic> --policies nn:a.bin,containment --mixed <heuristic>
   outbreak-hashes   Outbreak determinism report (2-6 players), for unity/determinism/check.sh ... outbreak.
+  combined-bench    CATAN + Outbreak single-thread speed [--policies random,pragmatic --games 50 --players 4]
   combined-hashes   CATAN + Outbreak determinism report (3-6 players), for unity/determinism/check.sh ... combined.
+  combined-train-bc  Combined network: imitate the four tendency AIs [--rounds 10 --games 200 --record 0.25 --players 3-6 --out f]
+  combined-train-ppo Combined network: self-play PPO from a BC network [--init f --iters 50 --games 64 --out f]
+  combined-nn-eval   Combined network: one seat vs tendency AIs, paired with the AI of the same tendency [--net f --games N --whole M]
   combined-validate  CATAN + Outbreak (docs/combined/RULES.md) integrity campaign: --games N (10000) --pool list --threads N
   combined-play / combined-replay / combined-batch   Combined laboratory: --players 3-6 --policies|--pool
               altruistic,self-interested,pragmatic,opportunistic,<catan>+<outbreak>,random  --set Name=value,...  --csv f

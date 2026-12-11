@@ -116,12 +116,14 @@ namespace CatanOutbreak
         /// <summary>Extra names (the combined AI registers its tendencies here).</summary>
         public static Func<string, ICombinedPolicy> Extra;
         public static readonly List<string> Known = new List<string> { "random", "<catan>+<outbreak> (e.g. development+containment)",
-            "altruistic", "self-interested", "pragmatic", "opportunistic", "<tendency>/<catan style>/<outbreak style>", "<tendency>:Setting=value;..." };
+            "altruistic", "self-interested", "pragmatic", "opportunistic", "<tendency>/<catan style>/<outbreak style>", "<tendency>:Setting=value;...", "nn:<file> or nn:<file>@<tendency> (combined network)" };
 
         public static ICombinedPolicy Create(string name)
         {
             string s = name.Trim();
             if (s == "random") return new RandomCombinedPolicy();
+            var nn = NeuralCombinedPolicy.TryCreate(s);
+            if (nn != null) return nn;
             int plus = s.IndexOf('+');
             var t = Tendency.Parse(s);
             if (t != null) return new CombinedHeuristic(t);
