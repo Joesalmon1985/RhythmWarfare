@@ -54,6 +54,13 @@ try
         case "cradle-train-bc": return CradleTrainer.BehaviourCloning(opts);
         case "cradle-train-ppo": return CradleTrainer.Ppo(opts);
         case "cradle-nn-eval": return CradleTrainer.Eval(opts);
+        case "trio-play": return TrioCommands.Play(opts);
+        case "trio-batch": return TrioCommands.Batch(opts);
+        case "trio-balance": return TrioCommands.Balance(opts);
+        case "trio-validate": return TrioCommands.Validate(opts);
+        case "trio-replay": return TrioCommands.Replay(opts);
+        case "trio-bench": return TrioCommands.Bench(opts);
+        case "trio-hashes": return TrioCommands.Hashes(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
         case "export": return TrainServer.Export(opts);
