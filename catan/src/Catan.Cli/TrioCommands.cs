@@ -25,7 +25,7 @@ public static class TrioCommands
         return s.Split(',').Select(int.Parse).ToArray();
     }
 
-    public static readonly string[] DefaultPool = { "plain:pragmatic|balanced", "plain:altruistic|scientific", "plain:self-interested|industrial", "plain:opportunistic|civilian" };
+    public static readonly string[] DefaultPool = { "pragmatic", "altruistic", "self-interested", "opportunistic" };
 
     /// <summary>trio-play [--players 4] [--seed S] [--policies a,b,...] [--set ...] [--replay file] [--quiet] [--feed]</summary>
     public static int Play(Options o)
@@ -88,7 +88,7 @@ public static class TrioCommands
     public static int Bench(Options o)
     {
         int games = o.Int("games", 20), players = o.Int("players", 4);
-        foreach (var pol in o.Get("policies", "random,plain:pragmatic|balanced").Split(','))
+        foreach (var pol in o.Get("policies", "random,plain:pragmatic|balanced,pragmatic").Split(','))
         {
             var sw = Stopwatch.StartNew(); long decisions = 0;
             for (int i = 0; i < games; i++)
@@ -124,7 +124,7 @@ public static class TrioCommands
     {
         int games = o.Int("games", 10000), threads = o.Int("threads", Environment.ProcessorCount);
         ulong baseSeed = o.ULong("seed", 20261211);
-        var pool = o.Get("pool", "random,plain:pragmatic|balanced,plain:balanced+containment|scientific,plain:altruistic|monument,plain:self-interested|industrial,plain:opportunistic|militaristic").Split(',');
+        var pool = o.Get("pool", "random,plain:pragmatic|balanced,plain:balanced+containment|scientific,pragmatic,altruistic,self-interested,opportunistic,altruistic|scientific,self-interested/expansionist|industrial").Split(',');
         var failures = new ConcurrentBag<string>();
         long checks = 0, probes = 0, actions = 0, rounds = 0, industryCards = 0, industryRolls = 0, bankEmpty = 0, allocations = 0;
         int[] outcome = new int[3]; int cradleDone = 0, sciCures = 0, wasted = 0, allCured = 0, paired = 0, sciAll = 0;

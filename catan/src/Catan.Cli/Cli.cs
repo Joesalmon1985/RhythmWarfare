@@ -77,7 +77,8 @@ Commands:
   trio-balance       Balance experiments (one row per setting variant): --games N --players 3-6 --pool list [--variants a,b]
   trio-validate      Integrity campaign: --games N (10000) --pool list --threads N (invariants, probes, replays)
   trio-replay / trio-bench / trio-hashes   Replay check, speed, determinism report.
-              Trio policies: random, plain:<combined>|<cradle> (standalone AIs, unaware of the links)
+              Trio policies: random, plain:<combined>|<cradle> (standalone AIs, unaware of the links),
+              <tendency>[|cradle style][#Industry=1.2;Science=1.5;...] (trio heuristic: altruistic, self-interested, pragmatic, opportunistic)
 
 Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 

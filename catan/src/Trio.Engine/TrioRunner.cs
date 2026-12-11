@@ -124,7 +124,8 @@ namespace Trio
     {
         /// <summary>Extra names: the trio heuristic and networks register here.</summary>
         public static Func<string, ITrioPolicy> Extra;
-        public static readonly List<string> Known = new List<string> { "random", "plain:<combined>|<cradle> (e.g. plain:pragmatic|balanced)" };
+        public static readonly List<string> Known = new List<string> { "random", "plain:<combined>|<cradle> (e.g. plain:pragmatic|balanced)",
+            "<tendency>[/catan/outbreak][:settings][|cradle style][#TrioWeight=v;...] (altruistic, self-interested, pragmatic, opportunistic)" };
 
         public static ITrioPolicy Create(string name)
         {
@@ -137,6 +138,8 @@ namespace Trio
                 string c = bar >= 0 ? body.Substring(0, bar) : body, d = bar >= 0 ? body.Substring(bar + 1) : "balanced";
                 return new PlainTrioPolicy(CombinedPolicyFactory.Create(c), CradlePolicyFactory.Create(d), s);
             }
+            var h = TrioHeuristic.TryCreate(s);
+            if (h != null) return h;
             var p = Extra?.Invoke(s);
             if (p != null) return p;
             throw new ArgumentException($"Unknown trio policy '{name}'. Known: {string.Join(", ", Known)}");

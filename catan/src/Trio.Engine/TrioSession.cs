@@ -193,7 +193,7 @@ namespace Trio
         public static string DeterminismReport(int gamesPerCount, ulong seed, string[] pool = null)
         {
             var sb = new StringBuilder("seed,players,policies,result,catan_turns,actions,hash\n");
-            pool = pool ?? new[] { "plain:pragmatic|balanced", "plain:altruistic|scientific", "plain:self-interested|industrial", "random" };
+            pool = pool ?? new[] { "pragmatic", "altruistic", "self-interested", "opportunistic", "plain:pragmatic|balanced", "random" };
             for (int n = 3; n <= 6; n++)
                 for (int i = 0; i < gamesPerCount; i++)
                 {
