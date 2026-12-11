@@ -233,12 +233,13 @@ public static partial class CradleCommands
                     if (rep.Rebuild().StateHash() != r.Game.StateHash()) fail = "replay mismatch";
                 }
                 recs[i] = CradleSeatRecord.From(i, r, t.Elapsed.TotalMilliseconds);
-                lock (cov) cov.Count(r.Game);
+                lock (cov) { cov.Count(r.Game); foreach (var a in r.Actions) { cov.Actions++; cov.ActionsByType[(int)a.Type]++; } }
                 if (fail != null) failures.Add($"game {i} seed {seed} players {cfg.Players} [{string.Join(",", pols)}]: {fail}");
             }
             catch (Exception e) { failures.Add($"game {i} seed {seed}: {e.GetType().Name}: {e.Message}"); }
         });
         Console.WriteLine($"Cradle AI validation: {games} games ({string.Join(",", pool)} seats, 2-7 players, sides A/B/random) in {sw.Elapsed.TotalSeconds:0.0} s");
+        cov.InvariantChecks = checks; cov.IllegalProbes = probes;
         Console.WriteLine($"invariant checks {checks}, illegal probe rounds {probes}, replays verified {games - failures.Count}, failures {failures.Count}");
         Console.WriteLine(cov);
         foreach (var f in failures.OrderBy(x => x).Take(20)) Console.WriteLine("  " + f);

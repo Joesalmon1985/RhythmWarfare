@@ -176,13 +176,13 @@ M | Kiln Terraces   | Cl | B | Ti Ti : coins:3 vp:2 ; Gr Gr Or : shield:1 vp:2 ;
 M | Cedar Ark       | Ti | A | Ti Ti : vp:3 ; Or Or Gr : freebuild ; Ti Ti Ti Br : vp:7
 M | Cedar Ark       | Ti | B | Cl Gr : trade:raw@LR=1 ; Ti Ti Or : vp:3 ; Ti Ti Ti In : vp:6
 M | Ember Forge     | Or | A | Or Or : vp:3 ; Cl Cl Ti : shield:2 ; Or Or Or Br : vp:7
-M | Ember Forge     | Or | B | Cl Ti : shield:1 coins:3 ; Or Or Gr : shield:2 ; Or Or Gr Br : shield:1 vp:5
+M | Ember Forge     | Or | B | Cl Ti : shield:1 coins:2 ; Or Or Gr : shield:1 vp:2 ; Or Or Gr Br : vp:5
 M | Great Granary   | Gr | A | Gr Gr : vp:3 ; Cl Ti Or : prod:Br/Dy/In ; Gr Gr Gr In : vp:7
 M | Great Granary   | Gr | B | Gr Ti : vp:2 coins:2 ; Cl Cl Or : lastcard ; Gr Gr Gr Br : vp:6
 M | Bronze Gate     | Br | A | Cl Ti : vp:3 ; Or Or Gr : discardbuild ; Cl Cl Ti Ti : vp:7
 M | Bronze Gate     | Br | B | Or Gr : vp:2 discardbuild ; Cl Cl Ti : vp:2 discardbuild ; Ti Ti Or In : vp:4
 M | Star Archive    | In | A | Cl Ti : vp:3 ; Gr Gr Dy : sci:any ; Or Or Dy Br : vp:7
-M | Star Archive    | In | B | Ti Gr : coins:3 ; Cl Cl Or Dy : sci:any ; Or Or Ti In : vp:5
+M | Star Archive    | In | B | Ti Gr : coins:3 vp:1 ; Cl Cl Or Dy : sci:any vp:1 ; Or Or Ti In : vp:6
 M | Saffron Pavilion | Dy | A | Gr Gr : vp:3 ; Ti Ti Or : lastcard ; Cl Cl Gr Gr : vp:7
 M | Saffron Pavilion | Dy | B | Cl Or : vp:2 coins:2 ; Ti Ti Gr : copyguild ; Or Or Cl Br : vp:5
 ";

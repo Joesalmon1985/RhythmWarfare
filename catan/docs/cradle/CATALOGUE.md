@@ -195,9 +195,9 @@ Copies per table size (era III includes players + 1 guilds):
 | Ember Forge | Ore | A | 1 | Or Or | `vp:3` |
 |  |  |  | 2 | Cl Cl Ti | `shield:2` |
 |  |  |  | 3 | Or Or Or Br | `vp:7` |
-|  |  | B | 1 | Cl Ti | `shield:1 coins:3` |
-|  |  |  | 2 | Or Or Gr | `shield:2` |
-|  |  |  | 3 | Or Or Gr Br | `shield:1 vp:5` |
+|  |  | B | 1 | Cl Ti | `shield:1 coins:2` |
+|  |  |  | 2 | Or Or Gr | `shield:1 vp:2` |
+|  |  |  | 3 | Or Or Gr Br | `vp:5` |
 | Great Granary | Grain | A | 1 | Gr Gr | `vp:3` |
 |  |  |  | 2 | Cl Ti Or | `prod:Br/Dy/In` |
 |  |  |  | 3 | Gr Gr Gr In | `vp:7` |
@@ -213,9 +213,9 @@ Copies per table size (era III includes players + 1 guilds):
 | Star Archive | Ink | A | 1 | Cl Ti | `vp:3` |
 |  |  |  | 2 | Gr Gr Dy | `sci:any` |
 |  |  |  | 3 | Or Or Br Dy | `vp:7` |
-|  |  | B | 1 | Ti Gr | `coins:3` |
-|  |  |  | 2 | Cl Cl Or Dy | `sci:any` |
-|  |  |  | 3 | Ti Or Or In | `vp:5` |
+|  |  | B | 1 | Ti Gr | `coins:3 vp:1` |
+|  |  |  | 2 | Cl Cl Or Dy | `sci:any vp:1` |
+|  |  |  | 3 | Ti Or Or In | `vp:6` |
 | Saffron Pavilion | Dye | A | 1 | Gr Gr | `vp:3` |
 |  |  |  | 2 | Ti Ti Or | `lastcard` |
 |  |  |  | 3 | Cl Cl Gr Gr | `vp:7` |
