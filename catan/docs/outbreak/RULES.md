@@ -1,4 +1,4 @@
-# Outbreak – rules (original cooperative game, version 1, 2026-12-11)
+# Outbreak – rules (original cooperative game, version 2, 2026-12-11)
 
 Outbreak is an original cooperative game written for this project. It belongs to the same genre as other
 cooperative disease-control board games (spreading cubes on a network, chain reactions, set collection for
@@ -27,7 +27,7 @@ changed in `OutbreakConfig`; the values here are the defaults.
 | Roles (section 7) | 7 |
 | Cubes per strain | 24 (config) |
 | Hospitals | 6 (config) |
-| Spread track | 2, 2, 3, 3, 3, 4, 4 (config) |
+| Spread track | 2, 2, 2, 3, 3, 4, 4 (config; version 1: 2, 2, 3, 3, 3, 4, 4) |
 | Outbreak track | 0 to 8; reaching 8 loses (config) |
 | Cure markers / eradication markers | 4 / 4 |
 
@@ -81,7 +81,7 @@ Events may be played between step 1 and step 3 (between Strike and Recycle).
 | Role | Ability |
 |---|---|
 | Field Surgeon | **Treat** removes up to 2 cubes of the chosen strain instead of 1 (all of them once that strain is cured). |
-| Geneticist | When discovering a cure, may use one city card of any colour in place of one of the 5 required. |
+| Geneticist | When discovering a cure, may use one city card of any colour in place of one of the 4 required. |
 | Courier | **Share** also works with a player in a neighbouring city (not only the same city). |
 | Coordinator | Action: move another player's pawn to a neighbouring city. Action: swap places with any other pawn. |
 | Builder | **Build hospital** by discarding any card of the current city's colour, not only that city's card. |
@@ -99,7 +99,7 @@ Events may be played between step 1 and step 3 (between Strike and Recycle).
 | Build hospital | Discard the card of your current city; place a hospital there. If all hospitals are placed, first move one from another city. |
 | Treat | Remove 1 cube of one strain from your city (all of that strain if cured). |
 | Share | Give your current city's card to a player in your city, or take it from them. The receiver must not exceed the hand limit afterwards without immediately discarding. |
-| Discover a cure | In a city with a hospital, discard 5 cards of one colour (config); that strain is cured. |
+| Discover a cure | In a city with a hospital, discard 4 cards of one colour (config; version 1: 5); that strain is cured. |
 | Pass | End the action step. |
 
 A cured strain with no cubes left on the board is **eradicated**. Eradication can happen at any moment (after a
@@ -134,3 +134,17 @@ player discard pile. Lockdown played during a spread step reduces that step; pla
 All hands are visible to every player (it is cooperative). Hidden: the order of the player deck and of the
 infection deck. Players and AIs may see both discard piles. A safety limit (config, default 400 turns) ends a
 game as truncated if it ever stalls; it should never trigger.
+
+## Version history
+
+* **Version 2 (2026-12-11, M3)**: cures need 4 cards (was 5); spread track 2, 2, 2, 3, 3, 4, 4 (was 2, 2, 3, 3, 3,
+  4, 4). Reason: with version 1, competent AI teams won 1.5-6% at standard difficulty and the card system, not the
+  AI's weights, was the limit. Measurements and the choice are in `docs/outbreak/BALANCE.md`.
+* **Version 1 (2026-12-11, M1)**: first rules.
+
+## Five and six players (adaptation)
+
+The game is designed for 2-4 players. With 5-6 players each starts with 2 cards (the same as 4); roles stay
+distinct. Measured with the balanced AI at 5 surges, 5-6 players are harder than 4 (`docs/outbreak/BALANCE.md`);
+4 surges gives a comparable challenge.
+

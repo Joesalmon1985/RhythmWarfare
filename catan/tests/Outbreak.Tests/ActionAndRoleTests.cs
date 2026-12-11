@@ -155,42 +155,54 @@ namespace Outbreak.Tests
         }
 
         [Test]
-        public void Cure_needs_a_hospital_and_five_cards_of_the_colour_and_four_cures_win()
+        public void Cure_needs_a_hospital_and_four_cards_of_the_colour_and_four_cures_win()
         {
             var g = Quiet(Role.Builder, Role.Sentinel);
+            Assert.That(g.Config.CureCards, Is.EqualTo(4), "rules version 2");
             int p = g.Active;
             var green = RegionCities(0);
-            g.DebugSetHand(p, green.Take(5).ToArray());
+            g.DebugSetHand(p, green.Take(4).ToArray());
             Do(g, Act(ActionType.Move, Toronto));
-            Refuse(g, Act(ActionType.Cure, 0, m: Mask(green.Take(5).ToArray())));   // no hospital in Toronto
+            Refuse(g, Act(ActionType.Cure, 0, m: Mask(green.Take(4).ToArray())));   // no hospital in Toronto
             Do(g, Act(ActionType.Move, NYC));
-            Refuse(g, Act(ActionType.Cure, 0, m: Mask(green.Take(4).ToArray())));   // four cards are not enough
-            Do(g, Act(ActionType.Cure, 0, m: Mask(green.Take(5).ToArray())));
+            Refuse(g, Act(ActionType.Cure, 0, m: Mask(green.Take(3).ToArray())));   // three cards are not enough
+            Do(g, Act(ActionType.Cure, 0, m: Mask(green.Take(4).ToArray())));
             Assert.That(g.Cured[0], Is.True);
             Assert.That(g.Eradicated[0], Is.True, "no Green cubes on the board");
             Assert.That(g.Hand[p], Is.Empty);
             for (int s = 1; s < 3; s++) g.DebugSetCured(s);
-            g.DebugSetHand(p, RegionCities(3).Take(5).ToArray());
-            Do(g, Act(ActionType.Cure, 3, m: Mask(RegionCities(3).Take(5).ToArray())));
+            g.DebugSetHand(p, RegionCities(3).Take(4).ToArray());
+            Do(g, Act(ActionType.Cure, 3, m: Mask(RegionCities(3).Take(4).ToArray())));
             Assert.That(g.Won, Is.True);
             Assert.That(g.IsOver, Is.True);
             Assert.That(Legal(g), Is.Empty);
         }
 
         [Test]
-        public void Cure_offers_every_choice_of_five_cards_and_the_geneticist_may_use_one_other_colour()
+        public void The_cure_size_is_a_setting_and_version_1_needed_five()
+        {
+            var g = new OutbreakGame(new OutbreakConfig { Players = 2, Seed = 11, CureCards = 5, Roles = new[] { (int)Role.Builder, (int)Role.Sentinel } });
+            int p = g.Active;
+            var green = RegionCities(0);
+            g.DebugSetHand(p, green.Take(5).ToArray());
+            Refuse(g, Act(ActionType.Cure, 0, m: Mask(green.Take(4).ToArray())));
+            Do(g, Act(ActionType.Cure, 0, m: Mask(green.Take(5).ToArray())));
+        }
+
+        [Test]
+        public void Cure_offers_every_choice_of_cards_and_the_geneticist_may_use_one_other_colour()
         {
             var g = Quiet(Role.Builder, Role.Sentinel);
             int p = g.Active;
             g.DebugSetHand(p, RegionCities(1).Take(6).ToArray());
-            Assert.That(Legal(g).Count(a => a.Type == ActionType.Cure), Is.EqualTo(6), "C(6,5)");
+            Assert.That(Legal(g).Count(a => a.Type == ActionType.Cure), Is.EqualTo(15), "C(6,4)");
 
             var h = Quiet(Role.Geneticist, Role.Sentinel);
             if (h.Role[h.Active] != (int)Role.Geneticist) h = PassTurn(h);
             int gp = h.Active;
-            var four = RegionCities(1).Take(4).ToArray();
-            h.DebugSetHand(gp, four.Concat(new[] { Sydney }).ToArray());
-            Do(h, Act(ActionType.Cure, 1, m: Mask(four.Concat(new[] { Sydney }).ToArray())));
+            var three = RegionCities(1).Take(3).ToArray();
+            h.DebugSetHand(gp, three.Concat(new[] { Sydney }).ToArray());
+            Do(h, Act(ActionType.Cure, 1, m: Mask(three.Concat(new[] { Sydney }).ToArray())));
             Assert.That(h.Cured[1], Is.True);
         }
 

@@ -1,0 +1,8 @@
+5-6 player variants (rules v2 candidate: CureCards=4, track 2/2/2/3/3/4/4, 5 surges, balanced team, 1000 games each)
+players 5 starting hand 2: games 1000: won 110 (11.0%), lost to outbreaks 60.4%, to cubes 22.0%, to the player deck 6.6%, truncated 0
+players 6 starting hand 2: games 1000: won 44 (4.4%), lost to outbreaks 67.3%, to cubes 20.4%, to the player deck 7.9%, truncated 0
+players 5 starting hand 3: games 1000: won 134 (13.4%), lost to outbreaks 58.9%, to cubes 21.1%, to the player deck 6.6%, truncated 0
+players 6 starting hand 3: games 1000: won 47 (4.7%), lost to outbreaks 66.2%, to cubes 21.1%, to the player deck 8.0%, truncated 0
+
+4 players for comparison:
+games 1000: won 211 (21.1%), lost to outbreaks 61.0%, to cubes 14.6%, to the player deck 3.3%, truncated 0

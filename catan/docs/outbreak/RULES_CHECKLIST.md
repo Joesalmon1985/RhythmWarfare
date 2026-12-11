@@ -42,7 +42,7 @@ but no targeted test; **not implemented** = not in the engine.
 | 8 | Build hospital; with all 6 placed, move one | `ActionMoves`, `PlaceHospital` | `Hospital_hop_and_building_hospitals_with_the_six_hospital_limit`; validation (494 moves) | implemented |
 | 8 | Treat 1 cube, or all once cured | `Apply` (Treat) | `Treat_removes_one_cube_or_all_once_cured…` | implemented |
 | 8 | Share the current city's card, give or take | `ActionMoves`, `Transfer` | `Share_gives_or_takes…` | implemented |
-| 8 | Cure: 5 cards of a colour at a hospital; every 5-card choice offered | `CureMoves` | `Cure_needs_a_hospital…`, `Cure_offers_every_choice…` | implemented |
+| 8 | Cure: 4 cards (version 1: 5; a setting) of a colour at a hospital; every choice of cards offered | `CureMoves` | `Cure_needs_a_hospital…`, `The_cure_size_is_a_setting…`, `Cure_offers_every_choice…` | implemented |
 | 8 | Pass ends the action step | `Apply` (Pass) | `Pass_ends_the_action_step` | implemented |
 | 8 | Eradication: cured and no cubes on the board | `CheckEradication` | `Treat_removes_one_cube_or_all_once_cured_and_eradication_follows`, `Cure_needs…` | implemented |
 | 9 | Events cost no action; go to the player discard | `PlayEvent` | `Events_cost_no_action…` | implemented |

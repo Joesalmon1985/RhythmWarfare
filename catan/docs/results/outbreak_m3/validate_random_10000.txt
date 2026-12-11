@@ -1,0 +1,6 @@
+Outbreak random-play validation: 10000 games in 1.1 s
+games 10000, actions 563676, invariant checks 563676, illegal probes 106705
+won 2, lost to outbreaks 3809, to cubes 2861, to the player deck 3328, truncated 0
+surges 29268, outbreaks 3056679, cures 990, eradications 9, events played 32269, placements prevented 156149, hospitals moved 496
+actions by type: Move 178282, DirectFlight 131373, OpenFlight 9831, HospitalHop 5632, BuildHospital 7483, Treat 90560, Give 1461, Take 2357, Cure 990, CoordinatorMove 32591, CoordinatorSwap 6408, Pass 57475, PlayEvent 32269, Discard 6964
+failures 0

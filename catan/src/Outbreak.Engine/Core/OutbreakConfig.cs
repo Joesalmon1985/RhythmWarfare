@@ -10,9 +10,9 @@ namespace Outbreak.Core
         public int HandLimit = 7;
         public int CubesPerStrain = 24;
         public int Hospitals = 6;
-        public int CureCards = 5;
+        public int CureCards = 4;              // rules version 2 (version 1: 5); see docs/outbreak/BALANCE.md
         public int OutbreakLimit = 8;
-        public int[] SpreadTrack = { 2, 2, 3, 3, 3, 4, 4 };
+        public int[] SpreadTrack = { 2, 2, 2, 3, 3, 4, 4 };   // rules version 2 (version 1: 2,2,3,3,3,4,4)
         /// <summary>Starting hand size by player count (index = players). 5-6 players are an adaptation.</summary>
         public int[] StartingHand = { 0, 0, 4, 3, 2, 2, 2 };
         /// <summary>Optional fixed roles, one per player (Role values). Null: dealt at random from the seed.</summary>
