@@ -37,6 +37,9 @@ namespace Outbreak.Core
         GameOver,
     }
 
+    /// <summary>Which intervention point an <see cref="Phase.EventWindow"/> is (RULES section 9).</summary>
+    public enum WindowPoint { None, AfterActions, BetweenDraws, Recycle, BeforeSpread }
+
     public enum ActionType : byte
     {
         Move,            // Arg = city
@@ -58,6 +61,8 @@ namespace Outbreak.Core
     /// <summary>One decision. Small value type; Mask is a set of card ids (bit i = card i).</summary>
     public readonly struct OAction : IEquatable<OAction>
     {
+        /// <summary>Number of <see cref="ActionType"/> values.</summary>
+        public const int TypeCount = (int)ActionType.Discard + 1;
         public readonly ActionType Type;
         public readonly int Arg, Arg2, Arg3, Arg4;
         public readonly ulong Mask;

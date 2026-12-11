@@ -1,0 +1,24 @@
+balanced: games 1000: won 49 (4.9%), lost to outbreaks 68.5%, to cubes 24.3%, to the player deck 2.3%, truncated 0
+balanced: means: turns 15.1, cures 1.55, eradications 0.05, outbreaks 7.20, cubes treated 27.1, actions 126.9, shares 3.09, hospitals built 0.98, events 2.21, cubes prevented 1.6
+balanced: time per game 48.8 ms
+balanced:   2 players: 334 games, won 8.4%
+balanced:   3 players: 333 games, won 5.4%
+balanced:   4 players: 333 games, won 0.9%
+containment: games 1000: won 59 (5.9%), lost to outbreaks 53.8%, to cubes 19.4%, to the player deck 20.9%, truncated 0
+containment: means: turns 19.4, cures 1.60, eradications 0.07, outbreaks 6.51, cubes treated 44.9, actions 171.0, shares 1.72, hospitals built 1.27, events 2.65, cubes prevented 1.8
+containment: time per game 60.4 ms
+containment:   2 players: 334 games, won 12.6%
+containment:   3 players: 333 games, won 5.1%
+containment:   4 players: 333 games, won 0.0%
+research: games 1000: won 7 (0.7%), lost to outbreaks 68.8%, to cubes 30.4%, to the player deck 0.1%, truncated 0
+research: means: turns 11.5, cures 1.02, eradications 0.04, outbreaks 7.23, cubes treated 14.5, actions 93.4, shares 2.71, hospitals built 0.71, events 1.67, cubes prevented 1.0
+research: time per game 39.0 ms
+research:   2 players: 334 games, won 1.5%
+research:   3 players: 333 games, won 0.6%
+research:   4 players: 333 games, won 0.0%
+random: games 1000: won 0 (0.0%), lost to outbreaks 54.1%, to cubes 45.9%, to the player deck 0.0%, truncated 0
+random: means: turns 7.9, cures 0.00, eradications 0.00, outbreaks 6.86, cubes treated 1.6, actions 30.7, shares 0.03, hospitals built 0.60, events 2.08, cubes prevented 0.6
+random: time per game 1.1 ms
+random:   2 players: 334 games, won 0.0%
+random:   3 players: 333 games, won 0.0%
+random:   4 players: 333 games, won 0.0%

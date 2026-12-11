@@ -47,12 +47,28 @@ namespace Outbreak.Core
         public int ActionCount { get; private set; }
         /// <summary>Lockdowns played for the next spread step that has not started yet.</summary>
         public int LockdownPending { get; private set; }
+        /// <summary>
+        /// How many cards on top of the infection deck are publicly known as a set: after a surge recycles the
+        /// discard pile on top, everyone knows which cities those are (not their order). Drawn from the top first.
+        /// </summary>
+        public int InfectionKnownTop { get; private set; }
+        /// <summary>The intervention point of the current event window (None outside windows).</summary>
+        public WindowPoint Window => Phase != Phase.EventWindow || _window == null ? WindowPoint.None
+            : _afterWindow == Step.Recycle ? WindowPoint.Recycle
+            : _afterWindow == Step.SpreadCard ? WindowPoint.BeforeSpread
+            : _drawsLeft >= 2 ? WindowPoint.AfterActions : WindowPoint.BetweenDraws;
+        /// <summary>Spread cards still to come this turn (during the spread step), else -1.</summary>
         public int SpreadsLeftThisTurn => _step == Step.SpreadWindow || _step == Step.SpreadCard ? _spreadsLeft : -1;
-        public readonly List<OEvent> Log = new List<OEvent>(1024);
+        public readonly List<OEvent> Log = new List<OEvent>();
+        /// <summary>
+        /// Planning copies only: stop when the action step ends instead of drawing (Phase becomes GameOver while
+        /// <see cref="IsOver"/> stays false). Never set on a real game.
+        /// </summary>
+        public bool HaltAfterActions;
 
         // ---- statistics (for the laboratory)
         public int CubesTreated, Shares, HospitalsBuilt, EventsPlayed, CuresDiscovered, CubesPrevented;
-        public readonly int[] ActionsByType = new int[Enum.GetValues(typeof(ActionType)).Length];
+        public readonly int[] ActionsByType = new int[OAction.TypeCount];
 
         // ---- turn machinery
         private Step _step;
@@ -60,7 +76,7 @@ namespace Outbreak.Core
         private List<int> _window;
         private int _windowPos;
         private Step _afterWindow;
-        private readonly List<OAction> _scratch = new List<OAction>(256);
+        private List<OAction> _scratch;   // created on first use (planning copies rarely need it)
 
         public OutbreakGame(OutbreakConfig config)
         {
@@ -79,6 +95,58 @@ namespace Outbreak.Core
             for (int s = 0; s < Strain.Count; s++) Supply[s] = Config.CubesPerStrain;
             Setup();
         }
+
+        /// <summary>Deep copy. The copy's generator continues from <paramref name="rngState"/>.</summary>
+        private OutbreakGame(OutbreakGame g, ulong rngState)
+        {
+            Config = g.Config; N = g.N; _rng = new Rng(rngState);
+            Role = (int[])g.Role.Clone(); Location = (int[])g.Location.Clone();
+            Hand = new List<int>[N];
+            for (int p = 0; p < N; p++) Hand[p] = new List<int>(g.Hand[p]);
+            Cubes = (int[,])g.Cubes.Clone();
+            Array.Copy(g.Supply, Supply, Supply.Length); Array.Copy(g.Cured, Cured, Cured.Length); Array.Copy(g.Eradicated, Eradicated, Eradicated.Length);
+            Hospital = (bool[])g.Hospital.Clone(); Quarantined = (bool[])g.Quarantined.Clone();
+            HospitalsPlaced = g.HospitalsPlaced;
+            PlayerDeck.AddRange(g.PlayerDeck); PlayerDiscard.AddRange(g.PlayerDiscard);
+            InfectionDeck.AddRange(g.InfectionDeck); InfectionDiscard.AddRange(g.InfectionDiscard);
+            InfectionKnownTop = g.InfectionKnownTop;
+            SpreadIndex = g.SpreadIndex; Outbreaks = g.Outbreaks; SurgesDrawn = g.SurgesDrawn; Turn = g.Turn; Active = g.Active;
+            FirstPlayer = g.FirstPlayer; ActionsLeft = g.ActionsLeft; Phase = g.Phase; CurrentPlayer = g.CurrentPlayer;
+            Won = g.Won; Defeat = g.Defeat; Truncated = g.Truncated; ActionCount = g.ActionCount; LockdownPending = g.LockdownPending;
+            CubesTreated = g.CubesTreated; Shares = g.Shares; HospitalsBuilt = g.HospitalsBuilt; EventsPlayed = g.EventsPlayed;
+            CuresDiscovered = g.CuresDiscovered; CubesPrevented = g.CubesPrevented;
+            Array.Copy(g.ActionsByType, ActionsByType, ActionsByType.Length);
+            _step = g._step; _drawsLeft = g._drawsLeft; _spreadsLeft = g._spreadsLeft;
+            _window = g._window == null ? null : new List<int>(g._window);
+            _windowPos = g._windowPos; _afterWindow = g._afterWindow;
+            HaltAfterActions = g.HaltAfterActions;
+        }
+
+        /// <summary>
+        /// A copy for planning in which everything hidden is re-randomised: the player deck and the unknown part of the
+        /// infection deck are shuffled (the publicly known top set is shuffled among itself), and the generator is
+        /// reseeded. Nothing about the real hidden order can be learnt from it. The copy records no events.
+        /// </summary>
+        public OutbreakGame Sandbox(ulong seed)
+        {
+            var cfg = Config.Clone(); cfg.RecordEvents = false;
+            var c = new OutbreakGame(this, Rng.Mix(seed, 0x5A4DB0UL), cfg);
+            var r = new Rng(Rng.Mix(seed, 77));
+            // Sort first, so the copy depends only on which cards are where, never on their real order.
+            c.PlayerDeck.Sort(); r.Shuffle(c.PlayerDeck);
+            int known = c.InfectionKnownTop, n = c.InfectionDeck.Count;
+            var unknown = c.InfectionDeck.GetRange(0, n - known);
+            var top = c.InfectionDeck.GetRange(n - known, known);
+            unknown.Sort(); top.Sort();
+            r.Shuffle(unknown); r.Shuffle(top);
+            c.InfectionDeck.Clear(); c.InfectionDeck.AddRange(unknown); c.InfectionDeck.AddRange(top);
+            return c;
+        }
+
+        private OutbreakGame(OutbreakGame g, ulong rngState, OutbreakConfig cfg) : this(g, rngState) { Config = cfg; }
+
+        /// <summary>An exact copy, hidden order and generator included (tests and the runner's own bookkeeping only).</summary>
+        public OutbreakGame Clone() => new OutbreakGame(this, _rng.State, Config.Clone());
 
         private void Setup()
         {
@@ -252,6 +320,7 @@ namespace Outbreak.Core
                         _step = Step.AfterActions;
                         break;
                     case Step.AfterActions:
+                        if (HaltAfterActions) { Phase = Phase.GameOver; CurrentPlayer = -1; return; }   // planning copies only
                         _drawsLeft = 2;
                         if (PlayerDeck.Count < 2) { Lose(Defeat.PlayerDeck); break; }
                         OpenWindow(Step.Draw);
@@ -274,6 +343,7 @@ namespace Outbreak.Core
                     case Step.Recycle:
                         _rng.Shuffle(InfectionDiscard);
                         InfectionDeck.AddRange(InfectionDiscard);   // on top
+                        InfectionKnownTop = InfectionDiscard.Count;
                         InfectionDiscard.Clear();
                         if (_drawsLeft > 0) OpenWindow(Step.Draw); else _step = Step.Draw;
                         break;
@@ -292,6 +362,7 @@ namespace Outbreak.Core
                         {
                             RefillInfectionDeck();
                             int city = Pop(InfectionDeck);
+                            if (InfectionKnownTop > 0) InfectionKnownTop--;
                             InfectionDiscard.Add(city);
                             _spreadsLeft--;
                             Place(city, Net.Region[city], 1);
@@ -319,6 +390,7 @@ namespace Outbreak.Core
             RefillInfectionDeck();
             int city = InfectionDeck[0];   // bottom card
             InfectionDeck.RemoveAt(0);
+            if (InfectionKnownTop > InfectionDeck.Count) InfectionKnownTop = InfectionDeck.Count;
             InfectionDiscard.Add(city);
             Record(OEventType.Surge, Active, city, SpreadRate, 0);
             Place(city, Net.Region[city], 3);
@@ -330,6 +402,7 @@ namespace Outbreak.Core
             if (InfectionDeck.Count > 0) return;
             _rng.Shuffle(InfectionDiscard);
             InfectionDeck.AddRange(InfectionDiscard);
+            InfectionKnownTop = InfectionDeck.Count;
             InfectionDiscard.Clear();
         }
 
@@ -521,6 +594,7 @@ namespace Outbreak.Core
 
         public bool IsLegal(OAction a)
         {
+            if (_scratch == null) _scratch = new List<OAction>(64);
             GetLegalActions(_scratch);
             foreach (var x in _scratch) if (x.Equals(a)) return true;
             return false;
@@ -532,6 +606,16 @@ namespace Outbreak.Core
         public bool Apply(OAction a)
         {
             if (!IsLegal(a)) return false;
+            ApplyTrusted(a);
+            return true;
+        }
+
+        /// <summary>
+        /// Applies an action already known to be legal (taken from <see cref="GetLegalActions"/> in this state),
+        /// skipping the check. For planners working on a <see cref="Sandbox"/>; anything else should call Apply.
+        /// </summary>
+        public void ApplyTrusted(OAction a)
+        {
             int p = CurrentPlayer;
             ActionCount++;
             ActionsByType[(int)a.Type]++;
@@ -584,7 +668,6 @@ namespace Outbreak.Core
                 case ActionType.Discard: DiscardCard(p, a.Arg, true); break;
             }
             Advance();
-            return true;
         }
 
         private void MovePawn(int p, int to, ActionType how)
@@ -653,7 +736,7 @@ namespace Outbreak.Core
             ulong h = 1469598103934665603UL;
             void M(long v) { h = (h ^ (ulong)v) * 1099511628211UL; }
             M(Turn); M(Active); M(ActionsLeft); M((int)Phase); M(CurrentPlayer); M(Outbreaks); M(SpreadIndex); M(SurgesDrawn);
-            M(HospitalsPlaced); M(Won ? 1 : 0); M((int)Defeat); M(Truncated ? 1 : 0); M(LockdownPending); M((long)_rng.State);
+            M(HospitalsPlaced); M(Won ? 1 : 0); M((int)Defeat); M(Truncated ? 1 : 0); M(LockdownPending); M(InfectionKnownTop); M((long)_rng.State);
             for (int p = 0; p < N; p++) { M(Role[p]); M(Location[p]); M(-1); foreach (int c in Hand[p]) M(c); }
             for (int c = 0; c < Net.CityCount; c++) { M(Hospital[c] ? 1 : 0); M(Quarantined[c] ? 1 : 0); for (int s = 0; s < Strain.Count; s++) M(Cubes[c, s]); }
             for (int s = 0; s < Strain.Count; s++) { M(Supply[s]); M(Cured[s] ? 1 : 0); M(Eradicated[s] ? 1 : 0); }

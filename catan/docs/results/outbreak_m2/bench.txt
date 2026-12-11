@@ -1,0 +1,4 @@
+random         1810.8 games/s       54468 decisions/s  (1 thread, 4 players)
+balanced         45.4 games/s        6503 decisions/s  (1 thread, 4 players)
+containment      54.0 games/s       10519 decisions/s  (1 thread, 4 players)
+research         74.8 games/s        8266 decisions/s  (1 thread, 4 players)

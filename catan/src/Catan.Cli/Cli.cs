@@ -45,6 +45,8 @@ Commands:
               --seed N --out file. Compare with the Unity viewer's Catan > Determinism Report output.
   outbreak-validate  Outbreak (docs/outbreak/RULES.md) random-play validation: --games N (10000) across 2-6 players and
               4-6 surges, invariant checks after every action, illegal-action probes, replay of every game.  --threads N
+              --policies list: the same checks on games played by those AIs.
+  outbreak-play / outbreak-batch / outbreak-replay / outbreak-bench   Outbreak laboratory (see docs/outbreak/AI.md).
 
 Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 

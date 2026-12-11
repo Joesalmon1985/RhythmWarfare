@@ -54,7 +54,7 @@ but no targeted test; **not implemented** = not in the engine.
 | 9 | Rapid Response: up to 2 cubes, any strains, one city | `EventMoves`, `PlayEvent` | `Events_cost_no_action…`, `A_window_opens…` | implemented |
 | 10 | Victory: all four cured, checked at once | `Apply` (Cure) | `Cure_needs_a_hospital…_and_four_cures_win` | implemented (no random-play wins; see below) |
 | 10 | Safety limit 400 turns: truncated, never won | `Advance` (`EndTurn`) | `The_safety_limit_truncates_without_a_winner` | implemented |
-| 11 | Hands public, deck orders hidden | – | – | **not implemented**: no observation class yet (M2, with the AIs) |
+| 11 | Hands public, deck orders hidden | `Core/OutbreakObservation.cs`, `Sandbox` | `Observations_do_not_depend_on_hidden_deck_order`, `Heuristic_decisions_are_the_same_whatever_the_hidden_order` | implemented (M2) |
 | – | Determinism: same seed and actions, same state | `StateHash` | `Same_seed_same_game…`; validation replays every game | implemented |
 | – | Illegal actions refused without changing state | `Apply`/`IsLegal` | `Refuse` in every rules test; validation probes (104,525) | implemented |
 

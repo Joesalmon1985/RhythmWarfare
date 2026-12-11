@@ -62,6 +62,9 @@ dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll hashes --games 25            
 dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll outbreak-validate --games 10000      # the Outbreak game's rules engine (docs/outbreak/)
 ```
 
+The Outbreak game has its own laboratory commands (`outbreak-play`, `outbreak-batch`, `outbreak-replay`,
+`outbreak-bench`, `outbreak-validate`); see `docs/outbreak/AI.md`.
+
 Results recorded on the build machine are in `docs/results/`.
 
 ## 5. Training a neural network
