@@ -1,0 +1,4 @@
+nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin 3p 54.1% (fair 33.3%)  4p 51.5% (fair 25.0%)  5p 37.9% (fair 20.0%)  6p 35.7% (fair 16.7%)  ratio 1.93
+balanced                     3p 37.4% (fair 33.3%)  4p 28.0% (fair 25.0%)  5p 23.3% (fair 20.0%)  6p 19.4% (fair 16.7%)  ratio 1.14
+development                  3p 41.4% (fair 33.3%)  4p 32.6% (fair 25.0%)  5p 23.6% (fair 20.0%)  6p 19.4% (fair 16.7%)  ratio 1.22
+expansionist                 3p 22.2% (fair 33.3%)  4p 15.2% (fair 25.0%)  5p 12.5% (fair 20.0%)  6p 10.6% (fair 16.7%)  ratio 0.63

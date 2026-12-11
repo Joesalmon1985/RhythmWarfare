@@ -1,0 +1,33 @@
+Validation: 10000 games over 3-6 players, random line-ups from [random, balanced, expansionist, development], seed 20261210
+Invariant checks: 4,171,778 (after every action)  illegal-action probe rounds: 828,293  replays verified: 10000
+Failures: 0
+
+Games: 10000  completed with a winner: 10000  truncated (no winner): 0
+Average turns: 62.3  average decisions: 417
+Invalid actions attempted by policies: 0  rejected by engine (incl. those): 7052995
+Throughput: 2386.1 games/s, 995446 decisions/s (4.19 s wall)
+
+Win rate by policy (wins / seats played):
+  balanced         3802 / 11146  =  34.1%   avg final VP 7.97
+  development      3546 / 11257  =  31.5%   avg final VP 7.70
+  expansionist     2597 / 11169  =  23.3%   avg final VP 7.49
+  random             55 / 11428  =   0.5%   avg final VP 2.46
+
+Win rate by seating position (1st = the player who places and moves first):
+  3 players (2500 games): 1st 32.4% 2nd 34.7% 3rd 33.0%
+  4 players (2500 games): 1st 24.0% 2nd 25.5% 3rd 25.8% 4th 24.7%
+  5 players (2500 games): 1st 21.2% 2nd 19.3% 3rd 19.8% 4th 19.8% 5th 19.9%
+  6 players (2500 games): 1st 16.4% 2nd 16.4% 3rd 18.0% 4th 17.1% 5th 16.5% 6th 15.6%
+
+Per player per game (averages):
+  roads 6.36  settlements 3.67  cities 1.68
+  dev cards bought 2.66  played 1.47
+  resources produced 49.8  spent on building 31.0  discarded 5.6
+  trades proposed 10.41  completed 3.31 (as proposer or partner: 6.62)  maritime 4.33
+  robber moves 3.37  cards stolen 3.02
+  final VP 6.45
+
+  3 players: 2500 games, 0 truncated, avg turns 66.9
+  4 players: 2500 games, 0 truncated, avg turns 66.9
+  5 players: 2500 games, 0 truncated, avg turns 56.7
+  6 players: 2500 games, 0 truncated, avg turns 58.7
