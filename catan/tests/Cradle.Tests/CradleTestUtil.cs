@@ -1,3 +1,4 @@
+#nullable enable
 using Cradle.Core;
 
 namespace Cradle.Tests;
