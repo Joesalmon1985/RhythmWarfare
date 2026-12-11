@@ -56,6 +56,16 @@ namespace CatanOutbreak.World
         public double TrailMetres = 12;          // a CATAN trail inside a city's cluster (the two camps of a district)
         public double PatchRatio = 0.95;         // patch radius / trail
         public double MaxClusterShare = 0.45;    // a cluster's radius at most this share of the distance to the nearest city
+        public bool PullTogether = true;         // shorten long connections (owner, 11 Dec); false = cities at their exact real positions
+        public double LongestConnection = 22;    // connections longer than this (projected degrees, ~2,400 km) are pulled in to it
+        public double MinCitySpacing = 5;        // no two cities closer than this (degrees); Berlin-Vienna is 5.0 in reality
+        public int RelaxIterations = 3000;
+        public double OceanGap = 12;
+        public double ShapeRadius = 32;
+        public double ShapeHold = 0.2;          // stiffness of a region's shape
+        public double LatitudeHold = 0.02;
+        public double LinkPull = 4;            // strength of the pull on long links       // pull back to the real latitude
+        public bool PullCatanTrails = false;     // CATAN trails join districts the island mapping made adjacent (e.g. Addis Ababa-Sydney); pulling on them scrambles the map          // cities this close in reality (degrees) keep their real distance: regions keep their shape             // the widest east-west gap between cities (the Pacific) is cut to this (degrees)
     }
 
     /// <summary>
@@ -72,7 +82,8 @@ namespace CatanOutbreak.World
         public readonly BoardTopology Topo;
         public readonly bool Extended;
         public readonly double MetresPerDegree;
-        /// <summary>City positions in metres: exactly the projected real positions.</summary>
+        public readonly bool PulledTogether;
+        /// <summary>City positions in metres: the real positions, with long connections pulled in (LayoutOptions.PullTogether).</summary>
         public readonly P2[] City;
         /// <summary>Camp positions (CATAN vertices), in their city's cluster.</summary>
         public readonly P2[] Spot;
@@ -110,10 +121,27 @@ namespace CatanOutbreak.World
 
         public WorldLayout(IslandMap map, LayoutOptions o)
         {
-            Map = map; Topo = map.Topo; Extended = map.Extended; MetresPerDegree = o.MetresPerDegree;
+            Map = map; Topo = map.Topo; Extended = map.Extended; MetresPerDegree = o.MetresPerDegree; PulledTogether = o.PullTogether;
             int nc = map.Vertices.Length, nv = Topo.VertexCount;
             City = new P2[nc];
-            for (int c = 0; c < nc; c++) City[c] = Project(c) * o.MetresPerDegree;
+            var deg = Enumerable.Range(0, nc).Select(Project).ToArray();
+            double spanDeg = 360 * Cos30;
+            if (o.PullTogether) Relax(map, o, deg, ref spanDeg);
+            Span = spanDeg * o.MetresPerDegree;
+            // One period: wrap every city into [0, Span), put the seam in the middle of the widest gap, and shift the
+            // cities west of the seam one circumference east so all lie in [SeamX, SeamX + Span).
+            for (int c = 0; c < nc; c++)
+            {
+                double x = (deg[c].X * o.MetresPerDegree) % Span;
+                if (x < 0) x += Span;
+                City[c] = new P2(x, deg[c].Z * o.MetresPerDegree);
+            }
+            var xs = City.Select(c => c.X).OrderBy(x => x).ToArray();
+            double gap = xs[0] + Span - xs[xs.Length - 1], seam = xs[xs.Length - 1] + gap / 2;
+            for (int i = 1; i < xs.Length; i++)
+                if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; seam = xs[i - 1] + gap / 2; }
+            SeamX = seam >= Span ? seam - Span : seam;
+            for (int c = 0; c < nc; c++) if (City[c].X < SeamX) City[c] = new P2(City[c].X + Span, City[c].Z);
 
             var board = new P2[nv];
             for (int v = 0; v < nv; v++) board[v] = new P2(Topo.VertexX[v], -Topo.VertexY[v]);   // north up
@@ -150,17 +178,156 @@ namespace CatanOutbreak.World
                 Trails.Add(new Trail(e, a, b, map.DistrictOfVertex[a] == map.DistrictOfVertex[b]));
             }
 
-            Span = 360 * Cos30 * o.MetresPerDegree;
-            var xs = City.Select(c => c.X).OrderBy(x => x).ToArray();
-            double gap = xs[0] + Span - xs[xs.Length - 1], seam = xs[xs.Length - 1] + gap / 2;
-            for (int i = 1; i < xs.Length; i++)
-                if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; seam = xs[i - 1] + gap / 2; }
-            SeamX = seam > xs[xs.Length - 1] ? seam - Span : seam;
             var net = Network.World;
             for (int i = 0; i < net.LinkCount; i++)
                 Routes.Add(new Route(City[net.LinkA[i]], Unwrap(City[net.LinkA[i]], City[net.LinkB[i]]), true, net.LinkA[i], net.LinkB[i]));
             foreach (var t in Trails)
                 if (!t.InsideDistrict) Routes.Add(new Route(Spot[t.SpotA], Unwrap(Spot[t.SpotA], Spot[t.SpotB]), false, t.SpotA, t.SpotB));
+        }
+
+        /// <summary>
+        /// Pull far-apart connected cities closer (owner request): every Outbreak link and every pair of districts joined
+        /// by a CATAN trail is a spring that only pulls when it is longer than LongestConnection; shorter connections
+        /// keep their real length, so local geography is kept; no two cities come closer than MinCitySpacing (or their
+        /// real distance if already closer); a weak pull to the real latitude keeps north and south recognisable. In six
+        /// rounds the world's east-west circumference is shortened by cutting the widest gap between cities (the Pacific
+        /// at first) down to OceanGap, which shortens the links across it without moving any city relative to its
+        /// neighbours, and then the springs relax.
+        /// Positions and circumference are in projected degrees. Deterministic.
+        /// </summary>
+        private static void Relax(IslandMap map, LayoutOptions o, P2[] pos, ref double span)
+        {
+            int n = pos.Length;
+            var spring = new bool[n, n];
+            var net = Network.World;
+            for (int i = 0; i < net.LinkCount; i++) { spring[net.LinkA[i], net.LinkB[i]] = spring[net.LinkB[i], net.LinkA[i]] = true; }
+            if (o.PullCatanTrails)
+            {
+                var topo = map.Topo;
+                for (int e = 0; e < topo.EdgeCount; e++)
+                {
+                    int a = map.DistrictOfVertex[topo.EdgeA[e]], b = map.DistrictOfVertex[topo.EdgeB[e]];
+                    if (a != b) spring[a, b] = spring[b, a] = true;
+                }
+            }
+            double Delta(P2 a, P2 b, double sp, out double dx, out double dz)
+            {
+                dx = b.X - a.X;
+                if (dx > sp / 2) dx -= sp; else if (dx < -sp / 2) dx += sp;
+                dz = b.Z - a.Z;
+                return Math.Sqrt(dx * dx + dz * dz);
+            }
+            var rest = new double[n, n];
+            var shape = new bool[n, n];
+            var offset = new P2[n, n];
+            for (int a = 0; a < n; a++)
+                for (int b = 0; b < n; b++)
+                {
+                    double d = Delta(pos[a], pos[b], span, out double ox, out double oz);
+                    offset[a, b] = new P2(ox, oz);
+                    shape[a, b] = d < o.ShapeRadius;                    // a region's own shape: hold the real offset (distance and direction)
+                    rest[a, b] = spring[a, b] ? Math.Min(d, o.LongestConnection) : Math.Min(d, o.MinCitySpacing);
+                }
+            var realZ = pos.Select(q => q.Z).ToArray();
+            // Linked cities whose compass order is clear in reality (8 degrees or more apart) keep it: a hard constraint.
+            var compass = new List<(int a, int b, bool x, int sign)>();
+            var cap = new List<(int a, int b, double max)>();     // no link ends up longer than it really is
+            for (int i = 0; i < net.LinkCount; i++)
+            {
+                int a = net.LinkA[i], b = net.LinkB[i];
+                cap.Add((a, b, Math.Sqrt(offset[a, b].X * offset[a, b].X + offset[a, b].Z * offset[a, b].Z)));
+            }
+            for (int i = 0; i < net.LinkCount; i++)
+            {
+                int a = net.LinkA[i], b = net.LinkB[i];
+                if (Math.Abs(offset[a, b].X) >= 8) compass.Add((a, b, true, Math.Sign(offset[a, b].X)));
+                if (Math.Abs(offset[a, b].Z) >= 8) compass.Add((a, b, false, Math.Sign(offset[a, b].Z)));
+            }
+            // Each city's step is divided by how many pairs act on it, so the iteration stays stable.
+            var weight = new double[n];
+            for (int a = 0; a < n; a++)
+            {
+                weight[a] = 1;
+                for (int b = 0; b < n; b++) if (a != b && (shape[a, b] || spring[a, b])) weight[a] += 1;
+            }
+            var move = new P2[n];
+            const int rounds = 6;
+            for (int round = 0; round < rounds; round++)
+            {
+                // Rotate the ring so its widest gap is at the end, then cut that gap down to OceanGap.
+                double sp = span;
+                var xs = pos.Select(q => ((q.X % sp) + sp) % sp).ToArray();
+                var order = Enumerable.Range(0, n).OrderBy(i => xs[i]).ToArray();
+                int after = order[0]; double gap = xs[order[0]] + span - xs[order[n - 1]];
+                for (int k = 1; k < n; k++)
+                    if (xs[order[k]] - xs[order[k - 1]] > gap) { gap = xs[order[k]] - xs[order[k - 1]]; after = order[k]; }
+                double start = xs[after];
+                for (int c = 0; c < n; c++) pos[c] = new P2(((xs[c] - start) % span + span) % span, pos[c].Z);
+                span -= Math.Max(0, gap - o.OceanGap);
+                for (int it = 0; it < o.RelaxIterations / rounds; it++)
+                {
+                    for (int c = 0; c < n; c++) move[c] = new P2(0, 0);
+                    for (int a = 0; a < n; a++)
+                        for (int b = a + 1; b < n; b++)
+                        {
+                            double len = Delta(pos[a], pos[b], span, out double dx, out double dz);
+                            if (shape[a, b])
+                            {
+                                var e = (new P2(dx, dz) - offset[a, b]) * o.ShapeHold;
+                                move[a] = move[a] + e; move[b] = move[b] - e;
+                                continue;
+                            }
+                            double err = len - rest[a, b];
+                            // Long links only pull (down to LongestConnection); other pairs only push apart.
+                            if (spring[a, b] ? err <= 0 : err >= 0) continue;
+                            if (len < 1e-9) continue;
+                            var f = new P2(dx / len * err, dz / len * err) * (spring[a, b] ? o.LinkPull : 0.5);
+                            move[a] = move[a] + f; move[b] = move[b] - f;
+                        }
+                    // A weak pull back to the real latitude keeps north and south recognisable.
+                    for (int c = 0; c < n; c++) pos[c] = pos[c] + (move[c] * (1.0 / weight[c]) + new P2(0, (realZ[c] - pos[c].Z) * o.LatitudeHold)) * 0.5;
+                    Constrain(pos, span, compass, cap, o.MinCitySpacing, rest);
+                }
+            }
+        }
+
+        /// <summary>Projection step: restore compass orders (with a 3-degree margin) and minimum spacing.</summary>
+        private static void Constrain(P2[] pos, double span, List<(int a, int b, bool x, int sign)> order, List<(int a, int b, double max)> cap, double minSpacing, double[,] rest)
+        {
+            foreach (var (a, b, max) in cap)
+            {
+                double dx = pos[b].X - pos[a].X;
+                if (dx > span / 2) dx -= span; else if (dx < -span / 2) dx += span;
+                double dz = pos[b].Z - pos[a].Z, len = Math.Sqrt(dx * dx + dz * dz);
+                if (len <= max) continue;
+                double k = (len - max) / 2 / len;
+                pos[a] = new P2(pos[a].X + dx * k, pos[a].Z + dz * k);
+                pos[b] = new P2(pos[b].X - dx * k, pos[b].Z - dz * k);
+            }
+            const double margin = 3;
+            foreach (var (a, b, isX, sign) in order)
+            {
+                double d = isX ? pos[b].X - pos[a].X : pos[b].Z - pos[a].Z;
+                if (isX) { if (d > span / 2) d -= span; else if (d < -span / 2) d += span; }
+                double short_ = margin - sign * d;
+                if (short_ <= 0) continue;
+                double h = short_ / 2 * sign;
+                if (isX) { pos[a] = new P2(pos[a].X - h, pos[a].Z); pos[b] = new P2(pos[b].X + h, pos[b].Z); }
+                else { pos[a] = new P2(pos[a].X, pos[a].Z - h); pos[b] = new P2(pos[b].X, pos[b].Z + h); }
+            }
+            int n = pos.Length;
+            for (int a = 0; a < n; a++)
+                for (int b = a + 1; b < n; b++)
+                {
+                    double need = Math.Min(minSpacing, rest[a, b] > 0 ? Math.Max(rest[a, b], 0) : minSpacing);
+                    double dx = pos[b].X - pos[a].X;
+                    if (dx > span / 2) dx -= span; else if (dx < -span / 2) dx += span;
+                    double dz = pos[b].Z - pos[a].Z, len = Math.Sqrt(dx * dx + dz * dz);
+                    if (len >= need || len < 1e-9) continue;
+                    double k = (need - len) / 2 / len;
+                    pos[a] = new P2(pos[a].X - dx * k, pos[a].Z - dz * k);
+                    pos[b] = new P2(pos[b].X + dx * k, pos[b].Z + dz * k);
+                }
         }
 
         /// <summary>The copy of <paramref name="to"/> (shifted by a world width if need be) nearest <paramref name="from"/>.</summary>
@@ -193,7 +360,7 @@ namespace CatanOutbreak.World
             double w = Span, h = City.Max(q => q.Z) - City.Min(q => q.Z);
             var inter = Routes.Where(r => !r.Link).Select(r => r.Length * KmPerMetre).OrderBy(x => x).ToArray();
             int squeezed = ClusterScale.Count(s => s < ClusterScale.Max() - 1e-9);
-            return $"{(Extended ? "extended (5-6 players)" : "base (3-4 players)")}: cities at true positions, world {w:0} m round (wraps east-west) x {h:0} m " +
+            return $"{(Extended ? "extended (5-6 players)" : "base (3-4 players)")}: {(PulledTogether ? "cities pulled together" : "cities at true positions")}, world {w:0} m round (wraps east-west) x {h:0} m " +
                    $"({MetresPerDegree} m per degree); {Patches.Count} hex patches for {Topo.HexCount} hexes; cluster radius " +
                    $"{ClusterRadius.Min():0}-{ClusterRadius.Max():0} m ({squeezed} cities squeezed by close neighbours); {Routes.Count} walkable routes; trails between cities: " +
                    $"median {inter[inter.Length / 2]:0} km, longest {inter[inter.Length - 1]:0} km";

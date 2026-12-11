@@ -34,10 +34,13 @@ namespace World.Tests
             var t = new WorldTerrain(WorldLayout.For(extended), g.Catan.Board.HexTerrain);
             foreach (var p in t.L.Patches)
                 Assert.That(t.GroundAt(p.Centre), Is.EqualTo((Ground)((int)Ground.Hills + (int)g.Catan.Board.HexTerrain[p.Hex])));
-            // Mid Pacific and mid South Atlantic stay sea.
-            double m = t.L.MetresPerDegree;
-            Assert.That(t.Land(new P2(-150 * WorldLayout.Cos30 * m, 0)), Is.LessThan(0));
-            Assert.That(t.Land(new P2(-15 * WorldLayout.Cos30 * m, -40 * m)), Is.LessThan(0));
+            // The open ocean north and south of all the land stays sea.
+            double south = t.L.City.Min(c => c.Z) - 130, north = t.L.City.Max(c => c.Z) + 130;
+            for (double x = t.L.SeamX; x < t.L.SeamX + t.L.Span; x += 50)
+            {
+                Assert.That(t.Land(new P2(x, south)), Is.LessThan(0));
+                Assert.That(t.Land(new P2(x, north)), Is.LessThan(0));
+            }
         }
 
         [TestCase(false)]

@@ -19,7 +19,7 @@ namespace CatanOutbreak.World
     /// Generated land around the true city positions (owner decision: no downloaded coastlines). Land = a disc around
     /// every city, wide land bridges along short routes and the triangles between mutually bridged cities ("natural"
     /// land); then broad desert (dunes) along every longer route, and sea channels narrower than 2 x CloseRadius and
-    /// enclosed seas smaller than MaxLakeArea filled with desert too, so every Outbreak link and every CATAN trail can
+    /// every sea enclosed by land filled with desert too, so every Outbreak link and every CATAN trail can
     /// be walked on dry land (no boats, no flights) and there are no thin strips of land. Coastlines are warped by
     /// seeded noise, never onto a route.
     /// The world wraps east-west (one period of LayoutOptions.MetresPerDegree x 360° x cos 30°, seam in the Pacific).
@@ -38,8 +38,6 @@ namespace CatanOutbreak.World
         public const double CityLand = 70, BridgeHalfWidth = 22, DesertHalfWidth = 45, RouteDry = 24, MaxBridgeDegrees = 30, CoastNoise = 22;
         /// <summary>Sea channels narrower than twice this are filled with desert.</summary>
         public const double CloseRadius = 40;
-        /// <summary>Enclosed seas smaller than this (square metres) are filled with desert.</summary>
-        public const double MaxLakeArea = 300 * 300;
         private const double FillCell = 6;
 
         // Desert fill raster over one period: 1 where channels / small seas were filled (plus a rim into the land).
@@ -81,7 +79,7 @@ namespace CatanOutbreak.World
 
         /// <summary>
         /// Rasterise the land (6 m cells, one period, wrapping in x), close it (fill sea narrower than 2 x CloseRadius)
-        /// and fill enclosed seas smaller than MaxLakeArea; the filled cells become desert.
+        /// and fill every enclosed sea; the filled cells become desert.
         /// </summary>
         private void BuildFill()
         {
@@ -121,7 +119,7 @@ namespace CatanOutbreak.World
                     foreach (int j in new[] { z * w + (x + 1) % w, z * w + (x + w - 1) % w, z > 0 ? i - w : -1, z < h - 1 ? i + w : -1 })
                         if (j >= 0 && !closed[j] && comp[j] < 0) { comp[j] = id; stack.Push(j); }
                 }
-                if (!edge && cells.Count * FillCell * FillCell < MaxLakeArea) foreach (int i in cells) closed[i] = true;
+                if (!edge) foreach (int i in cells) closed[i] = true;   // every enclosed sea becomes desert (owner)
                 id++;
             }
             // Filled = land now that was sea; widened by two cells into the old land so the seams are covered.
@@ -197,16 +195,20 @@ namespace CatanOutbreak.World
 
         private P2 Wrap(P2 p) => new P2(L.WrapX(p.X), p.Z);
 
-        /// <summary>Seeded noise that joins up across the seam (blended over the last 120 m of the period).</summary>
+        /// <summary>Seeded fractal noise that wraps exactly with the world (its lattice repeats once per circumference).</summary>
         private double PFbm(P2 p, double scale, int oct, int seed)
         {
-            double n = Noise.Fbm(p.X / scale, p.Z / scale, oct, seed);
-            double into = p.X - (L.SeamX + L.Span - 120);
-            if (into <= 0) return n;
-            double m = Noise.Fbm((p.X - L.Span) / scale, p.Z / scale, oct, seed);
-            double w = Math.Min(1, into / 120);
-            return n * (1 - w) + m * w;
+            int k = Math.Max(1, (int)Math.Round(L.Span / scale));
+            double eff = L.Span / k, x = (L.WrapX(p.X) - L.SeamX) / eff, z = p.Z / eff;
+            double sum = 0, amp = 1, norm = 0;
+            for (int o = 0; o < oct; o++)
+            {
+                sum += Noise.Value(x, z, seed + o * 31, k << o) * amp; norm += amp; amp *= 0.5; x *= 2; z *= 2;
+            }
+            return sum / norm;
         }
+
+        private double PValue(P2 p, double scale, int seed) => PFbm(p, scale, 1, seed);
 
         /// <summary>Distance to the nearest route's centre line (metres).</summary>
         public double RouteDistance(P2 p)
@@ -221,9 +223,11 @@ namespace CatanOutbreak.World
         private double RawNatural(P2 p)
         {
             double best = double.NegativeInfinity;
-            foreach (var c in L.City) best = Math.Max(best, CityLand - P2.Distance(p, c));
+            foreach (var c in L.City) best = Math.Max(best, CityLand - L.WrappedDistance(p, c));
             foreach (var (a, b, half) in _bridges) best = Math.Max(best, half - SegmentDistance(p, a, b));
-            foreach (var (a, b, c) in _fills) if (InTriangle(p, a, b, c)) best = Math.Max(best, BridgeHalfWidth);
+            foreach (var (a, b, c) in _fills)
+                if (InTriangle(p, a, b, c) || InTriangle(new P2(p.X + L.Span, p.Z), a, b, c) || InTriangle(new P2(p.X - L.Span, p.Z), a, b, c))
+                    best = Math.Max(best, BridgeHalfWidth);
             return best;
         }
 
@@ -251,7 +255,7 @@ namespace CatanOutbreak.World
         {
             double far = -3 * CoastNoise;
             if (rawNatural < far && rawDesert < far && fill <= 0) { natural = rawNatural; return Math.Max(rawNatural, rawDesert); }
-            double nearCity = L.City.Min(c => P2.Distance(p, c));
+            double nearCity = L.City.Min(c => L.WrappedDistance(p, c));
             double warp = PFbm(p, 90, 3, 11) * CoastNoise;
             // Never warp the sea into a city's cluster.
             double keep = Math.Max(0, 1 - Math.Max(0, nearCity - 35) / 25);
@@ -271,8 +275,8 @@ namespace CatanOutbreak.World
             for (int i = 0; i < L.Patches.Count; i++)
             {
                 var pa = L.Patches[i];
-                double d = P2.Distance(p, pa.Centre);
-                double edge = pa.Radius * (1 + 0.12 * Noise.Value(p.X / 4, p.Z / 4, 7));
+                double d = L.WrappedDistance(p, pa.Centre);
+                double edge = pa.Radius * (1 + 0.12 * PValue(p, 4, 7));
                 if (d <= edge && d < bestD) { bestD = d; best = i; }
             }
             return best;
@@ -280,7 +284,7 @@ namespace CatanOutbreak.World
 
         public bool NearCamp(P2 p, double r)
         {
-            foreach (var s in L.Spot) if (P2.Distance(p, s) < r) return true;
+            foreach (var s in L.Spot) if (L.WrappedDistance(p, s) < r) return true;
             return false;
         }
 
@@ -324,12 +328,12 @@ namespace CatanOutbreak.World
             if (patch >= 0 && _hexTerrain != null)
             {
                 var pa = L.Patches[patch];
-                double t = 1 - P2.Distance(p, pa.Centre) / pa.Radius;   // 1 at the centre
+                double t = 1 - L.WrappedDistance(p, pa.Centre) / pa.Radius;   // 1 at the centre
                 t = Math.Max(0, Math.Min(1, t));
                 double bump = 0;
                 switch (_hexTerrain[pa.Hex])
                 {
-                    case Terrain.Mountains: bump = 4.5 * t * t + 1.2 * Noise.Value(p.X / 2.5, p.Z / 2.5, 9) * t; break;
+                    case Terrain.Mountains: bump = 4.5 * t * t + 1.2 * PValue(p, 2.5, 9) * t; break;
                     case Terrain.Hills: bump = 2.5 * t; break;
                     case Terrain.Forest: bump = 0.6 * t; break;
                 }
@@ -337,7 +341,7 @@ namespace CatanOutbreak.World
             }
             // Camps stand on level ground.
             double nearest = double.MaxValue; P2 camp = default;
-            foreach (var s in L.Spot) { double d = P2.Distance(p, s); if (d < nearest) { nearest = d; camp = s; } }
+            foreach (var s in L.Spot) { double d = L.WrappedDistance(p, s); if (d < nearest) { nearest = d; camp = s; } }
             if (nearest < 5)
             {
                 double flat = CampLevel(camp);
@@ -348,7 +352,7 @@ namespace CatanOutbreak.World
         }
 
         /// <summary>The level a camp is built at (height of open land there, no patch bumps).</summary>
-        public double CampLevel(P2 s) => 0.6 + 1.5 + 2.5 * (Noise.Fbm(s.X / 60, s.Z / 60, 3, 3) + 1) * 0.5;
+        public double CampLevel(P2 s) => 0.6 + 1.5 + 2.5 * (PFbm(s, 60, 3, 3) + 1) * 0.5;
 
         private static double SegmentDistance(P2 p, P2 a, P2 b)
         {
@@ -378,13 +382,15 @@ namespace CatanOutbreak.World
             return (h & 0xFFFFFF) / (double)0xFFFFFF * 2 - 1;
         }
 
-        /// <summary>Smooth value noise in [-1, 1].</summary>
-        public static double Value(double x, double z, int seed)
+        /// <summary>Smooth value noise in [-1, 1]; with period &gt; 0 it repeats every <paramref name="period"/> units in x.</summary>
+        public static double Value(double x, double z, int seed, int period = 0)
         {
             long xi = (long)Math.Floor(x), zi = (long)Math.Floor(z);
             double fx = x - xi, fz = z - zi;
             double sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
-            double a = Hash(xi, zi, seed), b = Hash(xi + 1, zi, seed), c = Hash(xi, zi + 1, seed), d = Hash(xi + 1, zi + 1, seed);
+            long x0 = xi, x1 = xi + 1;
+            if (period > 0) { x0 = ((x0 % period) + period) % period; x1 = ((x1 % period) + period) % period; }
+            double a = Hash(x0, zi, seed), b = Hash(x1, zi, seed), c = Hash(x0, zi + 1, seed), d = Hash(x1, zi + 1, seed);
             return (a + (b - a) * sx) * (1 - sz) + (c + (d - c) * sx) * sz;
         }
 
