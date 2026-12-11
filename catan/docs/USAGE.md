@@ -186,6 +186,33 @@ The exe needs the files next to it (`CatanVsAI_Data`, `UnityPlayer.dll` and so o
 `out/player` folder to move it. `CatanVsAI.exe -selftest <folder> [-seed N]` plays the human seat by always
 taking suggestion 1, saves screenshots and `result.txt` to the folder and quits (a check that the build works).
 
+### Outbreak in the viewer
+
+The start screen's **Switch to Outbreak** button (or `CatanVsAI.exe -game outbreak`) opens the Outbreak viewer:
+the world map with its 97 links (links across the Pacific leave one edge and enter the other), region colours,
+cubes by strain, hospitals (white +), quarantines (orange ring) and numbered player pawns; every hand and role on the
+left; on the right the turn, actions left, spread track, outbreaks, surges, supplies, cures and eradications,
+player-deck and infection-deck counts (with the publicly known top), controls and recent events.
+
+* **Setup**: 2-6 players (5-6 is an adaptation), 4/5/6 surges, each seat `human`, `containment`, `balanced`,
+  `research`, `random` or `nn` (when a network is installed), each seat's role chosen or random, and a seed.
+  Several `human` seats give hot-seat play. *Watch AI team* replaces humans with AIs.
+* **Playing**: at a human decision the bottom panel lists the engine's legal actions grouped by type (moves,
+  flights, hospital hop, build, treat, give, take, cure with each choice of cards, coordinator moves and swaps,
+  events with every target, discards, pass). Click a city on the map to show only actions aimed at it.
+  *Suggest* shows the network's top three choices with their probabilities (press 1-3 or click to play one) and
+  its estimate of the team's win chance; without a network it shows the containment AI's choice. ★ and a map
+  highlight mark the first choice.
+* **Controls**: New Game, Restart (same seed), Pause/Resume, Step, Back (rewinds to your previous decision, or one
+  action in a replay), speed 1/s to max, Save replay, and Load Replay on the start screen (files from
+  `catan outbreak-play --replay` or the viewer).
+* Install a trained network: `powershell -File unity/sync_engine.ps1 -OutbreakNetwork nets/outbreak_ppo_best.bin`
+  (or `sh unity/sync_engine.sh "" nets/outbreak.bin`).
+* Self-test: `CatanVsAI.exe -game outbreak -selftest <folder> [-seed N]` plays seat 1 as "human" through the same
+  path a person uses (always taking the containment AI's suggestion, and once trying an illegal action), saves and
+  reloads the replay, checks the final state matches and that Back/Step restore it, and writes screenshots and
+  `result.txt`.
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:

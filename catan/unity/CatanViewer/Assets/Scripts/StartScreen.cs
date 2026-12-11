@@ -16,7 +16,11 @@ public static class StartScreen
         float w = Mathf.Min(Screen.width - 40, 1100 * ui), h = Mathf.Min(Screen.height - 40, 640 * ui);
         var area = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
         GUILayout.BeginArea(area);
+        GUILayout.BeginHorizontal();
         GUILayout.Label("CATAN", st.Title);
+        GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Switch to Outbreak", GUILayout.Width(200 * ui))) GameSwitch.Show(GameSwitch.Outbreak);
+        GUILayout.EndHorizontal();
         GUILayout.Label("Choose how to use the viewer.", st.Label);
         GUILayout.Space(10 * ui);
         GUILayout.BeginHorizontal();

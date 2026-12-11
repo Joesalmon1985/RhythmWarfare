@@ -9,7 +9,7 @@ public static class ViewerBootstrap
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Create()
     {
-        if (Object.FindAnyObjectByType<CatanViewer>() != null) return;
-        new GameObject("Catan Viewer").AddComponent<CatanViewer>();
+        if (Object.FindAnyObjectByType<CatanViewer>() != null || Object.FindAnyObjectByType<OutbreakViewer>() != null) return;
+        GameSwitch.Create(GameSwitch.FromCommandLine());
     }
 }

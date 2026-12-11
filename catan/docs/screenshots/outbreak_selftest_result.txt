@@ -1,0 +1,12 @@
+seed 321
+seats human,containment,nn
+won False defeat Cubes
+turns 13
+cures 3
+human moves 22
+illegal action refused True
+human refusals 0
+network installed True
+network top suggestions shown 3
+replay same final state True
+back and step restore the state True

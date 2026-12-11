@@ -26,6 +26,7 @@ public sealed class CatanViewer : MonoBehaviour
         _cam = Camera.main;
         if (_cam == null) { var go = new GameObject("Main Camera"); go.tag = "MainCamera"; _cam = go.AddComponent<Camera>(); }
         _cam.orthographic = true;
+        _cam.cullingMask = ~0;   // the Outbreak viewer turns it off
         _cam.transform.SetPositionAndRotation(new Vector3(0, 30, 0), Quaternion.Euler(90, 0, 0));
         _cam.clearFlags = CameraClearFlags.SolidColor;
         _cam.backgroundColor = new Color(0.18f, 0.42f, 0.66f);   // sea
@@ -35,6 +36,8 @@ public sealed class CatanViewer : MonoBehaviour
         _ctl.SessionChanged += OnSessionChanged;
         _selfTest = SelfTest.FromCommandLine(_ctl);
     }
+
+    private void OnDestroy() => _board?.Destroy();
 
     private void OnSessionChanged(PlaybackSession s)
     {
