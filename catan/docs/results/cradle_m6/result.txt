@@ -1,0 +1,16 @@
+seed 4242
+seats human,balanced,nn,militaristic
+winners Gold
+scores Red=50 Blue=41 Gold=52 Green=40
+human seat breakdown military -1, treasury 11, monument 2, civic 15, commerce 7, guilds 6, science 10 = 50
+actions 72
+human clicks 18, applied as the person's moves 18
+illegal action refused True
+other hands hidden while the person plays True
+network installed True
+network top suggestions shown 3
+spectator shows every hand in the replay True
+replay same final state True
+back and step restore the state True
+determinism list written (compare with catan cradle-hashes --games 25)
+network determinism list written (compare with catan cradle-hashes --games 5 --network cradle_nn.bin)

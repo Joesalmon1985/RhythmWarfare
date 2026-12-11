@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Cradle.Core;
 
@@ -24,6 +26,53 @@ namespace Cradle.Runner
                 case ActionType.DiscardBuild: return $"build {Card(cat, a.Card)} from the discard pile";
                 default: return "skip the discard-pile build";
             }
+        }
+
+        /// <summary>Plain words for an effect string of the catalogue (e.g. "prod:Cl/Ti vp:2" -> "makes Clay or Timber, 2 points").</summary>
+        public static string Describe(string effects)
+        {
+            var parts = new List<string>();
+            foreach (var tok in effects.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int c = tok.IndexOf(':');
+                string key = c < 0 ? tok : tok.Substring(0, c), v = c < 0 ? "" : tok.Substring(c + 1);
+                switch (key)
+                {
+                    case "prod":
+                        if (v.Length > 0 && char.IsDigit(v[0])) parts.Add($"makes {v[0]} {Good(v.Substring(1))}");
+                        else parts.Add("makes " + string.Join(" or ", v.Split('/').Select(Good)));
+                        break;
+                    case "vp": parts.Add($"{v} points"); break;
+                    case "shield": parts.Add(v == "1" ? "1 shield" : $"{v} shields"); break;
+                    case "sci": parts.Add(v == "any" ? "science symbol of your choice" : $"{v} science symbol"); break;
+                    case "coins": parts.Add(v.Contains("*") ? Per(v) + " coins" : $"{v} coins"); break;
+                    case "end": parts.Add("at the end " + Per(v) + " points"); break;
+                    case "trade":
+                    {
+                        var at = v.Split('@'); var side = at[1].Split('=');
+                        parts.Add($"buy {at[0]} goods for {side[1]} from {(side[0] == "LR" ? "both neighbours" : side[0] == "L" ? "the left" : "the right")}");
+                        break;
+                    }
+                    case "freebuild": parts.Add("once per era build a card free"); break;
+                    case "discardbuild": parts.Add("build a card from the discard pile free"); break;
+                    case "lastcard": parts.Add("play the era's last card too"); break;
+                    case "copyguild": parts.Add("copy a neighbour's guild at the end"); break;
+                    default: parts.Add(tok); break;
+                }
+            }
+            return string.Join(", ", parts);
+        }
+
+        private static string Good(string code) { int i = Array.IndexOf(Res.Codes, code); return i >= 0 ? Res.Names[i] : code; }
+
+        private static string Per(string v)
+        {
+            // n*THING@SCOPE[/d]
+            var star = v.Split('*'); var at = star[1].Split('@'); string scope = at[1], div = "";
+            int slash = scope.IndexOf('/');
+            if (slash >= 0) { div = scope.Substring(slash + 1); scope = scope.Substring(0, slash); }
+            string whose = scope == "S" ? "yours" : scope == "LR" ? "neighbours'" : scope == "SLR" ? "yours and neighbours'" : scope;
+            return $"{star[0]} per {(div.Length > 0 ? div + " " : "")}{at[0]} ({whose})";
         }
 
         public static string Event(CEvent e, CradleGame g)
