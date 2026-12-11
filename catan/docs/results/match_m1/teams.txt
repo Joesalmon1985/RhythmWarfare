@@ -1,0 +1,8 @@
+== networks 4
+games 1000: individual winner 6.4%, collective defeat 93.6%, truncated 0.0%  (22.3 games/s)
+== altruistic 4
+games 1000: individual winner 70.5%, collective defeat 29.5%, truncated 0.0%  (180.5 games/s)
+== networks 6
+games 1000: individual winner 4.9%, collective defeat 95.1%, truncated 0.0%  (15.0 games/s)
+== altruistic 6
+games 1000: individual winner 69.0%, collective defeat 31.0%, truncated 0.0%  (136.2 games/s)

@@ -28,6 +28,8 @@ namespace Trio
         /// <summary>Match rules: CATAN games won per player, and the winner of each finished CATAN game (-1 none).</summary>
         public readonly int[] CatanWins;
         public readonly List<int> CatanGameWinners = new List<int>();
+        /// <summary>Match rules: the match turn at which each finished CATAN game ended (statistics).</summary>
+        public readonly List<int> CatanGameEndTurns = new List<int>();
         /// <summary>CATAN turns of the CATAN games finished before the current one (match turn = this + Catan.Turn).</summary>
         public int TurnOffset { get; private set; }
         public int MatchTurn => TurnOffset + Catan.Turn;
@@ -122,17 +124,19 @@ namespace Trio
         private void StartNextCatanGame()
         {
             int primary = Catan.Player1;
-            bool outbreakDue = Outbreak.Active == primary;
             var spots = new int[N][];
             for (int p = 0; p < N; p++) spots[p] = BestSpots(p);
             TurnOffset += Catan.Turn;
+            int completed = Combined.PrimaryTurnsCompleted;
             Combined.StartNextCatanGame(spots);
+            bool turnOver = Combined.PrimaryTurnsCompleted != completed;
             CatanGamesStarted++;
             _industryTurn = 0;
             Catan.VictoryGate = CatanVictoryAllowed;
             _gathered = new int[Catan.Topo.VertexCount];
-            _primaryOverride = outbreakDue ? primary : -1;
+            _primaryOverride = Combined.Stage == CStage.Outbreak ? primary : -1;
             Emit(TEventType.CatanGameStarted, -1, CatanGamesStarted, Catan.FirstPlayer);
+            if (turnOver) PrimaryTurnEnded(primary);     // the winning turn is over (with the cadence, no Outbreak turn was due)
         }
 
         /// <summary>A player's two most productive buildings in the current CATAN game.</summary>
@@ -169,6 +173,13 @@ namespace Trio
 
         private void FinishMatch()
         {
+            if (CradleFinishedTurn < 0)
+            {
+                // Era III was just scored: record it as the drafting stage would have.
+                CradleFinishedTurn = MatchTurn;
+                Emit(TEventType.CradleFinished, -1, Cradle.Winners.Length == 1 ? Cradle.Winners[0] : -1);
+            }
+            if (CuresCompleteTurn < 0) CuresCompleteTurn = MatchTurn;
             // The CATAN game in progress goes to the player with the most points (a tie: nobody).
             int best = -1, top = -1; bool tie = false;
             for (int p = 0; p < N; p++)
@@ -179,6 +190,7 @@ namespace Trio
             int w = tie ? -1 : best;
             if (w >= 0) CatanWins[w]++;
             CatanGameWinners.Add(w);
+            CatanGameEndTurns.Add(MatchTurn);
             Emit(TEventType.CatanGameEnded, w, CatanGamesStarted, 1);
             // Most CATAN wins; ties: Cradle score, then points in the last CATAN game, then the lower seat.
             int winner = 0;
@@ -210,6 +222,7 @@ namespace Trio
             {
                 CatanWins[Combined.Winner]++;
                 CatanGameWinners.Add(Combined.Winner);
+                CatanGameEndTurns.Add(MatchTurn);
                 Emit(TEventType.CatanGameEnded, Combined.Winner, CatanGamesStarted, 0);
                 StartNextCatanGame();
                 return;
@@ -304,14 +317,17 @@ namespace Trio
                 case TStage.Combined:
                 {
                     if (a.Kind != TKind.Combined) { RejectedActionCount++; return false; }
+                    int completed = Combined.PrimaryTurnsCompleted;
                     bool wasOutbreak = Combined.Stage == CStage.Outbreak;
                     int tp = _primaryOverride >= 0 ? _primaryOverride : Combined.TurnPlayer;
                     bool roll = a.C.Kind == CKind.Catan && a.C.C.Type == CAT.ActionType.RollDice;
                     if (!Combined.Apply(a.C)) { RejectedActionCount++; return false; }
                     ActionCount++;
                     if (roll && MatchRules && Catan.HasRolled) CountGathering(Catan.LastRoll);
-                    if (wasOutbreak && Combined.Stage != CStage.Outbreak) _primaryOverride = -1;
-                    if (wasOutbreak && Combined.Stage != CStage.Outbreak) PrimaryTurnEnded(tp);
+                    // A primary turn ends when its Outbreak turn ends (also in a defeat), or, with the Outbreak cadence, when
+                    // a CATAN turn passes on without an Outbreak turn.
+                    if ((wasOutbreak && Combined.Stage != CStage.Outbreak) || (!wasOutbreak && Combined.PrimaryTurnsCompleted != completed))
+                    { _primaryOverride = -1; PrimaryTurnEnded(tp); }
                     break;
                 }
                 case TStage.Cradle:

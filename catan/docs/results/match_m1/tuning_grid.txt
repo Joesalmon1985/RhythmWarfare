@@ -1,0 +1,48 @@
+n=4 K=5 CC=3 S=5  | defeat 8.8%   cures@74.4  cradle 91.3% 110.6 len 105.2  games 5.5% / 10.5% / 84.0%
+n=4 K=5 CC=3 S=6  | defeat 18.5%  cures@74.0  cradle 81.8% 110.3 len 100.5  games 9.3% / 14.8% / 76.0%
+n=4 K=5 CC=3 S=7  | defeat 32.0%  cures@75.9  cradle 68.0% 110.2 len 93.5   games 12.0% / 24.8% / 63.3%
+n=4 K=5 CC=4 S=5  | defeat 19.0%  cures@91.2  cradle 84.5% 110.4 len 104.7  games 5.0% / 16.3% / 78.8%
+n=4 K=5 CC=4 S=6  | defeat 34.8%  cures@90.5  cradle 69.5% 110.2 len 99.0   games 8.3% / 25.3% / 66.5%
+n=4 K=5 CC=4 S=7  | defeat 50.5%  cures@90.2  cradle 53.5% 110.1 len 91.9   games 12.3% / 35.3% / 52.5%
+n=4 K=6 CC=3 S=5  | defeat 9.3%   cures@82.1  cradle 90.8% 110.4 len 106.0  games 4.0% / 13.8% / 82.3%
+n=4 K=6 CC=3 S=6  | defeat 13.3%  cures@83.4  cradle 87.0% 110.2 len 104.7  games 4.3% / 18.0% / 77.8%
+n=4 K=6 CC=3 S=7  | defeat 23.3%  cures@83.1  cradle 77.3% 110.4 len 101.4  games 6.5% / 19.0% / 74.5%
+n=4 K=6 CC=4 S=5  | defeat 16.0%  cures@99.3  cradle 88.3% 110.4 len 112.0  games 2.5% / 12.3% / 85.3%
+n=4 K=6 CC=4 S=6  | defeat 24.3%  cures@99.3  cradle 83.8% 110.3 len 109.5  games 3.5% / 18.5% / 78.0%
+n=4 K=6 CC=4 S=7  | defeat 39.5%  cures@99.5  cradle 68.5% 110.1 len 102.9  games 7.3% / 22.8% / 70.0%
+n=4 K=6 CC=4 S=6  | defeat 24.3%  cures@99.3  cradle 83.8% 110.3 len 109.5  games 3.5% / 18.5% / 78.0%
+n=4 K=6 CC=4 S=7  | defeat 39.5%  cures@99.5  cradle 68.5% 110.1 len 102.9  games 7.3% / 22.8% / 70.0%
+n=4 K=6 CC=4 S=8  | defeat 54.5%  cures@98.5  cradle 53.3% 110.3 len 93.9   games 13.3% / 30.0% / 56.8%
+n=4 K=6 CC=5 S=6  | defeat 44.5%  cures@106.0 cradle 76.3% 110.2 len 114.3  games 3.3% / 17.8% / 79.0%
+n=4 K=6 CC=5 S=7  | defeat 57.3%  cures@104.1 cradle 65.0% 109.9 len 107.6  games 8.0% / 21.5% / 70.5%
+n=4 K=6 CC=5 S=8  | defeat 71.3%  cures@102.8 cradle 51.0% 110.2 len 98.6   games 12.8% / 28.5% / 58.8%
+n=4 K=7 CC=4 S=6  | defeat 19.8%  cures@113.1 cradle 89.0% 110.3 len 121.3  games 1.8% / 12.8% / 85.5%
+n=4 K=7 CC=4 S=7  | defeat 27.8%  cures@113.9 cradle 84.0% 110.4 len 118.2  games 5.8% / 10.8% / 83.5%
+n=4 K=7 CC=4 S=8  | defeat 42.8%  cures@109.6 cradle 70.8% 110.1 len 108.1  games 9.3% / 20.8% / 70.0%
+n=4 K=7 CC=5 S=6  | defeat 41.3%  cures@122.6 cradle 87.8% 110.3 len 134.7  games 1.8% / 8.5% / 89.8%
+n=4 K=7 CC=5 S=7  | defeat 51.5%  cures@120.4 cradle 81.3% 110.1 len 126.9  games 5.8% / 11.0% / 83.3%
+n=4 K=7 CC=5 S=8  | defeat 58.0%  cures@118.0 cradle 70.0% 110.0 len 116.9  games 8.0% / 17.8% / 74.3%
+n=3 K=6 CC=5 S=5  | defeat 28.5%  cures@109.8 cradle 83.8% 109.9 len 115.6  games 2.0% / 4.3% / 93.8%
+n=3 K=6 CC=5 S=6  | defeat 41.3%  cures@111.2 cradle 74.5% 109.7 len 111.9  games 4.0% / 10.5% / 85.5%
+n=3 K=6 CC=5 S=7  | defeat 58.3%  cures@109.2 cradle 60.0% 109.9 len 106.4  games 3.3% / 16.8% / 80.0%
+n=5 K=6 CC=5 S=6  | defeat 49.8%  cures@103.8 cradle 76.0% 110.5 len 112.6  games 3.8% / 18.3% / 78.0%
+n=5 K=6 CC=5 S=7  | defeat 66.0%  cures@103.0 cradle 58.5% 110.7 len 106.5  games 5.8% / 26.8% / 67.5%
+n=5 K=6 CC=5 S=8  | defeat 76.5%  cures@100.6 cradle 42.3% 110.5 len 97.7   games 7.0% / 37.0% / 56.0%
+n=6 K=6 CC=5 S=7  | defeat 56.0%  cures@96.5  cradle 56.0% 110.3 len 97.2   games 11.0% / 36.3% / 52.8%
+n=6 K=6 CC=5 S=8  | defeat 71.0%  cures@92.5  cradle 37.5% 110.5 len 88.5   games 14.0% / 46.8% / 39.3%
+n=6 K=6 CC=5 S=9  | defeat        cures@      cradle  len        games 
+n=3 K=6 CC=5 S=7 OutbreakLimit=9 | defeat 56.3%  cures@108.8 cradle 62.8% 109.8 len 108.3  games 3.0% / 15.5% / 81.5%
+n=4 K=6 CC=5 S=7 OutbreakLimit=9 | defeat 56.8%  cures@105.0 cradle 67.3% 110.0 len 110.7  games 6.8% / 19.3% / 74.0%
+n=3 K=6 CC=5 S=7 OutbreakLimit=10 | defeat 54.5%  cures@109.5 cradle 65.3% 109.8 len 109.7  games 3.0% / 13.8% / 83.3%
+n=4 K=6 CC=5 S=7 OutbreakLimit=10 | defeat 55.8%  cures@105.5 cradle 70.8% 110.0 len 112.7  games 6.3% / 18.3% / 75.5%
+n=6 K=6 CC=5 S=6  | defeat 45.8%  cures@98.2  cradle 74.0% 110.2 len 108.6  games 4.3% / 27.0% / 68.8%
+n=5 K=6 CC=5 S=7 ActionsPerTurn=5 | defeat 43.3%  cures@107.6 cradle 80.0% 110.7 len 117.3  games 2.5% / 14.0% / 83.5%
+n=5 K=6 CC=5 S=8 ActionsPerTurn=5 | defeat 52.3%  cures@102.7 cradle 68.3% 110.5 len 110.7  games 4.3% / 19.5% / 76.3%
+n=6 K=6 CC=5 S=7 ActionsPerTurn=5 | defeat 39.8%  cures@96.9  cradle 77.3% 110.8 len 109.7  games 4.8% / 22.0% / 73.3%
+n=6 K=6 CC=5 S=8 ActionsPerTurn=5 | defeat 49.8%  cures@96.7  cradle 63.0% 110.7 len 101.8  games 7.8% / 33.0% / 59.3%
+n=3 K=6 CC=5 S=7 HandLimit=8 | defeat 51.1%  cures@109.6 cradle 65.6% 109.8 len 108.9  games 3.3% / 14.9% / 81.9%
+n=4 K=6 CC=5 S=7 HandLimit=8 | defeat 55.1%  cures@107.3 cradle 68.9% 110.3 len 111.7  games 5.3% / 21.3% / 73.5%
+n=3 K=6 CC=5 S=6 OutbreakLimit=7 | defeat 45.8%  cures@109.7 cradle 71.9% 109.9 len 112.2  games 2.8% / 13.3% / 84.0%
+n=4 K=6 CC=5 S=6 OutbreakLimit=7 | defeat 48.4%  cures@107.6 cradle 78.0% 110.2 len 114.8  games 5.1% / 15.6% / 79.3%
+n=3 K=6 CC=5 S=6 HandLimit=6 | defeat 47.0%  cures@111.7 cradle 72.8% 109.8 len 113.7  games 2.4% / 11.3% / 86.4%
+n=4 K=6 CC=5 S=6 HandLimit=6 | defeat 47.8%  cures@108.1 cradle 80.1% 110.2 len 117.2  games 4.3% / 14.1% / 81.6%

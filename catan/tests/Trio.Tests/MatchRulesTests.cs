@@ -84,7 +84,11 @@ namespace Trio.Tests
                 // Starting goods: one per producing hex at the second spot, as in setup.
                 var hand = new int[Res.Count];
                 foreach (int h in c.Topo.VertexHexes[s.Expected[p][1]]) { int r = Res.Produces(c.Board.HexTerrain[h]); if (r >= 0) hand[r]++; }
-                Assert.That(c.Hand[p], Is.EqualTo(hand), $"P{p + 1} starting goods");
+                var got = new int[Res.Count];
+                foreach (var e in c.Log) if (e.Type == EventType.StartingResources && e.Player == p) got[e.A] += e.B;
+                Assert.That(got, Is.EqualTo(hand), $"P{p + 1} starting goods");
+                // Industry (with the Outbreak cadence the first player's industry may already have run) only adds cards.
+                for (int r = 0; r < Res.Count; r++) Assert.That(c.Hand[p][r], Is.GreaterThanOrEqualTo(p == c.Player1 ? 0 : hand[r]));
             }
         }
 
@@ -151,6 +155,47 @@ namespace Trio.Tests
                 Assert.That(g.Outbreak.Defeat, Is.Not.EqualTo(Outbreak.Core.Defeat.None));
             }
             Assert.That(defeats, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void The_match_settings_apply_by_player_count_and_given_settings_override_them()
+        {
+            for (int n = 3; n <= 6; n++)
+            {
+                var g = new TrioGame(new TrioConfig { Players = n, Seed = 9 }.WithMatchRules());
+                var cc = g.Combined.Config; var oc = g.Outbreak.Config;
+                Assert.That(g.Config.DraftEvery, Is.EqualTo(TrioConfig.MatchDraftEvery));
+                Assert.That(cc.OutbreakEvery, Is.EqualTo(6)); Assert.That(cc.CureCards, Is.EqualTo(5)); Assert.That(cc.SpreadAfterCures, Is.False);
+                Assert.That(cc.EffectiveSurges, Is.EqualTo(n <= 4 ? 6 : 8));
+                Assert.That(oc.ActionsPerTurn, Is.EqualTo(n <= 4 ? 4 : 5));
+                Assert.That(oc.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
+            }
+            var o = new TrioGame(new TrioConfig { Players = 4, Seed = 9, DraftEvery = 2, CombinedSet = "CureCards=4;OutbreakSet=OutbreakLimit=200" }.WithMatchRules());
+            Assert.That(o.Config.DraftEvery, Is.EqualTo(2));
+            Assert.That(o.Combined.Config.CureCards, Is.EqualTo(4));
+            Assert.That(o.Outbreak.Config.OutbreakLimit, Is.EqualTo(200)); Assert.That(o.Outbreak.Config.HandLimit, Is.EqualTo(6), "Outbreak settings add up");
+            var plain = new TrioGame(new TrioConfig { Players = 4, Seed = 9 });
+            Assert.That(plain.Combined.Config.OutbreakEvery, Is.EqualTo(1)); Assert.That(plain.Combined.Config.CureCards, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void With_the_cadence_every_sixth_primary_turn_has_an_Outbreak_turn_in_Outbreak_order()
+        {
+            var r = TrioRunner.Create(new TrioConfig { Players = 5, Seed = 21 }.WithMatchRules(), Seats.Take(5).ToArray());
+            var g = r.Game;
+            int lastPrimary = 0, outbreakTurns = g.Combined.OutbreakTurns;
+            var actives = new List<int>();
+            while (!g.IsOver && g.Combined.PrimaryTurnsCompleted < 60)
+            {
+                bool wasOutbreak = g.Combined.Stage == CStage.Outbreak;
+                int active = g.Outbreak.Active;
+                r.Step();
+                if (!wasOutbreak && g.Combined.Stage == CStage.Outbreak) actives.Add(g.Outbreak.Active);
+                if (g.Combined.PrimaryTurnsCompleted != lastPrimary) lastPrimary = g.Combined.PrimaryTurnsCompleted;
+            }
+            Assert.That(g.Combined.OutbreakTurns - outbreakTurns, Is.EqualTo(lastPrimary / 6).Or.EqualTo(lastPrimary / 6 + 1));
+            for (int i = 1; i < actives.Count; i++) Assert.That(actives[i], Is.EqualTo((actives[i - 1] + 1) % 5), "Outbreak keeps its own turn order");
+            Assert.That(TrioInvariants.Check(g), Is.Empty);
         }
 
         [Test]

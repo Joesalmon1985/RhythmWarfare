@@ -62,15 +62,28 @@ namespace Trio
 
         public TrioConfig Clone() => (TrioConfig)MemberwiseClone();
 
-        /// <summary>The match rules of docs/match/DECISIONS.md: up to 3 CATAN games, and Outbreak finishes once every
-        /// disease is cured (no spread after the cures).</summary>
+        /// <summary>The match rules of docs/match/DECISIONS.md and docs/match/RULES.md: up to 3 CATAN games, and a
+        /// Cradle drafting round every 6th primary turn (unless DraftEvery was already changed). The Outbreak settings
+        /// of the match rules (<see cref="MatchCombinedDefaults"/>) apply whenever CatanGames &gt; 1.</summary>
         public TrioConfig WithMatchRules(int catanGames = 3)
         {
             var c = Clone();
             c.CatanGames = catanGames;
-            c.CombinedSet = string.IsNullOrEmpty(c.CombinedSet) ? "SpreadAfterCures=false" : c.CombinedSet + ";SpreadAfterCures=false";
+            if (c.DraftEvery == 1) c.DraftEvery = MatchDraftEvery;
             return c;
         }
+
+        public const int MatchDraftEvery = 6;
+
+        /// <summary>
+        /// CATAN + Outbreak settings of the match rules (calibrated in docs/match/RULES.md for about 50% collective
+        /// defeat of the heuristic table at every player count, with Outbreak and Cradle ending together): an Outbreak
+        /// turn every 6th primary turn, 5 cards per cure, no spread after the cures; 3-4 players 6 surges and a hand limit
+        /// of 6; 5-6 players 8 surges and 5 actions per Outbreak turn. CombinedSet entries override these.
+        /// </summary>
+        public static string MatchCombinedDefaults(int players) =>
+            "OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;" +
+            (players <= 4 ? "Surges=6;OutbreakSet=HandLimit=6" : "Surges=8;OutbreakSet=ActionsPerTurn=5");
 
         private static readonly FieldInfo[] Fields = typeof(TrioConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
 
@@ -130,11 +143,19 @@ namespace Trio
         public CombinedConfig ToCombined()
         {
             var c = new CombinedConfig { Players = Players, Seed = CAT.Rng.Mix(Seed, 0x7C0BUL), MaxTurns = MaxTurns, RecordEvents = RecordEvents };
-            foreach (var kv in (CombinedSet ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            string set = CombinedSet ?? "";
+            if (CatanGames > 1) set = MatchCombinedDefaults(Players) + ";" + set;   // the match rules' defaults first; given settings override
+            string outbreakSet = "";
+            foreach (var kv in set.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 int eq = kv.IndexOf('=');
-                if (eq > 0) c.Set(kv.Substring(0, eq).Trim(), kv.Substring(eq + 1).Trim());
+                if (eq <= 0) continue;
+                string name = kv.Substring(0, eq).Trim(), value = kv.Substring(eq + 1).Trim();
+                // Outbreak settings accumulate (later ones win inside the Outbreak engine's own parsing).
+                if (string.Equals(name, "OutbreakSet", StringComparison.OrdinalIgnoreCase)) { if (value == "-") value = ""; outbreakSet = outbreakSet.Length > 0 && value.Length > 0 ? outbreakSet + "," + value : outbreakSet + value; continue; }
+                c.Set(name, value);
             }
+            if (outbreakSet.Length > 0) c.OutbreakSet = outbreakSet;
             c.Players = Players; c.RecordEvents = RecordEvents;
             return c;
         }

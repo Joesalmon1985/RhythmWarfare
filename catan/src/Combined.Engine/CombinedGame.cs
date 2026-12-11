@@ -44,6 +44,10 @@ namespace CatanOutbreak
         public bool RecordEvents = true;
         /// <summary>Extra Outbreak settings, "Name=value,Name=value" (e.g. "CureCards=5,HandLimit=7").</summary>
         public string OutbreakSet = "";
+        /// <summary>Outbreak cadence. 1 (default, rules v2): every primary turn ends with that player's Outbreak turn.
+        /// K &gt; 1 (match rules): only every K-th primary turn ends with an Outbreak turn, taken by the next player in
+        /// Outbreak's own turn order, so the Outbreak game stretches over K times as many CATAN turns.</summary>
+        public int OutbreakEvery = 1;
 
         public CombinedConfig Clone() => (CombinedConfig)MemberwiseClone();
 
@@ -147,6 +151,11 @@ namespace CatanOutbreak
         public readonly int[] MedicalKnightsBy;
         /// <summary>Turns in which an Outbreak turn was played, per primary player.</summary>
         public int OutbreakTurns { get; private set; }
+        /// <summary>Primary turns completed: the CATAN turn (with the paired phase) and its Outbreak turn, if any, are over.</summary>
+        public int PrimaryTurnsCompleted { get; private set; }
+        /// <summary>Primary turns whose CATAN part is over (cadence counter).</summary>
+        private int _primaryEnded;
+        private bool Cadence => Config.OutbreakEvery > 1;
 
         private int _outbreakTurn;
         private readonly List<GameAction> _catanLegal = new List<GameAction>(128);
@@ -156,6 +165,7 @@ namespace CatanOutbreak
         {
             Config = config.Clone();
             if (Config.Players < 3 || Config.Players > 6) throw new ArgumentException("The combined game is for 3-6 players.");
+            if (Config.OutbreakEvery < 1) throw new ArgumentException("OutbreakEvery must be at least 1.");
             N = Config.Players;
             Catan = NewCatan();
             var oc = new OutbreakConfig
@@ -198,8 +208,21 @@ namespace CatanOutbreak
         {
             if (Stage != CStage.Over || Winner < 0 || CollectiveDefeat) throw new InvalidOperationException("A new CATAN game starts only after a CATAN win.");
             int primary = Catan.Player1;
-            bool outbreakDue = Outbreak.Active == primary;
-            int first = outbreakDue ? (primary + 1) % N : Outbreak.Active;
+            bool outbreakDue;
+            int first;
+            if (Cadence)
+            {
+                // The winning turn counts as a primary turn; it ends with an Outbreak turn if one is due.
+                _primaryEnded++;
+                outbreakDue = _primaryEnded % Config.OutbreakEvery == 0;
+                first = (primary + 1) % N;
+                if (!outbreakDue) PrimaryTurnsCompleted++;
+            }
+            else
+            {
+                outbreakDue = Outbreak.Active == primary;
+                first = outbreakDue ? (primary + 1) % N : Outbreak.Active;
+            }
             Catan = NewCatan();
             CatanGames++;
             WireCatan();
@@ -282,7 +305,24 @@ namespace CatanOutbreak
                 }
                 else if (a.Kind == CKind.Catan)
                 {
-                    if (EndsPrimaryTurn(a.C))
+                    if (EndsPrimaryTurn(a.C) && Cadence)
+                    {
+                        if (!Catan.IsLegal(a.C)) { RejectedActionCount++; return false; }
+                        _primaryEnded++;
+                        if (_primaryEnded % Config.OutbreakEvery == 0)
+                        {
+                            // An Outbreak turn is due: the next player in Outbreak order takes it before the turn passes on.
+                            Stage = CStage.Outbreak;
+                            _outbreakTurn = Outbreak.Turn;
+                            OutbreakTurns++;
+                        }
+                        else
+                        {
+                            if (!Catan.Apply(a.C)) throw new InvalidOperationException("CATAN refused a legal end of turn.");
+                            PrimaryTurnsCompleted++;
+                        }
+                    }
+                    else if (EndsPrimaryTurn(a.C))
                     {
                         if (!Catan.IsLegal(a.C)) { RejectedActionCount++; return false; }
                         // The CATAN turn is over; the same player's Outbreak turn comes before the turn passes on.
@@ -320,6 +360,7 @@ namespace CatanOutbreak
             {
                 // The Outbreak turn ended: optionally a win check for the turn player, then the CATAN turn passes on.
                 Stage = CStage.Catan;
+                PrimaryTurnsCompleted++;
                 if (Config.Timing == VictoryTiming.OwnCatanOrOutbreakTurn) Catan.RecheckWin();
                 if (_skipCatanEndTurn) _skipCatanEndTurn = false;     // a new CATAN game already starts with the next player
                 else if (!Catan.IsOver && !Catan.Apply(GameAction.Simple(CAT.ActionType.EndTurn)))
@@ -343,7 +384,9 @@ namespace CatanOutbreak
         {
             ulong h = Rng.Mix(Catan.StateHash(), Outbreak.StateHash());
             h = Rng.Mix(h, (ulong)Stage * 131UL + (ulong)(Winner + 1) * 7UL + (CollectiveDefeat ? 3UL : 0UL) + (Truncated ? 5UL : 0UL));
-            return Rng.Mix(h, (ulong)(MedicalKnights * 1000 + CityHospitals));
+            h = Rng.Mix(h, (ulong)(MedicalKnights * 1000 + CityHospitals));
+            if (Cadence) h = Rng.Mix(h, (ulong)_primaryEnded * 977UL + (ulong)PrimaryTurnsCompleted);   // only with the cadence: default hashes unchanged
+            return h;
         }
 
         public string ResultText =>

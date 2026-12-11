@@ -3,8 +3,41 @@
 Owner decisions are in [DECISIONS.md](DECISIONS.md). This file says how they are built.
 
 Switch: `TrioConfig.CatanGames` (default 1 = the original three-game rules, unchanged).
-`TrioConfig.WithMatchRules(n)` sets `CatanGames = n` and `SpreadAfterCures=false`.
-In the CLI, add `--match 3` to `trio-batch`, `trio-validate` or anything else that takes `--set`.
+`TrioConfig.WithMatchRules(n)` sets `CatanGames = n` and a Cradle round every 6th primary turn.
+In the CLI, add `--match 3` to `trio-batch` or `trio-validate`; `trio-validate --combined "..."` adds CATAN + Outbreak settings.
+
+## Pace and difficulty (applied whenever CatanGames > 1)
+
+Given CombinedSet entries override these. OutbreakSet entries add up.
+
+| Setting | 3-4 players | 5-6 players | Why |
+|---|---|---|---|
+| Outbreak turn | every 6th primary turn, next healer in Outbreak order | same | Outbreak lasts as long as the match (`OutbreakEvery=6`) |
+| Cradle round | every 6th primary turn | same | era III ends at about match turn 110 (`DraftEvery=6`) |
+| Cards per cure | 5 | 5 | slower cures, so Outbreak ends with Cradle |
+| Surges | 6 | 8 | difficulty |
+| Other | hand limit 6 | 5 actions per Outbreak turn | difficulty; your 5-6 player suggestion |
+| After all cures | no more spread | same | Outbreak is won |
+
+A CATAN game lasts about 50 primary turns here. So a match of about 110 turns has two CATAN wins, and a third game that is still running when the match ends.
+
+Calibration (fresh seeds 20261231, 2,000 matches per count; the mixed heuristic table rotates altruistic, self-interested, pragmatic and opportunistic seats; `docs/results/match_m1/confirm.txt`):
+
+| Players | Collective defeat | Cures done (turn) | Cradle ends (turn) | Match length | Matches with 3 CATAN games | Cures from Cradle science |
+|---|---|---|---|---|---|---|
+| 3 | 45.9% | 109.6 | 110.1 | 113 | 85% | 59% |
+| 4 | 49.2% | 107.2 | 110.4 | 117 | 81% | 74% |
+| 5 | 51.9% | 104.5 | 110.7 | 111 | 78% | 79% |
+| 6 | 51.2% | 97.9 | 110.8 | 104 | 63% | 87% |
+
+Other tables (1,000 matches, `teams.txt`):
+
+| Table | 4 players | 6 players |
+|---|---|---|
+| All altruistic heuristic | 29.5% defeat | 31.0% |
+| Shipped networks, played plain (combined network + Cradle network, no trio strategy for science, cures or industry) | 93.6% | 95.1% |
+
+Before the pacing changes the match ended at turn 18-19, when Cradle finished. The best CATAN player then had about 5 points, and a second CATAN game never started (`before_pacing.txt`). The tuning grid is in `tuning_grid.txt`.
 
 ## What happens
 
@@ -36,6 +69,7 @@ None of these changes alters an existing mode. The `hashes`, `outbreak-hashes`, 
 - `Outbreak.Engine`: `OutbreakGame.RemoveCityHospitals()` and the `CityHospitalRemoved` event.
 - `Combined.Engine`:
   - `CombinedGame.StartNextCatanGame(spots)`, `CatanGames` and `BetweenCatanGames`.
+  - `CombinedConfig.OutbreakEvery` (the cadence) and `PrimaryTurnsCompleted`.
   - `Catan` is now a property.
   - The invariant checker knows about the gap between two games.
 - `Trio.Engine`:
@@ -45,9 +79,9 @@ None of these changes alters an existing mode. The `hashes`, `outbreak-hashes`, 
 
 ## Checks
 
-- `trio-validate --games 3000 --seed 551 --match 3`: 0 failures, all replays exact.
-  - 2,610 matches had one CATAN game, 387 had two, 3 had three.
-  - Few matches reach a second game because, under today's pacing, cures and Cradle finish early. That is the pacing work that comes next.
+- `trio-validate --games 4000 --seed 553 --match 3` (tuned settings): 0 failures, all replays exact.
+  - 310 matches had one CATAN game, 1,033 had two, 2,657 had three.
+- `trio-validate --games 1500 --seed 554` (original rules): 0 failures.
 - `tests/Trio.Tests/MatchRulesTests.cs`: every restart is checked when it happens:
   - spots, fresh state, starting goods, robber, hospitals, turn order;
   - that Outbreak and Cradle carry on;

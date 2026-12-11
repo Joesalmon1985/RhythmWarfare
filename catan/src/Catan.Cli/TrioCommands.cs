@@ -136,6 +136,7 @@ public static class TrioCommands
             var rng = new Rng(seed);
             var cfg = Variant(i, seed);
             if (o.Int("match", 0) > 0) cfg = cfg.WithMatchRules(o.Int("match", 0));
+            if (o.Has("combined")) cfg.CombinedSet = cfg.CombinedSet.Length > 0 ? cfg.CombinedSet + ";" + o.Get("combined", "") : o.Get("combined", "");   // extra CATAN + Outbreak settings
             var names = Enumerable.Range(0, cfg.Players).Select(_ => pool[rng.Next(pool.Length)]).ToArray();
             try
             {
@@ -211,7 +212,7 @@ public static class TrioCommands
 
     public sealed record Row(int Index, ulong Seed, int Players, string[] Seats, int Winner, bool Defeat, string Cause, bool Truncated,
         int Turns, int PrimaryTurns, int CuresConv, int CuresSci, int FirstSciTurn, bool AllCured, int CuresTurn, int CradleTurn, int Era,
-        int[] CradleWinners, int[] CradleScore, int[] Industry, int[] Dice, int IndustryRolls, int BankEmpty, int Wasted, int[] Vp, int Actions, double Ms, int Outbreaks, int CatanGames, int[] CatanWins);
+        int[] CradleWinners, int[] CradleScore, int[] Industry, int[] Dice, int IndustryRolls, int BankEmpty, int Wasted, int[] Vp, int Actions, double Ms, int Outbreaks, int CatanGames, int[] CatanWins, int FirstCatanEnd);
 
     static Row MakeRow(int i, ulong seed, string[] seats, TrioRunner r, double ms)
     {
@@ -222,7 +223,7 @@ public static class TrioCommands
             g.Outbreak.AllCured, g.CuresCompleteTurn, g.CradleFinishedTurn, g.Cradle.IsOver ? 4 : g.Cradle.Era, g.CradleWinners,
             Enumerable.Range(0, n).Select(p => g.CradleScore(p).Total).ToArray(), (int[])g.IndustryCards.Clone(),
             Enumerable.Range(0, n).Select(p => g.Catan.Stats[p].ResourcesProduced).ToArray(), g.IndustryRolls.Sum(), g.IndustryBankEmpty.Sum(), g.ScienceSetsWasted,
-            Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), r.Actions.Count, ms, g.Outbreak.Outbreaks, g.CatanGamesStarted, (int[])g.CatanWins.Clone());
+            Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), r.Actions.Count, ms, g.Outbreak.Outbreaks, g.CatanGamesStarted, (int[])g.CatanWins.Clone(), g.CatanGameEndTurns.Count > 0 && g.CatanGameWinners[0] >= 0 && g.CatanGamesStarted > 1 ? g.CatanGameEndTurns[0] : -1);
     }
 
     /// <summary>Plays a batch and returns the rows (shared by trio-batch and trio-balance).</summary>
@@ -282,7 +283,8 @@ public static class TrioCommands
         foreach (var g in rows.Where(r => r.Defeat).GroupBy(r => r.Cause).OrderBy(x => x.Key)) sb.AppendLine($"  defeat by {g.Key}: {P(g.Count()):0.0}%");
         if (rows.Any(r => r.CatanGames > 1 || r.CatanWins.Sum() > 0))
             sb.AppendLine($"match rules: CATAN games started 1/2/3: {P(rows.Count(r => r.CatanGames == 1)):0.0}% / {P(rows.Count(r => r.CatanGames == 2)):0.0}% / {P(rows.Count(r => r.CatanGames == 3)):0.0}%, " +
-                          $"CATAN wins per match {rows.Average(r => r.CatanWins.Sum()):0.00}");
+                          $"CATAN wins per match {rows.Average(r => r.CatanWins.Sum()):0.00}, first CATAN game won (10 VP) at match turn " +
+                          $"{(rows.Any(r => r.FirstCatanEnd >= 0) ? rows.Where(r => r.FirstCatanEnd >= 0).Average(r => r.FirstCatanEnd) : 0):0.0}; cures done at turn {(rows.Any(r => r.AllCured) ? rows.Where(r => r.AllCured).Average(r => r.CuresTurn) : 0):0.0}");
         double dice = rows.Sum(r => (double)r.Dice.Sum()), ind = rows.Sum(r => (double)r.Industry.Sum());
         sb.AppendLine($"means: CATAN turns {rows.Average(r => r.Turns):0.0}, primary turns {rows.Average(r => r.PrimaryTurns):0.0}, actions {rows.Average(r => r.Actions):0}, outbreaks {rows.Average(r => r.Outbreaks):0.00}, highest VP {rows.Average(r => r.Vp.Max()):0.0}");
         sb.AppendLine($"economy: dice income {dice / n:0.0}/game, industry cards {ind / n:0.0}/game = {(dice > 0 ? ind / dice * 100 : 0):0.0}% of dice income; " +

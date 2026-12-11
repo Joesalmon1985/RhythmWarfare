@@ -1,0 +1,36 @@
+== 3 players
+games 2000: individual winner 54.2%, collective defeat 45.9%, truncated 0.0%  (233.1 games/s)
+  defeat by Cubes: 7.4%
+  defeat by Outbreaks: 27.4%
+  defeat by PlayerDeck: 11.2%
+match rules: CATAN games started 1/2/3: 3.2% / 12.1% / 84.8%, CATAN wins per match 2.25, first CATAN game won (10 VP) at match turn 46.0; cures done at turn 109.6
+means: CATAN turns 113.0, primary turns 112.5, actions 1007, outbreaks 4.88, highest VP 10.5
+cures: 3.14/game, by science 59.0% (conventional 1.29, science 1.85); games with a science cure 90.3%, first science cure at CATAN turn 61.1; all cured 54.2%; science sets after every cure 0.04/game
+Cradle: completed in 73.7% of games (at CATAN turn 110.1); of collective defeats, 42.5% after Cradle was complete; Cradle winner = overall winner in 45.1% of won games
+== 4 players
+games 2000: individual winner 50.9%, collective defeat 49.2%, truncated 0.0%  (210.0 games/s)
+  defeat by Cubes: 6.4%
+  defeat by Outbreaks: 27.4%
+  defeat by PlayerDeck: 15.4%
+match rules: CATAN games started 1/2/3: 3.9% / 15.1% / 81.0%, CATAN wins per match 2.07, first CATAN game won (10 VP) at match turn 52.6; cures done at turn 107.2
+means: CATAN turns 116.6, primary turns 116.1, actions 1170, outbreaks 4.83, highest VP 7.4
+cures: 3.11/game, by science 74.0% (conventional 0.81, science 2.30); games with a science cure 92.3%, first science cure at CATAN turn 58.3; all cured 50.9%; science sets after every cure 0.05/game
+Cradle: completed in 78.6% of games (at CATAN turn 110.4); of collective defeats, 56.4% after Cradle was complete; Cradle winner = overall winner in 44.5% of won games
+== 5 players
+games 2000: individual winner 48.1%, collective defeat 51.9%, truncated 0.0%  (146.6 games/s)
+  defeat by Cubes: 6.3%
+  defeat by Outbreaks: 34.4%
+  defeat by PlayerDeck: 11.3%
+match rules: CATAN games started 1/2/3: 4.6% / 17.0% / 78.4%, CATAN wins per match 2.03, first CATAN game won (10 VP) at match turn 48.5; cures done at turn 104.5
+means: CATAN turns 111.0, primary turns 110.6, actions 1398, outbreaks 5.32, highest VP 7.3
+cures: 2.96/game, by science 78.9% (conventional 0.63, science 2.34); games with a science cure 91.3%, first science cure at CATAN turn 57.9; all cured 48.1%; science sets after every cure 0.09/game
+Cradle: completed in 70.4% of games (at CATAN turn 110.7); of collective defeats, 42.9% after Cradle was complete; Cradle winner = overall winner in 36.8% of won games
+== 6 players
+games 2000: individual winner 48.9%, collective defeat 51.2%, truncated 0.0%  (135.2 games/s)
+  defeat by Cubes: 6.4%
+  defeat by Outbreaks: 34.5%
+  defeat by PlayerDeck: 10.3%
+match rules: CATAN games started 1/2/3: 6.7% / 30.9% / 62.5%, CATAN wins per match 1.79, first CATAN game won (10 VP) at match turn 52.0; cures done at turn 97.9
+means: CATAN turns 104.4, primary turns 103.9, actions 1432, outbreaks 5.46, highest VP 5.9
+cures: 2.89/game, by science 86.5% (conventional 0.39, science 2.50); games with a science cure 89.9%, first science cure at CATAN turn 55.1; all cured 48.9%; science sets after every cure 0.14/game
+Cradle: completed in 65.4% of games (at CATAN turn 110.8); of collective defeats, 32.3% after Cradle was complete; Cradle winner = overall winner in 31.8% of won games

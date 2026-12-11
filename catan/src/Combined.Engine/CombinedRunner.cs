@@ -272,7 +272,8 @@ namespace CatanOutbreak
             if (g.Outbreak.Won) sb.Append("Outbreak declared a standalone win inside the combined game; ");
             if (g.Stage == CStage.Outbreak)
             {
-                if (g.BetweenCatanGames)
+                if (g.Config.OutbreakEvery > 1) { if (g.Catan.Phase != CAT.Phase.Main && !g.BetweenCatanGames) sb.Append("Outbreak turn while CATAN is not in its main phase; "); }
+                else if (g.BetweenCatanGames)
                 {
                     if (g.Outbreak.Active != (g.Catan.Player1 + g.N - 1) % g.N) sb.Append("Outbreak turn between CATAN games out of order; ");
                     if (g.Catan.Phase != CAT.Phase.PreRoll || g.Catan.Turn != 1) sb.Append("new CATAN game not waiting at its first turn; ");
@@ -284,7 +285,7 @@ namespace CatanOutbreak
                     if (g.Catan.Config.PairedPlayers && !g.Catan.InPairedPhase) sb.Append("Outbreak turn before the paired phase; ");
                 }
             }
-            if (g.Stage == CStage.Catan && g.Catan.Turn > 0 && g.Outbreak.Active != g.Catan.Player1)
+            if (g.Stage == CStage.Catan && g.Catan.Turn > 0 && g.Config.OutbreakEvery <= 1 && g.Outbreak.Active != g.Catan.Player1)
                 sb.Append($"turn order out of step (CATAN {g.Catan.Player1}, Outbreak {g.Outbreak.Active}); ");
             if (g.Winner >= 0)
             {
