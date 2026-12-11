@@ -29,9 +29,13 @@ namespace Catan.Training
             Wv = new float[H2];
         }
 
-        public static PolicyNetwork CreateDefault(ulong seed, int h1 = 256, int h2 = 256)
+        public static PolicyNetwork CreateDefault(ulong seed, int h1 = 256, int h2 = 256) =>
+            Create(ObservationEncoder.Size, ActionCodec.Count, ActionFeatures.Count, seed, h1, h2);
+
+        /// <summary>A freshly initialised network of any layout (used by the Outbreak and combined-game networks too).</summary>
+        public static PolicyNetwork Create(int inputs, int actions, int k, ulong seed, int h1 = 256, int h2 = 256)
         {
-            var net = new PolicyNetwork(ObservationEncoder.Size, h1, h2, ActionCodec.Count);
+            var net = new PolicyNetwork(inputs, h1, h2, actions, k);
             var rng = new Core.Rng(seed);
             Init(net.W1, net.In, rng);   // fan-in is the true input count; inputs are sparse 0/1-ish features
             Init(net.W2, net.H1, rng);
@@ -222,13 +226,16 @@ namespace Catan.Training
             }
         }
 
-        public static PolicyNetwork Load(string path)
+        public static PolicyNetwork Load(string path) => Load(path, ObservationEncoder.Size, ActionCodec.Count, ActionFeatures.Count);
+
+        /// <summary>Loads a network and checks it has the expected layout (inputs, action ids, action features).</summary>
+        public static PolicyNetwork Load(string path, int expectIn, int expectActions, int expectK)
         {
             using (var r = new BinaryReader(File.OpenRead(path)))
             {
-                if (r.ReadString() != Magic) throw new InvalidDataException("Not a CATAN network file: " + path);
+                if (r.ReadString() != Magic) throw new InvalidDataException("Not a network file: " + path);
                 var n = new PolicyNetwork(r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
-                if (n.In != ObservationEncoder.Size || n.Actions != ActionCodec.Count || n.K != ActionFeatures.Count)
+                if (n.In != expectIn || n.Actions != expectActions || n.K != expectK)
                     throw new InvalidDataException("Network was trained for a different observation or action layout.");
                 foreach (var arr in n.Arrays)
                     for (int i = 0; i < arr.Length; i++) arr[i] = r.ReadSingle();

@@ -19,22 +19,23 @@ public static class Trainer
 
     // ------------------------------------------------------------------ shared pieces
 
-    sealed class Worker
+    internal sealed class Worker
     {
         public readonly PolicyNetwork.Gradients G;
         public readonly PolicyNetwork.Activations Act;
         public readonly float[] Probs, DLogits, Phi;
         public double Loss, PolicyLoss, ValueLoss, Entropy, Correct, ClipFrac;
         public int Count;
-        public Worker(PolicyNetwork net)
+        public Worker(PolicyNetwork net, int maxLegal = 0)
         {
+            int m = Math.Max(net.Actions, maxLegal);
             G = new PolicyNetwork.Gradients(net); Act = new PolicyNetwork.Activations(net);
-            Probs = new float[net.Actions]; DLogits = new float[net.Actions]; Phi = new float[net.Actions * net.K];
+            Probs = new float[m]; DLogits = new float[m]; Phi = new float[m * net.K];
         }
         public void ResetStats() { Loss = PolicyLoss = ValueLoss = Entropy = Correct = ClipFrac = 0; Count = 0; }
     }
 
-    sealed class Adam
+    internal sealed class Adam
     {
         readonly float[][] _p, _m, _v;
         int _t;
@@ -69,7 +70,7 @@ public static class Trainer
         }
     }
 
-    static float GradNorm(PolicyNetwork.Gradients g, float scale)
+    internal static float GradNorm(PolicyNetwork.Gradients g, float scale)
     {
         double s = 0;
         foreach (var a in g.Arrays) foreach (float x in a) s += (double)x * x;
@@ -78,7 +79,7 @@ public static class Trainer
     }
 
     /// <summary>Compute gradients for a minibatch across threads; returns the summed gradients (in workers[0].G).</summary>
-    static void BatchGradients(PolicyNetwork net, Worker[] workers, List<DecisionSample> batch, Action<Worker, DecisionSample> perSample)
+    internal static void BatchGradients(PolicyNetwork net, Worker[] workers, List<DecisionSample> batch, Action<Worker, DecisionSample> perSample)
     {
         int t = workers.Length;
         Parallel.For(0, t, w =>
@@ -215,7 +216,7 @@ public static class Trainer
         return (agree / sample.Count, mse / sample.Count, baseline);
     }
 
-    static void Shuffle<T>(List<T> list, Rng rng)
+    internal static void Shuffle<T>(List<T> list, Rng rng)
     {
         for (int i = list.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (list[i], list[j]) = (list[j], list[i]); }
     }
@@ -348,7 +349,7 @@ public static class Trainer
         return 0;
     }
 
-    static float F(Options o, string k, float def) => float.Parse(o.Get(k, def.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
+    internal static float F(Options o, string k, float def) => float.Parse(o.Get(k, def.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------ evaluation
 

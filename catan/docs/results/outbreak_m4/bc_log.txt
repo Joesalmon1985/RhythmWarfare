@@ -1,0 +1,11 @@
+Outbreak BC: teacher containment, 10 rounds x 500 games, 2 epochs, lr 0.001, hidden 256
+round   1:  80,164 decisions, teacher won 48.0%, held-out agreement 100.0%, value mse 0.031  [11s]
+round   2:  79,670 decisions, teacher won 44.6%, held-out agreement 100.0%, value mse 0.014  [20s]
+round   3:  82,362 decisions, teacher won 45.0%, held-out agreement 100.0%, value mse 0.013  [29s]
+round   4:  79,418 decisions, teacher won 50.8%, held-out agreement 100.0%, value mse 0.012  [38s]
+round   5:  80,224 decisions, teacher won 49.4%, held-out agreement 100.0%, value mse 0.012  [47s]
+round   6:  78,816 decisions, teacher won 44.6%, held-out agreement 100.0%, value mse 0.010  [57s]
+round   7:  81,557 decisions, teacher won 44.6%, held-out agreement 100.0%, value mse 0.008  [66s]
+round   8:  81,423 decisions, teacher won 42.4%, held-out agreement 100.0%, value mse 0.009  [76s]
+round   9:  79,305 decisions, teacher won 45.6%, held-out agreement 100.0%, value mse 0.008  [85s]
+round  10:  84,581 decisions, teacher won 48.8%, held-out agreement 100.0%, value mse 0.007  [95s]

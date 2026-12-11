@@ -1,0 +1,19 @@
+Outbreak evaluation: 2000 games per policy, seed 20261215, players 2,3,4, whole team plays the policy
+  containment                              team win 48.0% +/- 1.1  cures 3.08  outbreaks 5.02  [6s]
+  balanced                                 team win 38.8% +/- 1.1  cures 2.85  outbreaks 5.92  [5s]
+  research                                 team win 21.7% +/- 0.9  cures 2.33  outbreaks 6.66  [4s]
+  nn:nets/outbreak_bc.bin                  team win 48.0% +/- 1.1  cures 3.08  outbreaks 5.02  [20s]
+  nn:nets/outbreak_ppo_best.bin            team win 47.2% +/- 1.1  cures 3.08  outbreaks 5.11  [20s]
+  nn:nets/outbreak_ppo.bin                 team win 35.4% +/- 1.1  cures 2.81  outbreaks 5.76  [21s]
+  nn:nets/outbreak_ppo2_best.bin           team win 51.4% +/- 1.1  cures 3.15  outbreaks 4.73  [20s]
+  nn:nets/outbreak_ppo_mates_best.bin      team win 48.7% +/- 1.1  cures 3.09  outbreaks 4.91  [20s]
+
+Outbreak evaluation: 2000 games per policy, seed 20261215, players 2,3,4, one seat per game with containment teammates
+  containment                              team win 48.0% +/- 1.1  cures 3.08  outbreaks 5.02  [6s]
+  balanced                                 team win 44.4% +/- 1.1  cures 2.98  outbreaks 5.42  [5s]
+  research                                 team win 35.4% +/- 1.1  cures 2.77  outbreaks 5.97  [5s]
+  nn:nets/outbreak_bc.bin                  team win 48.0% +/- 1.1  cures 3.08  outbreaks 5.02  [12s]
+  nn:nets/outbreak_ppo_best.bin            team win 47.7% +/- 1.1  cures 3.08  outbreaks 5.03  [12s]
+  nn:nets/outbreak_ppo.bin                 team win 42.9% +/- 1.1  cures 2.98  outbreaks 5.34  [12s]
+  nn:nets/outbreak_ppo2_best.bin           team win 49.7% +/- 1.1  cures 3.11  outbreaks 4.87  [12s]
+  nn:nets/outbreak_ppo_mates_best.bin      team win 48.2% +/- 1.1  cures 3.08  outbreaks 4.99  [12s]

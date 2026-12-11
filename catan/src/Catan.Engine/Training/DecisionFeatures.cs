@@ -119,9 +119,12 @@ namespace Catan.Training
         }
 
         /// <summary>Writes this sample's action features densely into <paramref name="phi"/>.</summary>
-        public void ExpandPhi(float[] phi)
+        public void ExpandPhi(float[] phi) => ExpandPhi(phi, ActionFeatures.Count);
+
+        /// <summary>As <see cref="ExpandPhi(float[])"/> for a network with <paramref name="k"/> action features.</summary>
+        public void ExpandPhi(float[] phi, int k)
         {
-            System.Array.Clear(phi, 0, Legal.Length * ActionFeatures.Count);
+            System.Array.Clear(phi, 0, Legal.Length * k);
             for (int i = 0; i < PhiIdx.Length; i++) phi[PhiIdx[i]] = PhiVal[i];
         }
     }
