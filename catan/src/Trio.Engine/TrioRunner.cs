@@ -283,9 +283,33 @@ namespace Trio
             if (!string.IsNullOrEmpty(c)) sb.Append(c);
             string d = CradleInvariants.Check(g.Cradle);
             if (!string.IsNullOrEmpty(d)) sb.Append("Cradle: " + d + "; ");
+            if (g.MatchRules)
+            {
+                // Match rules: several CATAN games; the match ends with Outbreak won and Cradle over, or a defeat.
+                if (g.CatanGamesStarted < 1 || g.CatanGamesStarted > g.Config.CatanGames) sb.Append($"{g.CatanGamesStarted} CATAN games started; ");
+                int decided = 0, wins = 0;
+                foreach (int w in g.CatanGameWinners) if (w >= 0) decided++;
+                for (int p = 0; p < g.N; p++) wins += g.CatanWins[p];
+                if (wins != decided) sb.Append("CATAN win counts disagree with the game winners; ");
+                int finished = g.CatanGameWinners.Count;
+                if (finished != g.CatanGamesStarted - 1 && !(g.IsOver && finished == g.CatanGamesStarted) && !(g.IsOver && finished == g.CatanGamesStarted - 1))
+                    sb.Append($"{finished} CATAN games finished of {g.CatanGamesStarted}; ");
+                if (g.IsOver && g.Winner >= 0)
+                {
+                    if (g.CollectiveDefeat) sb.Append("a winner in a collective defeat; ");
+                    if (g.Outbreak.CuredCount < g.Combined.Config.CuresToWin) sb.Append("a match winner before every disease was cured; ");
+                    if (!g.Cradle.IsOver) sb.Append("a match winner before Cradle was over; ");
+                    for (int p = 0; p < g.N; p++) if (g.CatanWins[p] > g.CatanWins[g.Winner]) sb.Append("the match winner does not have the most CATAN wins; ");
+                }
+                if (g.IsOver && g.CollectiveDefeat != g.Combined.CollectiveDefeat) sb.Append("collective defeat differs from the combined game; ");
+                if (!g.IsOver && g.Combined.IsOver) sb.Append("the combined game is over but the match is not; ");
+            }
+            else
+            {
             if (g.IsOver != g.Combined.IsOver) sb.Append($"trio over {g.IsOver} but combined over {g.Combined.IsOver}; ");
             if (g.Winner != (g.IsOver ? g.Combined.Winner : -1)) sb.Append("trio winner differs from the combined winner; ");
-            if (g.Winner >= 0)
+            }
+            if (g.Winner >= 0 && !g.MatchRules)
             {
                 if (g.Config.RequireEras && !g.Cradle.IsOver) sb.Append("a winner before the three Cradle eras were completed; ");
                 if (g.Outbreak.CuredCount < g.Combined.Config.CuresToWin) sb.Append("a winner before collective survival was secured; ");

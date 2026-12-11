@@ -28,6 +28,8 @@ namespace Outbreak.Core
         public readonly bool[] Hospital;                // any hospital: standalone or (combined game) a CATAN city
         /// <summary>Combined game: a CATAN city stands in this district and serves as its hospital.</summary>
         public readonly bool[] CityHospital;
+        /// <summary>Combined game: the CATAN city in this district replaced a standalone hospital (sent back to the supply).</summary>
+        private readonly bool[] _replacedStandalone;
         /// <summary>Standalone hospitals on the board (the supply limit counts only these).</summary>
         public int HospitalsPlaced { get; private set; }
         public readonly List<int> PlayerDeck = new List<int>(64), PlayerDiscard = new List<int>(64);       // top = end
@@ -95,6 +97,7 @@ namespace Outbreak.Core
             Cubes = new int[cities, Strain.Count];
             Hospital = new bool[cities];
             CityHospital = new bool[cities];
+            _replacedStandalone = new bool[cities];
             Quarantined = new bool[cities];
             for (int s = 0; s < Strain.Count; s++) Supply[s] = Config.CubesPerStrain;
             Setup();
@@ -109,7 +112,7 @@ namespace Outbreak.Core
             for (int p = 0; p < N; p++) Hand[p] = new List<int>(g.Hand[p]);
             Cubes = (int[,])g.Cubes.Clone();
             Array.Copy(g.Supply, Supply, Supply.Length); Array.Copy(g.Cured, Cured, Cured.Length); Array.Copy(g.Eradicated, Eradicated, Eradicated.Length);
-            Hospital = (bool[])g.Hospital.Clone(); CityHospital = (bool[])g.CityHospital.Clone(); Quarantined = (bool[])g.Quarantined.Clone();
+            Hospital = (bool[])g.Hospital.Clone(); CityHospital = (bool[])g.CityHospital.Clone(); _replacedStandalone = (bool[])g._replacedStandalone.Clone(); Quarantined = (bool[])g.Quarantined.Clone();
             HospitalsPlaced = g.HospitalsPlaced;
             PlayerDeck.AddRange(g.PlayerDeck); PlayerDiscard.AddRange(g.PlayerDiscard);
             InfectionDeck.AddRange(g.InfectionDeck); InfectionDiscard.AddRange(g.InfectionDiscard);
@@ -782,9 +785,33 @@ namespace Outbreak.Core
             CityHospital[city] = true;
             bool returned = Hospital[city];
             if (returned) HospitalsPlaced--;
+            _replacedStandalone[city] = returned;
             Hospital[city] = true;
             Record(OEventType.CityHospital, -1, city, returned ? 1 : 0, 0);
             return returned;
+        }
+
+        /// <summary>Three-game match: a new CATAN game begins, so every CATAN city stops being a hospital. Standalone
+        /// hospitals stay; one that a city had replaced comes back from the supply if the supply still has it. If no
+        /// hospital is left at all, a standalone one goes back to the start city (the game always has one).
+        /// Additive: not called by any existing mode.</summary>
+        public int RemoveCityHospitals()
+        {
+            int n = 0;
+            for (int c = 0; c < CityHospital.Length; c++)
+            {
+                if (!CityHospital[c]) continue;
+                CityHospital[c] = false; n++;
+                bool back = _replacedStandalone[c] && HospitalsPlaced < Config.Hospitals;
+                _replacedStandalone[c] = false;
+                Hospital[c] = back;
+                if (back) HospitalsPlaced++;
+                Record(OEventType.CityHospitalRemoved, -1, c, back ? 1 : 0, 0);
+            }
+            bool any = false;
+            for (int c = 0; c < Hospital.Length; c++) any |= Hospital[c];
+            if (!any) { Hospital[Net.StartCity] = true; HospitalsPlaced++; Record(OEventType.CityHospitalRemoved, -1, Net.StartCity, 2, 0); }
+            return n;
         }
 
         /// <summary>The medical Knight (combined game): removes every cube of one strain from one district.</summary>

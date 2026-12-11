@@ -109,6 +109,7 @@ namespace Outbreak.Core
         Lost,              // A = (int)Defeat
         Truncated,
         CityHospital,      // combined game: A = city, B = 1 if a standalone hospital there went back to the supply
+        CityHospitalRemoved, // three-game match: a new CATAN game began and the CATAN city at A is no longer a hospital; B = 1 the standalone hospital it had replaced is back, 2 a hospital returned to the start city
     }
 
     public readonly struct OEvent

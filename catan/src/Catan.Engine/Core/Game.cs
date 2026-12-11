@@ -143,6 +143,42 @@ namespace Catan.Core
             Emit(EventType.GameStarted, -1, FirstPlayer);
         }
 
+        /// <summary>
+        /// Three-game match (docs/match/DECISIONS.md): starts this newly constructed game (same seed, so the same board)
+        /// from given settlements instead of the setup round. Player p gets settlements on spots[p][0] and spots[p][1]
+        /// (no roads), takes starting resources from the second as in setup, and the first turn is firstPlayer's.
+        /// Dice and the development deck use a new stream so the new game does not repeat the old one.
+        /// Additive: games that do not call this are unchanged.
+        /// </summary>
+        public void StartFromPreset(int[][] spots, int firstPlayer, ulong stream)
+        {
+            if (Phase != Phase.SetupSettlement || SetupIndex != 0) throw new InvalidOperationException("A preset start needs a game that has not begun its setup.");
+            if (spots == null || spots.Length != N) throw new ArgumentException("One pair of spots per player.");
+            if (firstPlayer < 0 || firstPlayer >= N) throw new ArgumentOutOfRangeException(nameof(firstPlayer));
+            _rng.Reseed(Rng.Mix(Config.Seed, stream));
+            _rng.Shuffle(_deck);
+            _deckPos = 0;
+            for (int i = 0; i < 2; i++)
+                for (int p = 0; p < N; p++)
+                {
+                    int v = spots[p][i];
+                    if (v < 0 || v >= Topo.VertexCount || VertexOwner[v] >= 0) throw new ArgumentException($"Spot {v} of player {p} is not free.");
+                    foreach (int w in Topo.VertexNeighbors[v]) if (VertexOwner[w] >= 0) throw new ArgumentException($"Spot {v} of player {p} breaks the distance rule.");
+                    PutSettlement(p, v, true);
+                    if (i == 1)
+                        foreach (int h in Topo.VertexHexes[v])
+                        {
+                            int r = Res.Produces(Board.HexTerrain[h]);
+                            if (r < 0 || Bank[r] == 0) continue;
+                            Bank[r]--; Hand[p][r]++;
+                            Emit(EventType.StartingResources, p, r, 1);
+                        }
+                }
+            SetupIndex = _setupOrder.Length;
+            FirstPlayer = firstPlayer;
+            StartTurn(firstPlayer);
+        }
+
         // ================================================================ Queries
 
         /// <summary>The player who must make the next decision, or -1 when the game is over.</summary>

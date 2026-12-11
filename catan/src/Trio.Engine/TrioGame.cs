@@ -23,8 +23,18 @@ namespace Trio
         public readonly TrioConfig Config;
         /// <summary>The current CATAN game together with the Outbreak game (see the CATAN-game lifecycle seam below).</summary>
         public CombinedGame Combined { get; private set; }
-        /// <summary>CATAN games started in this match (1 under the current rules).</summary>
+        /// <summary>CATAN games started in this match (1 under the original rules, up to Config.CatanGames under the match rules).</summary>
         public int CatanGamesStarted { get; private set; }
+        /// <summary>Match rules: CATAN games won per player, and the winner of each finished CATAN game (-1 none).</summary>
+        public readonly int[] CatanWins;
+        public readonly List<int> CatanGameWinners = new List<int>();
+        /// <summary>CATAN turns of the CATAN games finished before the current one (match turn = this + Catan.Turn).</summary>
+        public int TurnOffset { get; private set; }
+        public int MatchTurn => TurnOffset + Catan.Turn;
+        public bool MatchRules => Config.CatanGames > 1;
+        /// <summary>Goods each camp was due from the dice in the current CATAN game (vertex), for the next game's spots.</summary>
+        private int[] _gathered;
+        private int _primaryOverride = -1;
         public readonly CR.CradleGame Cradle;
         public readonly int N;
         public Game Catan => Combined.Catan;
@@ -72,6 +82,8 @@ namespace Trio
             if (Config.IndustryBase < 0 || Config.IndustryBase > 1) throw new ArgumentException("IndustryBase must be in [0, 1].");
             N = Config.Players;
             Map = Config.ParseMapping();
+            if (Config.CatanGames < 1 || Config.CatanGames > 3) throw new ArgumentException("CatanGames must be 1-3.");
+            CatanWins = new int[N];
             Cradle = new CR.CradleGame(Config.ToCradle());
             if (Cradle.N != N) throw new InvalidOperationException("Cradle seats differ from CATAN players.");
             StartCatanGame();
@@ -100,22 +112,113 @@ namespace Trio
             CatanGamesStarted++;
             _industryTurn = 0;
             Combined.Catan.VictoryGate = CatanVictoryAllowed;
+            _gathered = new int[Catan.Topo.VertexCount];
+        }
+
+        /// <summary>Match rules: after a CATAN win the next CATAN game starts on the same board. Each player keeps two
+        /// settlements, on the two of their own buildings whose camps gathered most in the game just won (ties: more
+        /// pips, then the lower vertex). Own buildings never break the distance rule against each other, so no clash
+        /// is possible. The winner's Outbreak turn follows; the new game's first turn is the next player's.</summary>
+        private void StartNextCatanGame()
+        {
+            int primary = Catan.Player1;
+            bool outbreakDue = Outbreak.Active == primary;
+            var spots = new int[N][];
+            for (int p = 0; p < N; p++) spots[p] = BestSpots(p);
+            TurnOffset += Catan.Turn;
+            Combined.StartNextCatanGame(spots);
+            CatanGamesStarted++;
+            _industryTurn = 0;
+            Catan.VictoryGate = CatanVictoryAllowed;
+            _gathered = new int[Catan.Topo.VertexCount];
+            _primaryOverride = outbreakDue ? primary : -1;
+            Emit(TEventType.CatanGameStarted, -1, CatanGamesStarted, Catan.FirstPlayer);
+        }
+
+        /// <summary>A player's two most productive buildings in the current CATAN game.</summary>
+        public int[] BestSpots(int p)
+        {
+            var own = new List<int>();
+            for (int v = 0; v < Catan.Topo.VertexCount; v++) if (Catan.VertexOwner[v] == p) own.Add(v);
+            return own.OrderByDescending(v => _gathered[v]).ThenByDescending(Pips).ThenBy(v => v).Take(2).ToArray();
+        }
+
+        private int Pips(int v)
+        {
+            int t = 0;
+            foreach (int h in Catan.Topo.VertexHexes[v]) { int n = Catan.Board.HexNumber[h]; if (n > 0) t += 6 - Math.Abs(7 - n); }
+            return t;
+        }
+
+        /// <summary>Goods due to each camp from a roll (camp 1, village 2 per matching hex; not the robber's hex, not
+        /// infected districts). Bank shortages are ignored: this ranks spots, it is not a ledger.</summary>
+        private void CountGathering(int roll)
+        {
+            if (roll == 7) return;
+            var topo = Catan.Topo; var board = Catan.Board;
+            for (int v = 0; v < topo.VertexCount; v++)
+            {
+                if (Catan.VertexOwner[v] < 0 || Combined.Infected(v)) continue;
+                foreach (int h in topo.VertexHexes[v])
+                    if (h != Catan.RobberHex && board.HexNumber[h] == roll && CAT.Res.Produces(board.HexTerrain[h]) >= 0) _gathered[v] += Catan.VertexCity[v] ? 2 : 1;
+            }
+        }
+
+        /// <summary>Match rules: the match ends once every disease is cured (Outbreak won) and Cradle is over.</summary>
+        private bool MatchDone() => MatchRules && Outbreak.CuredCount >= Combined.Config.CuresToWin && Cradle.IsOver;
+
+        private void FinishMatch()
+        {
+            // The CATAN game in progress goes to the player with the most points (a tie: nobody).
+            int best = -1, top = -1; bool tie = false;
+            for (int p = 0; p < N; p++)
+            {
+                int vp = Catan.TotalVictoryPoints(p);
+                if (vp > top) { top = vp; best = p; tie = false; } else if (vp == top) tie = true;
+            }
+            int w = tie ? -1 : best;
+            if (w >= 0) CatanWins[w]++;
+            CatanGameWinners.Add(w);
+            Emit(TEventType.CatanGameEnded, w, CatanGamesStarted, 1);
+            // Most CATAN wins; ties: Cradle score, then points in the last CATAN game, then the lower seat.
+            int winner = 0;
+            for (int p = 1; p < N; p++)
+            {
+                int a = CatanWins[p], b = CatanWins[winner];
+                if (a != b) { if (a > b) winner = p; continue; }
+                int ca = Cradle.Score(p).Total, cb = Cradle.Score(winner).Total;
+                if (ca != cb) { if (ca > cb) winner = p; continue; }
+                if (Catan.TotalVictoryPoints(p) > Catan.TotalVictoryPoints(winner)) winner = p;
+            }
+            Winner = winner; CollectiveDefeat = false; Truncated = false;
+            Stage = TStage.Over;
+            _cureQueue.Clear(); _cureSet.Clear(); _allocations = new List<int>();
+            Emit(TEventType.GameEnded, -1, Winner, 0, 0);
         }
 
         /// <summary>The three-game victory gate, asked by CATAN when a player has 10 VP on an eligible turn: collective
         /// survival secured (the CATAN + Outbreak cure requirement) and, with RequireEras, all three Cradle eras done.</summary>
         private bool CatanVictoryAllowed(int player) =>
-            Combined.Outbreak.CuredCount >= Combined.Config.CuresToWin && (!Config.RequireEras || Cradle.IsOver);
+            MatchRules ? CatanGamesStarted < Config.CatanGames      // match rules: plain 10 points, except the last game runs on
+                       : Combined.Outbreak.CuredCount >= Combined.Config.CuresToWin && (!Config.RequireEras || Cradle.IsOver);
 
         /// <summary>The CATAN + Outbreak game has ended: a CATAN win (or the CATAN turn limit) ends the CATAN game, an
         /// Outbreak defeat is a collective defeat. Under the current rules either ends the match.</summary>
         private void OnCombinedOver()
         {
+            if (MatchRules && Combined.Winner >= 0 && !Combined.CollectiveDefeat && CatanGamesStarted < Config.CatanGames)
+            {
+                CatanWins[Combined.Winner]++;
+                CatanGameWinners.Add(Combined.Winner);
+                Emit(TEventType.CatanGameEnded, Combined.Winner, CatanGamesStarted, 0);
+                StartNextCatanGame();
+                return;
+            }
             Finish();
         }
 
         public bool IsOver => Stage == TStage.Over;
-        public int Turn => Catan.Turn;
+        public int Turn => MatchTurn;
         public int TurnPlayer => Combined.TurnPlayer;
 
         public int CurrentPlayer
@@ -140,7 +243,7 @@ namespace Trio
 
         private void Emit(TEventType t, int p = -1, int a = 0, int b = 0, int c = 0, int d = 0)
         {
-            if (Config.RecordEvents) Log.Add(new TEvent(t, p, a, b, c, d, Catan.Turn));
+            if (Config.RecordEvents) Log.Add(new TEvent(t, p, a, b, c, d, MatchTurn));
         }
 
         /// <summary>Completed science sets of a seat from symbols established in play (wildcards excluded).</summary>
@@ -202,9 +305,12 @@ namespace Trio
                 {
                     if (a.Kind != TKind.Combined) { RejectedActionCount++; return false; }
                     bool wasOutbreak = Combined.Stage == CStage.Outbreak;
-                    int tp = Combined.TurnPlayer;
+                    int tp = _primaryOverride >= 0 ? _primaryOverride : Combined.TurnPlayer;
+                    bool roll = a.C.Kind == CKind.Catan && a.C.C.Type == CAT.ActionType.RollDice;
                     if (!Combined.Apply(a.C)) { RejectedActionCount++; return false; }
                     ActionCount++;
+                    if (roll && MatchRules && Catan.HasRolled) CountGathering(Catan.LastRoll);
+                    if (wasOutbreak && Combined.Stage != CStage.Outbreak) _primaryOverride = -1;
                     if (wasOutbreak && Combined.Stage != CStage.Outbreak) PrimaryTurnEnded(tp);
                     break;
                 }
@@ -233,7 +339,7 @@ namespace Trio
         {
             PrimaryTurns++;
             Emit(TEventType.PrimaryTurnEnded, p, PrimaryTurns);
-            if (CuresCompleteTurn < 0 && Outbreak.CuredCount >= Combined.Config.CuresToWin) CuresCompleteTurn = Catan.Turn - 1;
+            if (CuresCompleteTurn < 0 && Outbreak.CuredCount >= Combined.Config.CuresToWin) CuresCompleteTurn = MatchTurn - 1;
             if (Combined.IsOver || Cradle.IsOver || PrimaryTurns % Config.DraftEvery != 0) return;
             DraftPrimary = p;
             _roundsLeft = Config.DraftRounds;
@@ -253,7 +359,8 @@ namespace Trio
             while (true)
             {
                 if (Stage == TStage.Over) return;
-                if (Combined.IsOver) { OnCombinedOver(); return; }
+                if (MatchDone()) { FinishMatch(); return; }
+                if (Combined.IsOver) { OnCombinedOver(); if (Stage == TStage.Over || Combined.IsOver) return; continue; }
                 switch (Stage)
                 {
                     case TStage.Cradle:
@@ -262,7 +369,7 @@ namespace Trio
                         Emit(TEventType.DraftRoundResolved, DraftPrimary, _draftEra, _draftRound);
                         if (Cradle.IsOver && CradleFinishedTurn < 0)
                         {
-                            CradleFinishedTurn = Catan.Turn;
+                            CradleFinishedTurn = MatchTurn;
                             Emit(TEventType.CradleFinished, -1, Cradle.Winners.Length == 1 ? Cradle.Winners[0] : -1);
                         }
                         _roundsLeft--;
@@ -299,7 +406,7 @@ namespace Trio
         private void Finish()
         {
             Winner = Combined.Winner; CollectiveDefeat = Combined.CollectiveDefeat; Truncated = Combined.Truncated;
-            if (CuresCompleteTurn < 0 && Outbreak.CuredCount >= Combined.Config.CuresToWin) CuresCompleteTurn = Catan.Turn;
+            if (CuresCompleteTurn < 0 && Outbreak.CuredCount >= Combined.Config.CuresToWin) CuresCompleteTurn = MatchTurn;
             Stage = TStage.Over;
             _cureQueue.Clear(); _cureSet.Clear(); _allocations = new List<int>();
             Emit(TEventType.GameEnded, -1, Winner, CollectiveDefeat ? 1 : 0, Truncated ? 1 : 0);
@@ -389,9 +496,9 @@ namespace Trio
             bool wasEradicated = Outbreak.Eradicated[strain];
             Outbreak.DebugSetCured(strain);
             ScienceCures++; ScienceCuresBy[p]++;
-            ScienceCureTurns.Add(Catan.Turn);
+            ScienceCureTurns.Add(MatchTurn);
             Emit(TEventType.ScienceCure, p, strain, set, !wasEradicated && Outbreak.Eradicated[strain] ? 1 : 0);
-            if (CuresCompleteTurn < 0 && Outbreak.CuredCount >= Combined.Config.CuresToWin) CuresCompleteTurn = Catan.Turn;
+            if (CuresCompleteTurn < 0 && Outbreak.CuredCount >= Combined.Config.CuresToWin) CuresCompleteTurn = MatchTurn;
         }
 
         // ---------------------------------------------------------------- results and hashing
@@ -411,6 +518,12 @@ namespace Trio
             Add(-1); foreach (int q in _cureQueue) Add(q);
             Add(-2); foreach (int c in _allocations) Add(c);
             Add(ScienceCures);
+            if (MatchRules)
+            {
+                Add(-3); Add(CatanGamesStarted); Add(TurnOffset); Add(_primaryOverride);
+                for (int p = 0; p < N; p++) Add(CatanWins[p]);
+                for (int v = 0; v < _gathered.Length; v++) Add(_gathered[v]);
+            }
             return h;
         }
 

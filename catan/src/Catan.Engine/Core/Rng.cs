@@ -12,6 +12,8 @@ namespace Catan.Core
         private ulong _state;
 
         public Rng(ulong seed) { _state = seed; }
+        /// <summary>Restarts the stream from a new seed (three-game match: a new CATAN game on the same board).</summary>
+        public void Reseed(ulong seed) { _state = seed; }
         public Rng(long seed) { _state = unchecked((ulong)seed); }
 
         public static ulong Mix(ulong a, ulong b)

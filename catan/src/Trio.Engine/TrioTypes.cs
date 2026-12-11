@@ -47,6 +47,11 @@ namespace Trio
         // ---- victory (collective survival = the CATAN + Outbreak CuresToWin, set through CombinedSet)
         /// <summary>The individual CATAN victory also needs all three Cradle eras completed.</summary>
         public bool RequireEras = true;
+        /// <summary>CATAN games per match (docs/match/DECISIONS.md). 1 (default): the original three-game rules, the
+        /// match ends with its one CATAN game. 2-3: the match rules: a 10-point win ends a CATAN game and a new one
+        /// starts (2 settlements per player on the spots that gathered most; the last game runs on); the match ends
+        /// when every disease is cured and Cradle is over; the winner has most CATAN wins (ties: Cradle score).</summary>
+        public int CatanGames = 1;
 
         public int MaxTurns = 400;
         public bool RecordEvents = true;
@@ -56,6 +61,16 @@ namespace Trio
         public string CradleSet = "";
 
         public TrioConfig Clone() => (TrioConfig)MemberwiseClone();
+
+        /// <summary>The match rules of docs/match/DECISIONS.md: up to 3 CATAN games, and Outbreak finishes once every
+        /// disease is cured (no spread after the cures).</summary>
+        public TrioConfig WithMatchRules(int catanGames = 3)
+        {
+            var c = Clone();
+            c.CatanGames = catanGames;
+            c.CombinedSet = string.IsNullOrEmpty(c.CombinedSet) ? "SpreadAfterCures=false" : c.CombinedSet + ";SpreadAfterCures=false";
+            return c;
+        }
 
         private static readonly FieldInfo[] Fields = typeof(TrioConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
 
@@ -189,6 +204,8 @@ namespace Trio
         ScienceCure,          // Player, A = strain, B = set number it used, C = 1 if it eradicated the strain
         ScienceSetWasted,     // Player, A = set number (every disease already cured)
         GameEnded,            // A = winner (-1 none), B = 1 collective defeat, C = 1 truncated
+        CatanGameEnded,       // match rules: Player = winner of that CATAN game (-1 none), A = CATAN game number, B = 1 if decided by most points at the end of the match
+        CatanGameStarted,     // match rules: A = CATAN game number, B = first player
     }
 
     public readonly struct TEvent

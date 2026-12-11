@@ -125,7 +125,13 @@ namespace CatanOutbreak
     public sealed class CombinedGame
     {
         public readonly CombinedConfig Config;
-        public readonly Game Catan;
+        public Game Catan { get; private set; }
+        /// <summary>CATAN games played in this game (three-game match: a new one may start after a win).</summary>
+        public int CatanGames { get; private set; } = 1;
+        private bool _skipCatanEndTurn;
+        /// <summary>Three-game match: the winning turn's Outbreak turn is running after a new CATAN game began (whose
+        /// first turn waits for it), so CATAN is at the start of the next player's turn.</summary>
+        public bool BetweenCatanGames => _skipCatanEndTurn && Stage == CStage.Outbreak;
         public readonly OutbreakGame Outbreak;
         public readonly IslandMap Map;
         public readonly int N;
@@ -151,7 +157,7 @@ namespace CatanOutbreak
             Config = config.Clone();
             if (Config.Players < 3 || Config.Players > 6) throw new ArgumentException("The combined game is for 3-6 players.");
             N = Config.Players;
-            Catan = new Game(new GameConfig { Players = N, Seed = Rng.Mix(Config.Seed, 0xCA7A4UL), MaxTurns = Config.MaxTurns, RecordEvents = Config.RecordEvents });
+            Catan = NewCatan();
             var oc = new OutbreakConfig
             {
                 Players = N, Seed = Rng.Mix(Config.Seed, 0x0B7BUL), Surges = Config.EffectiveSurges, CureCards = Config.CureCards, SpreadAfterAllCures = Config.SpreadAfterCures, FirstPlayer = Catan.FirstPlayer,
@@ -166,10 +172,50 @@ namespace CatanOutbreak
             oc.FirstPlayer = Catan.FirstPlayer; oc.EndOnAllCures = false; oc.Players = N;
             Outbreak = new OutbreakGame(oc);
             Map = IslandMap.For(Catan.Config.Extended);
-            Catan.ProductionBlocked = v => Config.InfectionBlocksProduction && Outbreak.CubesOn(Map.DistrictOfVertex[v]) > 0;
-            Catan.VictoryGate = p => Outbreak.CuredCount >= Config.CuresToWin;
+            WireCatan();
             MedicalKnightsBy = new int[N];
             if (Config.CuresToWin <= 0) CuresCompleteTurn = 0;
+        }
+
+        private Game NewCatan() => new Game(new GameConfig { Players = N, Seed = Rng.Mix(Config.Seed, 0xCA7A4UL), MaxTurns = Config.MaxTurns, RecordEvents = Config.RecordEvents });
+
+        private void WireCatan()
+        {
+            Catan.ProductionBlocked = v => Config.InfectionBlocksProduction && Outbreak.CubesOn(Map.DistrictOfVertex[v]) > 0;
+            Catan.VictoryGate = p => Outbreak.CuredCount >= Config.CuresToWin;
+        }
+
+        /// <summary>
+        /// Three-game match (docs/match/DECISIONS.md): after a CATAN win, starts a new CATAN game on the same board while
+        /// the Outbreak game goes on. Player p starts with settlements on spots[p] (two vertices); every CATAN city stops
+        /// being a hospital. If the Outbreak turn of the primary player of the winning turn (with 5-6 players the winner
+        /// may be the paired player) is still due, the game continues with it and the new CATAN game's first turn
+        /// belongs to the next player; otherwise the new game starts with the next Outbreak player's CATAN turn.
+        /// Additive: existing games never call this. Returns the new CATAN game (its VictoryGate is the combined one;
+        /// callers may replace it).
+        /// </summary>
+        public Game StartNextCatanGame(int[][] spots)
+        {
+            if (Stage != CStage.Over || Winner < 0 || CollectiveDefeat) throw new InvalidOperationException("A new CATAN game starts only after a CATAN win.");
+            int primary = Catan.Player1;
+            bool outbreakDue = Outbreak.Active == primary;
+            int first = outbreakDue ? (primary + 1) % N : Outbreak.Active;
+            Catan = NewCatan();
+            CatanGames++;
+            WireCatan();
+            Catan.StartFromPreset(spots, first, 0x9A3E00UL + (ulong)CatanGames);
+            CityHospitals = 0;
+            Outbreak.RemoveCityHospitals();
+            Winner = -1;
+            if (outbreakDue)
+            {
+                Stage = CStage.Outbreak;
+                _outbreakTurn = Outbreak.Turn;
+                OutbreakTurns++;
+                _skipCatanEndTurn = true;
+            }
+            else Stage = CStage.Catan;
+            return Catan;
         }
 
         public bool IsOver => Stage == CStage.Over;
@@ -275,7 +321,8 @@ namespace CatanOutbreak
                 // The Outbreak turn ended: optionally a win check for the turn player, then the CATAN turn passes on.
                 Stage = CStage.Catan;
                 if (Config.Timing == VictoryTiming.OwnCatanOrOutbreakTurn) Catan.RecheckWin();
-                if (!Catan.IsOver && !Catan.Apply(GameAction.Simple(CAT.ActionType.EndTurn)))
+                if (_skipCatanEndTurn) _skipCatanEndTurn = false;     // a new CATAN game already starts with the next player
+                else if (!Catan.IsOver && !Catan.Apply(GameAction.Simple(CAT.ActionType.EndTurn)))
                     throw new InvalidOperationException("CATAN refused the end of turn after the Outbreak turn.");
                 AfterCatan();
             }

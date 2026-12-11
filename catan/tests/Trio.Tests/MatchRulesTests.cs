@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Catan.Core;
+using CatanOutbreak;
+using Trio;
+using CAT = Catan.Core;
+
+namespace Trio.Tests
+{
+    /// <summary>The match rules (docs/match/DECISIONS.md): up to three CATAN games per match, each new one starting from
+    /// the two spots that gathered most, the last running on; most CATAN wins takes the match; a defeat loses it for all.</summary>
+    public class MatchRulesTests
+    {
+        static readonly string[] Seats = { "pragmatic", "altruistic", "self-interested", "opportunistic", "pragmatic", "altruistic" };
+
+        /// <summary>Long matches: disease cannot end them early and Cradle drafts every third primary turn, so several
+        /// CATAN games fit in.</summary>
+        static TrioConfig LongMatch(int players, ulong seed) =>
+            new TrioConfig { Players = players, Seed = seed, DraftEvery = 3, CombinedSet = TestUtil.Endurance }.WithMatchRules();
+
+        sealed class Restart
+        {
+            public Game Before, After;
+            public int[][] Expected;
+            public int Primary;
+        }
+
+        /// <summary>Plays a match, checking every CATAN restart as it happens.</summary>
+        static (TrioRunner r, List<Restart> restarts) Play(TrioConfig cfg)
+        {
+            var r = TrioRunner.Create(cfg, Seats.Take(cfg.Players).ToArray());
+            var g = r.Game;
+            var restarts = new List<Restart>();
+            int[][] expected = null;
+            while (!g.IsOver)
+            {
+                var before = g.Catan;
+                int started = g.CatanGamesStarted, primary = before.Player1;
+                if (Enumerable.Range(0, g.N).Any(p => before.TotalVictoryPoints(p) >= 8))
+                    expected = Enumerable.Range(0, g.N).Select(g.BestSpots).ToArray();
+                int outbreakTurn = g.Outbreak.Turn, era = g.Cradle.Era, cured = g.Outbreak.CuredCount;
+                var outbreak = g.Outbreak;
+                r.Step();
+                string fail = TrioInvariants.Check(g);
+                Assert.That(fail, Is.Empty, $"after action {r.Actions.Count} ({r.LastAction})");
+                if (g.CatanGamesStarted == started) continue;
+                Assert.That(g.CatanGamesStarted, Is.EqualTo(started + 1));
+                Assert.That(before.Winner, Is.GreaterThanOrEqualTo(0), "a new CATAN game follows a CATAN win");
+                Assert.That(g.Outbreak, Is.SameAs(outbreak), "the Outbreak game goes on");
+                Assert.That(g.Outbreak.Turn, Is.EqualTo(outbreakTurn));
+                Assert.That(g.Outbreak.CuredCount, Is.EqualTo(cured));
+                Assert.That(g.Cradle.Era, Is.EqualTo(era), "Cradle goes on");
+                var restart = new Restart { Before = before, After = g.Catan, Expected = expected, Primary = primary };
+                CheckFreshStart(restart, g);     // at once, before the new game moves on
+                restarts.Add(restart);
+            }
+            return (r, restarts);
+        }
+
+        static void CheckFreshStart(Restart s, TrioGame g)
+        {
+            var c = s.After; var old = s.Before;
+            int n = c.N;
+            Assert.That(c.Board.HexTerrain, Is.EqualTo(old.Board.HexTerrain), "same board");
+            Assert.That(c.Board.HexNumber, Is.EqualTo(old.Board.HexNumber), "same numbers");
+            Assert.That(c.RobberHex, Is.EqualTo(c.Board.InitialRobberHex), "robber back on the desert");
+            Assert.That(c.Turn, Is.EqualTo(1));
+            Assert.That(c.FirstPlayer, Is.EqualTo((s.Primary + 1) % n), "the next player opens the new game");
+            Assert.That(c.LongestRoadHolder, Is.EqualTo(-1)); Assert.That(c.LargestArmyHolder, Is.EqualTo(-1));
+            Assert.That(c.DevDeckRemaining, Is.EqualTo(c.DevCardTotals.Sum()), "full development deck");
+            for (int e = 0; e < c.Topo.EdgeCount; e++) Assert.That(c.EdgeOwner[e], Is.EqualTo(-1), "all roads removed");
+            Assert.That(g.Outbreak.CityHospital.Any(x => x), Is.False, "city hospitals left with the cities");
+            Assert.That(g.Outbreak.Hospital.Any(x => x), Is.True, "a hospital remains");
+            for (int p = 0; p < n; p++)
+            {
+                var own = Enumerable.Range(0, c.Topo.VertexCount).Where(v => c.VertexOwner[v] == p).ToArray();
+                Assert.That(own.Length, Is.EqualTo(2), $"P{p + 1} has two settlements");
+                Assert.That(own.Any(v => c.VertexCity[v]), Is.False, "no cities");
+                foreach (int v in own) Assert.That(old.VertexOwner[v], Is.EqualTo(p), "on the player's own spots from the last game");
+                Assert.That(own, Is.EquivalentTo(s.Expected[p]), "the two spots that gathered most");
+                Assert.That(c.DevHand[p], Is.Empty); Assert.That(c.DevPlayed[p].Sum(), Is.Zero);
+                Assert.That(c.RoadsLeft[p], Is.EqualTo(Game.RoadPieces)); Assert.That(c.SettlementsLeft[p], Is.EqualTo(Game.SettlementPieces - 2));
+                // Starting goods: one per producing hex at the second spot, as in setup.
+                var hand = new int[Res.Count];
+                foreach (int h in c.Topo.VertexHexes[s.Expected[p][1]]) { int r = Res.Produces(c.Board.HexTerrain[h]); if (r >= 0) hand[r]++; }
+                Assert.That(c.Hand[p], Is.EqualTo(hand), $"P{p + 1} starting goods");
+            }
+        }
+
+        [Test]
+        public void A_CATAN_win_starts_a_fresh_game_from_the_two_best_spots_and_the_third_runs_on()
+        {
+            int threeGames = 0, restarts = 0;
+            for (ulong seed = 1; seed <= 40 && threeGames < 3; seed++)
+            {
+                var cfg = LongMatch(3 + (int)(seed % 4), seed);
+                var (r, list) = Play(cfg);
+                var g = r.Game;
+                restarts += list.Count;
+                Assert.That(g.CatanGamesStarted, Is.LessThanOrEqualTo(3));
+                if (g.CatanGamesStarted == 3) threeGames++;
+                if (g.CollectiveDefeat || g.Truncated) continue;
+                // The match ended with every disease cured and Cradle over; the CATAN game in progress was scored by points.
+                Assert.That(g.Outbreak.CuredCount, Is.GreaterThanOrEqualTo(g.Combined.Config.CuresToWin));
+                Assert.That(g.Cradle.IsOver, Is.True);
+                Assert.That(g.CatanGameWinners.Count, Is.EqualTo(g.CatanGamesStarted));
+                int most = g.CatanWins.Max();
+                Assert.That(g.CatanWins[g.Winner], Is.EqualTo(most), "most CATAN wins takes the match");
+                int topCradle = Enumerable.Range(0, g.N).Where(p => g.CatanWins[p] == most).Max(p => g.CradleScore(p).Total);
+                Assert.That(g.CradleScore(g.Winner).Total, Is.EqualTo(topCradle), "a tie on CATAN wins goes to the Cradle score");
+                var rebuilt = TrioReplay.Parse(TrioReplay.From(r).ToText()).Rebuild();
+                Assert.That(rebuilt.StateHash(), Is.EqualTo(g.StateHash()), "replay");
+                Assert.That(rebuilt.CatanGamesStarted, Is.EqualTo(g.CatanGamesStarted));
+            }
+            Assert.That(threeGames, Is.GreaterThanOrEqualTo(1), "some match reached its third CATAN game");
+            Assert.That(restarts, Is.GreaterThanOrEqualTo(3));
+        }
+
+        [Test]
+        public void The_last_CATAN_game_cannot_be_won_by_points_and_a_two_game_cap_works()
+        {
+            for (ulong seed = 1; seed <= 12; seed++)
+            {
+                var cfg = LongMatch(4, seed).WithMatchRules(2);
+                var r = TrioRunner.Create(cfg, Seats.Take(4).ToArray());
+                var g = r.Game;
+                while (!g.IsOver)
+                {
+                    r.Step();
+                    if (g.CatanGamesStarted == 2 && !g.IsOver) Assert.That(g.Combined.Winner, Is.EqualTo(-1), "the last game runs on");
+                }
+                Assert.That(g.CatanGamesStarted, Is.LessThanOrEqualTo(2));
+                Assert.That(TrioInvariants.Check(g), Is.Empty);
+            }
+        }
+
+        [Test]
+        public void A_collective_defeat_loses_the_match_for_everyone_even_after_CATAN_wins()
+        {
+            int defeats = 0;
+            for (ulong seed = 100; seed < 220 && defeats < 5; seed++)
+            {
+                var cfg = new TrioConfig { Players = 3 + (int)(seed % 4), Seed = seed, DraftEvery = 2 }.WithMatchRules();
+                var r = TrioRunner.Create(cfg, Seats.Take(cfg.Players).ToArray());
+                r.RunToEnd();
+                var g = r.Game;
+                if (!g.CollectiveDefeat) continue;
+                defeats++;
+                Assert.That(g.Winner, Is.EqualTo(-1), "nobody wins a lost match");
+                Assert.That(g.Outbreak.Defeat, Is.Not.EqualTo(Outbreak.Core.Defeat.None));
+            }
+            Assert.That(defeats, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void The_original_rules_keep_one_CATAN_game()
+        {
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                var r = TrioRunner.Create(new TrioConfig { Players = 3 + (int)(seed % 4), Seed = seed }, Seats.Take(3 + (int)(seed % 4)).ToArray());
+                r.RunToEnd();
+                Assert.That(r.Game.CatanGamesStarted, Is.EqualTo(1));
+                Assert.That(r.Game.MatchRules, Is.False);
+                Assert.That(r.Game.MatchTurn, Is.EqualTo(r.Game.Catan.Turn));
+            }
+        }
+
+        [Test]
+        public void A_preset_start_refuses_taken_or_crowded_spots()
+        {
+            var a = new Game(new GameConfig { Players = 3, Seed = 5 });
+            int v0 = 0, v1 = a.Topo.VertexNeighbors[0][0];
+            int far = Enumerable.Range(0, a.Topo.VertexCount).First(v => v != v0 && v != v1 && !a.Topo.VertexNeighbors[v0].Contains(v) && !a.Topo.VertexNeighbors[v1].Contains(v));
+            Assert.Throws<ArgumentException>(() => a.StartFromPreset(new[] { new[] { v0, v1 }, new[] { far, far }, new[] { far, far } }, 0, 1));
+            var b = new Game(new GameConfig { Players = 3, Seed = 5 });
+            b.GetLegalActions(new List<GameAction>());
+            var spots = new List<int>();
+            for (int v = 0; v < b.Topo.VertexCount && spots.Count < 6; v++)
+                if (spots.All(w => w != v && !b.Topo.VertexNeighbors[w].Contains(v))) spots.Add(v);
+            b.StartFromPreset(new[] { new[] { spots[0], spots[1] }, new[] { spots[2], spots[3] }, new[] { spots[4], spots[5] } }, 2, 1);
+            Assert.That(b.Turn, Is.EqualTo(1)); Assert.That(b.Player1, Is.EqualTo(2)); Assert.That(b.Phase, Is.EqualTo(CAT.Phase.PreRoll));
+            Assert.That(b.Log.Count(e => e.Type == EventType.SettlementBuilt), Is.EqualTo(6));
+            Assert.Throws<InvalidOperationException>(() => b.StartFromPreset(new[] { new[] { 0, 1 }, new[] { 2, 3 }, new[] { 4, 5 } }, 0, 1));
+        }
+    }
+}

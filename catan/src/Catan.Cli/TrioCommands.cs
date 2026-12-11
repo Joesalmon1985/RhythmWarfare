@@ -16,6 +16,7 @@ public static class TrioCommands
     {
         var c = TrioConfig.Parse(o.Get("set", ""));
         c.Players = players; c.Seed = seed;
+        if (o.Int("match", 0) > 0) c = c.WithMatchRules(o.Int("match", 0));   // --match N: the match rules with up to N CATAN games
         return c;
     }
 
@@ -127,13 +128,14 @@ public static class TrioCommands
         var pool = o.Get("pool", "random,plain:pragmatic|balanced,plain:balanced+containment|scientific,pragmatic,altruistic,self-interested,opportunistic,altruistic|scientific,self-interested/expansionist|industrial").Split(',');
         var failures = new ConcurrentBag<string>();
         long checks = 0, probes = 0, actions = 0, rounds = 0, industryCards = 0, industryRolls = 0, bankEmpty = 0, allocations = 0;
-        int[] outcome = new int[3]; int cradleDone = 0, sciCures = 0, wasted = 0, allCured = 0, paired = 0, sciAll = 0;
+        int[] outcome = new int[3]; int[] catanGames = new int[4]; int cradleDone = 0, sciCures = 0, wasted = 0, allCured = 0, paired = 0, sciAll = 0;
         var sw = Stopwatch.StartNew();
         Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
         {
             ulong seed = Rng.Mix(baseSeed, (ulong)i);
             var rng = new Rng(seed);
             var cfg = Variant(i, seed);
+            if (o.Int("match", 0) > 0) cfg = cfg.WithMatchRules(o.Int("match", 0));
             var names = Enumerable.Range(0, cfg.Players).Select(_ => pool[rng.Next(pool.Length)]).ToArray();
             try
             {
@@ -164,6 +166,7 @@ public static class TrioCommands
                     if (g.ScienceCures > 0 && g.Outbreak.AllCured && g.Outbreak.CuresDiscovered == 0) sciAll++;
                     sciCures += g.ScienceCures; wasted += g.ScienceSetsWasted;
                     if (cfg.Players >= 5) paired++;
+                    catanGames[g.CatanGamesStarted]++;
                     checks += c; probes += pr; actions += r.Actions.Count; rounds += g.DraftRoundsPlayed; allocations += alloc;
                     industryCards += g.IndustryCards.Sum(); industryRolls += g.IndustryRolls.Sum(); bankEmpty += g.IndustryBankEmpty.Sum();
                 }
@@ -176,6 +179,7 @@ public static class TrioCommands
         Console.WriteLine($"coverage: Cradle completed {cradleDone}, drafting rounds {rounds:N0}, all four cures {allCured}, 5-6 player games {paired}");
         Console.WriteLine($"          industry rolls {industryRolls:N0}, industry cards {industryCards:N0}, successes lost to an empty bank {bankEmpty:N0}, allocation decisions {allocations:N0}");
         Console.WriteLine($"          science cures {sciCures}, science sets after every cure {wasted}, games cured by science alone {sciAll}");
+        if (o.Int("match", 0) > 0) Console.WriteLine($"          match rules: CATAN games per match 1: {catanGames[1]}, 2: {catanGames[2]}, 3: {catanGames[3]}");
         Console.WriteLine($"failures {failures.Count}");
         foreach (var f in failures.OrderBy(x => x).Take(20)) Console.WriteLine("  " + f);
         return failures.IsEmpty ? 0 : 1;
@@ -207,18 +211,18 @@ public static class TrioCommands
 
     public sealed record Row(int Index, ulong Seed, int Players, string[] Seats, int Winner, bool Defeat, string Cause, bool Truncated,
         int Turns, int PrimaryTurns, int CuresConv, int CuresSci, int FirstSciTurn, bool AllCured, int CuresTurn, int CradleTurn, int Era,
-        int[] CradleWinners, int[] CradleScore, int[] Industry, int[] Dice, int IndustryRolls, int BankEmpty, int Wasted, int[] Vp, int Actions, double Ms, int Outbreaks);
+        int[] CradleWinners, int[] CradleScore, int[] Industry, int[] Dice, int IndustryRolls, int BankEmpty, int Wasted, int[] Vp, int Actions, double Ms, int Outbreaks, int CatanGames, int[] CatanWins);
 
     static Row MakeRow(int i, ulong seed, string[] seats, TrioRunner r, double ms)
     {
         var g = r.Game;
         int n = g.N;
         return new Row(i, seed, n, seats, g.Winner, g.CollectiveDefeat, g.CollectiveDefeat ? g.Outbreak.Defeat.ToString() : "", g.Truncated,
-            g.Catan.Turn, g.PrimaryTurns, g.Outbreak.CuresDiscovered, g.ScienceCures, g.ScienceCureTurns.Count > 0 ? g.ScienceCureTurns[0] : -1,
+            g.MatchTurn, g.PrimaryTurns, g.Outbreak.CuresDiscovered, g.ScienceCures, g.ScienceCureTurns.Count > 0 ? g.ScienceCureTurns[0] : -1,
             g.Outbreak.AllCured, g.CuresCompleteTurn, g.CradleFinishedTurn, g.Cradle.IsOver ? 4 : g.Cradle.Era, g.CradleWinners,
             Enumerable.Range(0, n).Select(p => g.CradleScore(p).Total).ToArray(), (int[])g.IndustryCards.Clone(),
             Enumerable.Range(0, n).Select(p => g.Catan.Stats[p].ResourcesProduced).ToArray(), g.IndustryRolls.Sum(), g.IndustryBankEmpty.Sum(), g.ScienceSetsWasted,
-            Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), r.Actions.Count, ms, g.Outbreak.Outbreaks);
+            Enumerable.Range(0, n).Select(p => g.Catan.TotalVictoryPoints(p)).ToArray(), r.Actions.Count, ms, g.Outbreak.Outbreaks, g.CatanGamesStarted, (int[])g.CatanWins.Clone());
     }
 
     /// <summary>Plays a batch and returns the rows (shared by trio-batch and trio-balance).</summary>
@@ -276,6 +280,9 @@ public static class TrioCommands
         int win = rows.Count(r => r.Winner >= 0), def = rows.Count(r => r.Defeat), trunc = rows.Count(r => r.Truncated);
         sb.AppendLine($"games {n}: individual winner {P(win):0.0}%, collective defeat {P(def):0.0}%, truncated {P(trunc):0.0}%  ({n / Math.Max(secs, 1e-9):0.0} games/s)");
         foreach (var g in rows.Where(r => r.Defeat).GroupBy(r => r.Cause).OrderBy(x => x.Key)) sb.AppendLine($"  defeat by {g.Key}: {P(g.Count()):0.0}%");
+        if (rows.Any(r => r.CatanGames > 1 || r.CatanWins.Sum() > 0))
+            sb.AppendLine($"match rules: CATAN games started 1/2/3: {P(rows.Count(r => r.CatanGames == 1)):0.0}% / {P(rows.Count(r => r.CatanGames == 2)):0.0}% / {P(rows.Count(r => r.CatanGames == 3)):0.0}%, " +
+                          $"CATAN wins per match {rows.Average(r => r.CatanWins.Sum()):0.00}");
         double dice = rows.Sum(r => (double)r.Dice.Sum()), ind = rows.Sum(r => (double)r.Industry.Sum());
         sb.AppendLine($"means: CATAN turns {rows.Average(r => r.Turns):0.0}, primary turns {rows.Average(r => r.PrimaryTurns):0.0}, actions {rows.Average(r => r.Actions):0}, outbreaks {rows.Average(r => r.Outbreaks):0.00}, highest VP {rows.Average(r => r.Vp.Max()):0.0}");
         sb.AppendLine($"economy: dice income {dice / n:0.0}/game, industry cards {ind / n:0.0}/game = {(dice > 0 ? ind / dice * 100 : 0):0.0}% of dice income; " +
