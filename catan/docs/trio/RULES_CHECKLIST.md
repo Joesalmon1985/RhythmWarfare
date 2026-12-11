@@ -23,6 +23,17 @@ Integrity campaign: `catan trio-validate` (results in `docs/trio/RESULTS.md`).
 | 4.6 | Every roll and result logged | `IndustryRoll`, `IndustryNoCard`, `IndustryAllocation` events | `A_success_gives_exactly_one_card…`, `An_empty_bank…` |
 | 4.7 | One check per resource per primary turn, before the dice; none in the paired phase | `Advance` runs `BeginIndustry` once per CATAN turn for `Player1` | `Each_resource_is_checked_once_per_primary_turn_and_never_in_the_paired_phase` |
 | 4.x | Industry can be switched off | `TrioConfig.Industry` | `Industry_can_be_switched_off` |
+| 5 | Completed sets = min of the three symbol counts established in play | `TrioGame.EstablishedSets` (`City.Science[0..2]`) | `ScienceTests.A_completed_set_gives_one_cure…` |
+| 5 | Each new set gives one cure for an uncured disease the player chooses; no hospital, action, cards; no cubes removed | `QueueScience`, `TStage.Cure`, `TAction.Cure`, `ApplyCure` | `A_completed_set_gives_one_cure_for_an_uncured_disease_the_player_chooses` |
+| 5 | Several new sets give several cures; used sets tracked, never trigger twice | `SetsUsed[]` | `Two_new_sets_give_two_cures_and_a_set_never_triggers_twice` |
+| 5 | Symbols are not consumed and still score | `ApplyCure` touches only Outbreak | `Science_symbols_still_score_normally_in_cradle` |
+| 5 | Simultaneous discoveries: primary player first, then seat order; cured diseases cannot be chosen | `QueueScience(DraftPrimary)`; `IsLegal` (uncured only) | `Simultaneous_discoveries_start_with_the_primary_player_then_go_in_seat_order_and_skip_cured_diseases` |
+| 5 | Wildcards allocated only at final scoring do not trigger | `EstablishedSets` ignores `Science[Sci.Any]` | `Wildcards_allocated_only_at_final_scoring_do_not_trigger` |
+| 5 | Normal Outbreak consequences, eradication included | `OutbreakGame.DebugSetCured` (= the Cure action's state change: `Cured`, eradication check) + `Cured` log event | `A_science_cure_has_the_normal_outbreak_consequences_including_eradication` |
+| 5 | Once all are cured further sets do nothing; survival resolves normally (no more draws) | `Advance` (Cure stage drops entries when `AllCured`), `ScienceSetWasted` | `Once_every_disease_is_cured_further_sets_do_nothing_and_no_cards_are_drawn` |
+| 5 | Infection still blocks dice production after a science cure | CATAN + Outbreak rule unchanged | `Infected_districts_still_produce_nothing_after_a_science_cure` |
+| 5 | Science cures can be switched off | `TrioConfig.ScienceCures` | `Science_cures_can_be_switched_off` |
+| 5 | Conventional + science cures = cured strains | `TrioInvariants.Check` | every validation match |
 | 6 | Collective defeat unchanged | `CombinedGame` (unchanged) → `TrioGame.Finish` | `An_outbreak_defeat_is_a_defeat_for_everyone` |
 | 6 | Three-game win: survival + three eras + 10 VP on an eligible turn; may exceed 10 while waiting | `Combined.Catan.VictoryGate` replaced in the `TrioGame` constructor (cures ≥ `CuresToWin` and, with `RequireEras`, `Cradle.IsOver`) | `Ten_points_and_every_cure_do_not_win_until_all_three_cradle_eras_are_complete`; `Whole_matches_keep_every_invariant_and_winners_meet_all_three_conditions`; `TrioInvariants` (a winner implies the three conditions) |
 | 6 | Cradle winner and score sheets recorded separately | `TrioGame.CradleWinners`, `CradleScore(p)`, `CradleFinished` event | `Eras_change_after_six_rounds…` |

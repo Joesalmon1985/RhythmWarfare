@@ -102,6 +102,9 @@ namespace Trio.Tests
             g.Catan.DebugGiveDevCard(p, DevCard.VictoryPoint, 0);
         }
 
+        /// <summary>The invariants without Cradle's card-conservation check (tests that put cards straight into a city).</summary>
+        public static string ChecksExceptCradleCards(TrioGame g) => System.Text.RegularExpressions.Regex.Replace(TrioInvariants.Check(g), "Cradle: card [^;]*; ", "");
+
         /// <summary>Always sells the first card (so drafting adds nothing to any city).</summary>
         public static TAction SellFirst(TrioGame g, List<TAction> legal) =>
             legal.Where(x => x.Kind == TKind.Cradle && (x.D.Type == CR.ActionType.Sell || x.D.Type == CR.ActionType.Skip)).DefaultIfEmpty(legal[0]).First();
