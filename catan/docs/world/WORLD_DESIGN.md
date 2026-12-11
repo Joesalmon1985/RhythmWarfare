@@ -31,30 +31,35 @@ chooses only positions and shapes, starting from the Outbreak network:
    1–3 patches it gathers from meet, as on the CATAN board. The robber (a cave bear) appears on every patch of its hex.
    Clusters are shrunk where cities are close (Berlin–Vienna), so no two clusters overlap.
 4. **Trails (CATAN edges)** – an edge inside a district is a short path between its two camps; an edge between
-   districts is a long trail between cities (median about 1,800 km; the longest, across oceans, become canoe routes).
-5. **Spirit routes (network links)** – the Outbreak links between cities; links realised by CATAN trails follow
-   them, transport links are long crossings.
+   districts is a long footpath between cities (median about 1,800 km).
+5. **Spirit routes (network links)** – every Outbreak link is a pale spirit path on the ground beside the footpaths,
+   with a small cairn every 20 m (dashed where it is a transport link with no CATAN trail).
+6. **Everything is walkable** (owner, same day: "no bridges or flights between connected cities"): every link and
+   every trail between districts runs over dry land, with no boats or arcs through the sky. The world **wraps
+   east-west** (3,741 m round, seam in the mid-Pacific), so Los Angeles–Tokyo is walked westwards across the Pacific.
 
 ### Land (`WorldTerrain`)
 
-Generated in code: a disc of land around every city, land bridges along links and trails shorter than 30° and the
-triangles between mutually bridged cities, with coastlines warped by seeded noise (never into a city's cluster).
-This gives recognisable continents (Europe, Africa, the Americas, Asia) with islands where cities are far apart
-(Sydney, the far south of South America on the 3-4 player map). Ground: the CATAN patches beside camps (terrain
+Generated in code: a disc of land around every city, wide land bridges along routes shorter than 30° and the
+triangles between mutually bridged cities, which give recognisable continents; and a narrow isthmus (an ice-age land
+bridge, 20 m wide) along every longer route, across oceans where the network or the board says so. Coastlines are
+warped by seeded noise, but never into a city's cluster and never within 7 m of a route's centre line. Where several
+isthmuses run side by side they merge into a broader causeway, sometimes with small lagoons between them. Ground: the CATAN patches beside camps (terrain
 from the game's board), wild land elsewhere by latitude (tundra above 58°, grassland, steppe, jungle below 14°),
 beaches at the coast. Heights: gentle noise hills, raised mountains and hills patches, camps on level ground.
 
-### Measured (`tests/World.Tests`, 14 tests)
+### Measured (`tests/World.Tests`, 17 tests)
 
 | Board | Patches | Cluster radius | Trails between cities |
 |---|---|---|---|
-| 3-4 players (19 hexes) | 105 | 22–29 m (2 cities shrunk) | median 1,792 km, longest 13,509 km |
-| 5-6 players (30 hexes) | 127 | 22–29 m (2 cities shrunk) | median 1,987 km, longest 11,815 km |
+| 3-4 players (19 hexes) | 105 | 22–29 m (2 cities shrunk) | median 1,792 km, longest 13,509 km; 163 walkable routes (97 links + 66 trails) |
+| 5-6 players (30 hexes) | 127 | 22–29 m (2 cities shrunk) | median 1,987 km, longest 11,815 km; 174 walkable routes (97 links + 77 trails) |
 
 Tests: every city exactly at its real position; every camp inside its city's cluster and no clusters overlapping;
 every hex has a patch beside each of its corner cities and nowhere else, and every camp's hexes are in its cluster;
 every edge is a trail; deterministic; every city and camp on dry level land; every patch shows its hex's terrain;
-open ocean stays sea.
+open ocean stays sea; **every link and trail walked at 1 m steps is on dry land at least 7 m from the coast and
+above the sea** (48,315 points on the 3-4 player map, 52,855 on 5-6); the world wraps without a seam.
 
 The first attempt (relaxing the CATAN board towards the real map) kept the hex grid but left cities up to 7,000 km
 from their real places and pinched territories; it was replaced at the owner's request.
@@ -109,7 +114,7 @@ corrected (and the self-test reports it).
 | Quarantine | a ring of warding totems around the district |
 | Cure | the tribes learn a rite: a carved stone for that spirit kind is raised at a central sacred site |
 | Eradication | that spirit kind no longer appears anywhere |
-| Moves | the shaman walks the trail or spirit route (canoe for a transport link) |
+| Moves | the shaman walks the trail or spirit route (transport links too: every route is on land) |
 | Player cards | painted pebbles in the shaman's pouch (shown in the panel) |
 | Spread rate / outbreaks | the sky darkens and storms gather as they rise |
 
@@ -128,7 +133,7 @@ corrected (and the self-test reports it).
 |---|---|---|
 | W1 Geography | layout + land + tests, cities, camps, resource patches from the game's board, trails, spirit routes, district names, number stones, walking and overview cameras | the 3-4 and 5-6 player worlds can be walked; solver tests pass; screenshots |
 | W2 Pieces | camps, villages, trails, robber bear, harbours, shamans, spirits, stone circles, totems drawn from the current game state; spectator watches a game (AI seats) with play / pause / speed | every piece matches the engine state at every step of a full game (self-test) |
-| W3 Animations | an animation queue driven by the action history: walking shamans and canoes, building, banishing, outbreak bursts, bear moves; time can still be paused, stepped and rewound | animations never change state; skipping them gives the same picture |
+| W3 Animations | an animation queue driven by the action history: walking shamans and porters, building, banishing, outbreak bursts, bear moves; time can still be paused, stepped and rewound | animations never change state; skipping them gives the same picture |
 | W4 Goods | stash ledger and porters | ledger totals equal every hand at every step of full games |
 | W5 Play | the flat viewer's decision panel over the world; a person plays a seat | the self-test plays a human seat in the 3D world |
 | W6 Shaman control | walking the shaman as the Outbreak move | |

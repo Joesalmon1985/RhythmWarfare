@@ -36,6 +36,20 @@ namespace CatanOutbreak.World
         public Trail(int edge, int a, int b, bool inside) { Edge = edge; SpotA = a; SpotB = b; InsideDistrict = inside; }
     }
 
+    /// <summary>
+    /// A walkable route between two places: an Outbreak link (city to city) or a CATAN trail between districts (camp
+    /// to camp). B is unwrapped: it may lie one world-width east or west of the map so the segment A-B is the short way
+    /// round (the world wraps east-west across the Pacific).
+    /// </summary>
+    public readonly struct Route
+    {
+        public readonly P2 A, B;
+        public readonly bool Link;          // true: Outbreak link; false: CATAN trail
+        public readonly int From, To;       // cities (Link) or camps (trail)
+        public Route(P2 a, P2 b, bool link, int from, int to) { A = a; B = b; Link = link; From = from; To = to; }
+        public double Length => P2.Distance(A, B);
+    }
+
     public sealed class LayoutOptions
     {
         public double MetresPerDegree = 12;      // projected degree of the map -> metres of world
@@ -69,6 +83,12 @@ namespace CatanOutbreak.World
         public readonly List<Trail> Trails = new List<Trail>();
         /// <summary>Patches of each hex (one per corner city).</summary>
         public readonly List<int>[] PatchesOfHex;
+        /// <summary>Every Outbreak link and every CATAN trail between districts; all must be walkable on land.</summary>
+        public readonly List<Route> Routes = new List<Route>();
+        /// <summary>East-west size of the world (360 degrees of longitude): walking that far east returns you home.</summary>
+        public readonly double Span;
+        /// <summary>West edge of the world's one period: the middle of the widest ocean gap (the Pacific).</summary>
+        public readonly double SeamX;
 
         public const double Cos30 = 0.86602540378;
         private static readonly Network Net = Network.World;
@@ -129,7 +149,39 @@ namespace CatanOutbreak.World
                 int a = Topo.EdgeA[e], b = Topo.EdgeB[e];
                 Trails.Add(new Trail(e, a, b, map.DistrictOfVertex[a] == map.DistrictOfVertex[b]));
             }
+
+            Span = 360 * Cos30 * o.MetresPerDegree;
+            var xs = City.Select(c => c.X).OrderBy(x => x).ToArray();
+            double gap = xs[0] + Span - xs[xs.Length - 1], seam = xs[xs.Length - 1] + gap / 2;
+            for (int i = 1; i < xs.Length; i++)
+                if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; seam = xs[i - 1] + gap / 2; }
+            SeamX = seam > xs[xs.Length - 1] ? seam - Span : seam;
+            var net = Network.World;
+            for (int i = 0; i < net.LinkCount; i++)
+                Routes.Add(new Route(City[net.LinkA[i]], Unwrap(City[net.LinkA[i]], City[net.LinkB[i]]), true, net.LinkA[i], net.LinkB[i]));
+            foreach (var t in Trails)
+                if (!t.InsideDistrict) Routes.Add(new Route(Spot[t.SpotA], Unwrap(Spot[t.SpotA], Spot[t.SpotB]), false, t.SpotA, t.SpotB));
         }
+
+        /// <summary>The copy of <paramref name="to"/> (shifted by a world width if need be) nearest <paramref name="from"/>.</summary>
+        public P2 Unwrap(P2 from, P2 to)
+        {
+            double dx = to.X - from.X;
+            if (dx > Span / 2) return new P2(to.X - Span, to.Z);
+            if (dx < -Span / 2) return new P2(to.X + Span, to.Z);
+            return to;
+        }
+
+        /// <summary>An x position brought into the world's one period [SeamX, SeamX + Span).</summary>
+        public double WrapX(double x)
+        {
+            double r = (x - SeamX) % Span;
+            if (r < 0) r += Span;
+            return SeamX + r;
+        }
+
+        /// <summary>Distance the short way round the world.</summary>
+        public double WrappedDistance(P2 a, P2 b) => P2.Distance(a, Unwrap(a, b));
 
         /// <summary>Patches of one city (the terrain around its camps).</summary>
         public IEnumerable<Patch> PatchesOf(int city) => Patches.Where(p => p.City == city);
@@ -138,12 +190,12 @@ namespace CatanOutbreak.World
 
         public string Report()
         {
-            double w = City.Max(q => q.X) - City.Min(q => q.X), h = City.Max(q => q.Z) - City.Min(q => q.Z);
-            var inter = Trails.Where(t => !t.InsideDistrict).Select(t => P2.Distance(Spot[t.SpotA], Spot[t.SpotB]) * KmPerMetre).OrderBy(x => x).ToArray();
+            double w = Span, h = City.Max(q => q.Z) - City.Min(q => q.Z);
+            var inter = Routes.Where(r => !r.Link).Select(r => r.Length * KmPerMetre).OrderBy(x => x).ToArray();
             int squeezed = ClusterScale.Count(s => s < ClusterScale.Max() - 1e-9);
-            return $"{(Extended ? "extended (5-6 players)" : "base (3-4 players)")}: cities at true positions, world {w:0} x {h:0} m " +
+            return $"{(Extended ? "extended (5-6 players)" : "base (3-4 players)")}: cities at true positions, world {w:0} m round (wraps east-west) x {h:0} m " +
                    $"({MetresPerDegree} m per degree); {Patches.Count} hex patches for {Topo.HexCount} hexes; cluster radius " +
-                   $"{ClusterRadius.Min():0}-{ClusterRadius.Max():0} m ({squeezed} cities squeezed by close neighbours); trails between cities: " +
+                   $"{ClusterRadius.Min():0}-{ClusterRadius.Max():0} m ({squeezed} cities squeezed by close neighbours); {Routes.Count} walkable routes; trails between cities: " +
                    $"median {inter[inter.Length / 2]:0} km, longest {inter[inter.Length - 1]:0} km";
         }
 

@@ -24,6 +24,7 @@ public sealed class WorldBuilder
     public float BuildSeconds;
 
     // Height grid (for the walking camera and prop placement).
+    private Transform _tile;
     private float _minX, _minZ, _cell;
     private int _w, _h;
     private float[] _height;
@@ -84,6 +85,7 @@ public sealed class WorldBuilder
         _glass = new Material(Shader.Find("World/Transparent") ?? Shader.Find("Sprites/Default"));
         _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
+        _tile = Child("World tile");
         SampleGrid();
         BuildTerrain();
         BuildSea();
@@ -93,6 +95,18 @@ public sealed class WorldBuilder
         BuildSpiritRoutes();
         BuildCityNames();
         BuildWildProps();
+        // The world wraps east-west: copies one world-width east and west make the seam invisible (shared meshes).
+        foreach (float dx in new[] { -(float)L.Span, (float)L.Span })
+        {
+            var copy = UnityEngine.Object.Instantiate(_tile.gameObject, Root).transform;
+            copy.name = dx < 0 ? "World tile (west copy)" : "World tile (east copy)";
+            copy.localPosition = new Vector3(dx, 0, 0);
+            foreach (var tm in copy.GetComponentsInChildren<TextMesh>())
+            {
+                Labels.Add(tm);
+                if (tm.gameObject.name.StartsWith("city ")) CityLabels.Add(tm.transform);
+            }
+        }
         BuildSeconds = (float)(DateTime.Now - t0).TotalSeconds;
     }
 
@@ -102,11 +116,13 @@ public sealed class WorldBuilder
 
     private void SampleGrid()
     {
-        _cell = 2.5f;
+        // One period of the wrapping world in x (column _w - 1 repeats column 0), cities plus a margin in z.
+        int columns = Mathf.RoundToInt((float)L.Span / 2.5f);
+        _cell = (float)L.Span / columns;
         float margin = 140;
-        _minX = (float)L.City.Min(c => c.X) - margin; _minZ = (float)L.City.Min(c => c.Z) - margin;
-        float maxX = (float)L.City.Max(c => c.X) + margin, maxZ = (float)L.City.Max(c => c.Z) + margin;
-        _w = Mathf.CeilToInt((maxX - _minX) / _cell) + 1; _h = Mathf.CeilToInt((maxZ - _minZ) / _cell) + 1;
+        _minX = (float)L.SeamX; _minZ = (float)L.City.Min(c => c.Z) - margin;
+        float maxZ = (float)L.City.Max(c => c.Z) + margin;
+        _w = columns + 1; _h = Mathf.CeilToInt((maxZ - _minZ) / _cell) + 1;
         _height = new float[_w * _h]; _ground = new Ground[_w * _h];
         var t = T; float minX = _minX, minZ = _minZ, cell = _cell; int w = _w;
         var hgt = _height; var gr = _ground;
@@ -123,6 +139,7 @@ public sealed class WorldBuilder
     /// <summary>Ground height at a world position (bilinear on the sampled grid; sea floor outside it).</summary>
     public float HeightAt(float x, float z)
     {
+        x = WrapX(x);
         float fx = (x - _minX) / _cell, fz = (z - _minZ) / _cell;
         int ix = Mathf.FloorToInt(fx), iz = Mathf.FloorToInt(fz);
         if (ix < 0 || iz < 0 || ix >= _w - 1 || iz >= _h - 1) return -6.3f;
@@ -133,6 +150,7 @@ public sealed class WorldBuilder
 
     public Ground GroundAt(float x, float z)
     {
+        x = WrapX(x);
         int ix = Mathf.RoundToInt((x - _minX) / _cell), iz = Mathf.RoundToInt((z - _minZ) / _cell);
         if (ix < 0 || iz < 0 || ix >= _w || iz >= _h) return Ground.Sea;
         return _ground[iz * _w + ix];
@@ -140,6 +158,9 @@ public sealed class WorldBuilder
 
     public Vector3 OnGround(P2 p, float lift = 0) => new Vector3((float)p.X, HeightAt((float)p.X, (float)p.Z) + lift, (float)p.Z);
     public Vector3 OnGround(float x, float z, float lift = 0) => new Vector3(x, HeightAt(x, z) + lift, z);
+
+    /// <summary>An x position brought into the world's one period.</summary>
+    public float WrapX(float x) => (float)L.WrapX(x);
 
     public Bounds WorldBounds => new Bounds(new Vector3(_minX + _w * _cell / 2, 0, _minZ + _h * _cell / 2), new Vector3(_w * _cell, 10, _h * _cell));
 
@@ -195,13 +216,13 @@ public sealed class WorldBuilder
     {
         var b = WorldBounds;
         var k = new MeshKit();
-        float pad = 3000;
+        float pad = (float)L.Span + 800;   // beyond the east and west copies
         Vector3 a = new Vector3(b.min.x - pad, 0, b.min.z - pad), c = new Vector3(b.max.x + pad, 0, b.max.z + pad);
         k.Quad(a, new Vector3(a.x, 0, c.z), c, new Vector3(c.x, 0, a.z), Color.white);
         var floor = new MeshKit();
         var deep = GroundColour(Ground.Sea);
         floor.Quad(a + Vector3.down * 6.35f, new Vector3(a.x, -6.35f, c.z), c + Vector3.down * 6.35f, new Vector3(c.x, -6.35f, a.z), deep);
-        AddMesh(Root, "Sea floor", floor.Build("sea floor"), _lit);
+        AddMesh(Root, "Sea floor", floor.Build("sea floor"), _lit);   // sea and floor extend past the copies
         var mat = new Material(_glass) { color = new Color(0.14f, 0.33f, 0.50f, 0.86f) };
         mat.renderQueue = 3000;
         AddMesh(Root, "Sea", k.Build("sea"), mat);
@@ -310,90 +331,63 @@ public sealed class WorldBuilder
     private void BuildTrails()
     {
         var path = new MeshKit();
-        var route = new MeshKit();
-        foreach (var t in L.Trails)
-        {
-            var a = L.Spot[t.SpotA]; var b = L.Spot[t.SpotB];
-            foreach (var (p, q) in WrapSegments(a, b)) Path(path, route, p, q);
-        }
-        var parent = Child("Trails");
-        AddMesh(parent, "Footpaths", path.Build("footpaths"), _lit);
-        AddMesh(parent, "Canoe routes", route.Build("canoe routes"), _lit);
+        var col = new Color(0.60f, 0.48f, 0.32f);
+        foreach (var t in L.Trails.Where(t => t.InsideDistrict)) Path(path, L.Spot[t.SpotA], L.Spot[t.SpotB], 0.55f, 0, col);
+        foreach (var r in L.Routes.Where(r => !r.Link)) Path(path, r.A, r.B, 0.55f, 0, col);
+        AddMesh(Child("Trails"), "Footpaths", path.Build("footpaths"), _lit);
     }
 
-    /// <summary>A footpath strip on the ground; over water, a line of floating route markers (canoe route).</summary>
-    private void Path(MeshKit path, MeshKit route, P2 a, P2 b)
+    /// <summary>A path strip on the ground (every route is on land), optionally shifted sideways.</summary>
+    private void Path(MeshKit path, P2 a, P2 b, float half, float shift, Color col)
     {
         float len = (float)P2.Distance(a, b);
         int n = Mathf.Max(1, Mathf.CeilToInt(len / 2f));
         var dir = (b - a) * (1.0 / len);
-        var side = new Vector3(-(float)dir.Z, 0, (float)dir.X) * 0.55f;
-        var col = new Color(0.60f, 0.48f, 0.32f);
+        var sideDir = new Vector3(-(float)dir.Z, 0, (float)dir.X);
+        var side = sideDir * half;
         for (int i = 0; i < n; i++)
         {
             var p = a + (b - a) * ((double)i / n); var q = a + (b - a) * ((double)(i + 1) / n);
-            float hp = HeightAt((float)p.X, (float)p.Z), hq = HeightAt((float)q.X, (float)q.Z);
-            if (hp > 0.1f && hq > 0.1f)
-            {
-                Vector3 P = V(p, hp + 0.06f), Q = V(q, hq + 0.06f);
-                path.Quad(P - side, P + side, Q + side, Q - side, col);
-            }
-            else if (i % 6 == 0) route.Frustum(MeshKit.At(V(p, 0)), 5, 0.3f, 0.15f, 0.35f, new Color(0.85f, 0.75f, 0.55f));
+            Vector3 P = V(p) + sideDir * shift, Q = V(q) + sideDir * shift;
+            P.y = HeightAt(P.x, P.z) + 0.06f; Q.y = HeightAt(Q.x, Q.z) + 0.06f;
+            path.Quad(P - side, P + side, Q + side, Q - side, col);
         }
     }
 
-    /// <summary>Segments of a straight route; routes more than half the world wide wrap round the back of the map.</summary>
-    private IEnumerable<(P2, P2)> WrapSegments(P2 a, P2 b)
-    {
-        double span = 360 * WorldLayout.Cos30 * L.MetresPerDegree;
-        if (Math.Abs(b.X - a.X) <= span / 2) { yield return (a, b); yield break; }
-        if (a.X > b.X) { var t = a; a = b; b = t; }          // a west, b east
-        var bw = new P2(b.X - span, b.Z);                     // b seen west of a
-        double edgeW = WorldBounds.min.x - 60, edgeE = WorldBounds.max.x + 60;
-        double f = (a.X - edgeW) / (a.X - bw.X);
-        yield return (a, new P2(edgeW, a.Z + (bw.Z - a.Z) * f));
-        var ae = new P2(a.X + span, a.Z);                     // a seen east of b
-        double g = (edgeE - b.X) / (ae.X - b.X);
-        yield return (b, new P2(edgeE, b.Z + (ae.Z - b.Z) * g));
-    }
-
+    /// <summary>
+    /// Outbreak links as spirit paths on the ground: a pale trodden path beside the footpaths with a small pale cairn
+    /// every 20 m, the way a shaman walks between cities. Dashed where the link is a transport link (no CATAN trail).
+    /// </summary>
     private void BuildSpiritRoutes()
     {
-        var k = new MeshKit();
+        var path = new MeshKit();
+        var cairns = new MeshKit();
         var realised = new HashSet<(int, int)>(L.Map.Realised.Select(x => (Math.Min(x.A, x.B), Math.Max(x.A, x.B))));
-        for (int i = 0; i < Net.LinkCount; i++)
+        var pale = new Color(0.66f, 0.62f, 0.72f);   // dusty, ghostly: not a painted line
+        var rng = new System.Random(5);
+        foreach (var r in L.Routes.Where(r => r.Link))
         {
-            int a = Net.LinkA[i], b = Net.LinkB[i];
-            bool solid = realised.Contains((Math.Min(a, b), Math.Max(a, b)));
-            foreach (var (p, q) in WrapSegments(L.City[a], L.City[b])) Arc(k, p, q, solid);
+            bool solid = realised.Contains((Math.Min(r.From, r.To), Math.Max(r.From, r.To)));
+            float len = (float)r.Length;
+            int segs = Mathf.Max(1, Mathf.CeilToInt(len / 6f));
+            for (int i = 0; i < segs; i++)
+            {
+                if (!solid && i % 2 == 1) continue;
+                Path(path, r.A + (r.B - r.A) * ((double)i / segs), r.A + (r.B - r.A) * ((double)(i + 1) / segs), 0.22f, 1.6f, pale);
+            }
+            var dir = (r.B - r.A) * (1.0 / len);
+            var side = new P2(-dir.Z, dir.X) * 2.6;
+            for (float d = 30; d < len - 30; d += 20)
+            {
+                var p = r.A + (r.B - r.A) * (d / len) + side;
+                var at = OnGround(p);
+                cairns.Rock(MeshKit.At(at), 0.35f, pale, rng);
+                cairns.Rock(MeshKit.At(at + Vector3.up * 0.3f, 40), 0.22f, pale * 1.05f, rng);
+            }
         }
-        var mat = new Material(_glass) { color = new Color(0.85f, 0.80f, 1f, 0.22f) };
-        AddMesh(Child("Spirit routes"), "Spirit routes", k.Build("spirit routes"), mat);
-    }
-
-    /// <summary>A faint ribbon arcing through the sky between two cities (dashed for long transport links).</summary>
-    private void Arc(MeshKit k, P2 a, P2 b, bool solid)
-    {
-        float len = (float)P2.Distance(a, b);
-        int n = Mathf.Clamp(Mathf.CeilToInt(len / 6f), 6, 200);
-        float top = 10 + len * 0.08f;
-        Vector3 Pt(int i)
-        {
-            float t = (float)i / n;
-            var p = a + (b - a) * t;
-            float ground = Mathf.Max(0, HeightAt((float)p.X, (float)p.Z));
-            return V(p, ground + 6 + top * 4 * t * (1 - t));
-        }
-        for (int i = 0; i < n; i++)
-        {
-            if (!solid && i % 2 == 1) continue;
-            Vector3 p = Pt(i), q = Pt(i + 1);
-            var w = Vector3.up * 0.35f;
-            var d = (q - p).normalized;
-            var s = new Vector3(-d.z, 0, d.x) * 0.35f;
-            k.Quad(p - w, p + w, q + w, q - w, Color.white);   // seen from the side
-            k.Quad(p - s, p + s, q + s, q - s, Color.white);   // seen from above
-        }
+        var parent = Child("Spirit routes");
+        AddMesh(parent, "Spirit paths", path.Build("spirit paths"), _lit);
+        AddMesh(parent, "Spirit cairns", cairns.Build("spirit cairns"), _lit);
     }
 
     private void BuildCityNames()
@@ -409,6 +403,7 @@ public sealed class WorldBuilder
             poles.Frustum(MeshKit.At(at), 5, 0.12f, 0.1f, 4.2f, new Color(0.45f, 0.32f, 0.2f));
             poles.Box(MeshKit.At(at + new Vector3(0.6f, 3.2f, 0)), new Vector3(1.1f, 0.8f, 0.06f), col);
             var lbl = Label(parent, Net.Names[c], OnGround(centre, 7f), col, 0.25f, true);
+            lbl.gameObject.name = "city " + Net.Names[c];
             lbl.fontStyle = FontStyle.Bold;
             CityLabels.Add(lbl.transform);
         }
@@ -442,7 +437,7 @@ public sealed class WorldBuilder
     private Transform Child(string name)
     {
         var t = new GameObject(name).transform;
-        t.SetParent(Root, false);
+        t.SetParent(_tile != null ? _tile : Root, false);
         return t;
     }
 

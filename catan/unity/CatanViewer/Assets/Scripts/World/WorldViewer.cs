@@ -143,7 +143,8 @@ public sealed class WorldViewer : MonoBehaviour
         if (Input.GetKey(KeyCode.Q)) _eye = Mathf.Max(1.7f, _eye - 20 * Time.deltaTime);
         _walkPos += move.normalized * speed * Time.deltaTime;
         var b = _world.WorldBounds;
-        _walkPos.x = Mathf.Clamp(_walkPos.x, b.min.x, b.max.x); _walkPos.z = Mathf.Clamp(_walkPos.z, b.min.z, b.max.z);
+        _walkPos.x = _world.WrapX(_walkPos.x);              // walk off one side of the world, come in at the other
+        _walkPos.z = Mathf.Clamp(_walkPos.z, b.min.z, b.max.z);
         _cityIndex = NearestCity(_walkPos);
     }
 
@@ -186,7 +187,7 @@ public sealed class WorldViewer : MonoBehaviour
         int best = 0; double bd = double.MaxValue;
         for (int c = 0; c < _world.L.City.Length; c++)
         {
-            double d = P2.Distance(_world.L.City[c], new P2(p.x, p.z));
+            double d = _world.L.WrappedDistance(_world.L.City[c], new P2(p.x, p.z));
             if (d < bd) { bd = d; best = c; }
         }
         return best;
@@ -199,7 +200,7 @@ public sealed class WorldViewer : MonoBehaviour
         float t = (1f - ray.origin.y) / ray.direction.y;
         var hit = ray.origin + ray.direction * t;
         int c = NearestCity(hit);
-        if (P2.Distance(_world.L.City[c], new P2(hit.x, hit.z)) < 120) GoToCity(c);
+        if (_world.L.WrappedDistance(_world.L.City[c], new P2(hit.x, hit.z)) < 120) GoToCity(c);
     }
 
     // ------------------------------------------------------------------ panel
@@ -245,10 +246,10 @@ public sealed class WorldViewer : MonoBehaviour
 
         if (_help)
         {
-            var help = new Rect(Screen.width - 330 * ui, 52 * ui, 322 * ui, 150 * ui);
+            var help = new Rect(Screen.width - 420 * ui, 52 * ui, 412 * ui, 160 * ui);
             _st.Swatch(help, new Color(0.08f, 0.09f, 0.11f, 0.8f));
             GUI.Label(new Rect(help.x + 8 * ui, help.y + 6 * ui, help.width - 16 * ui, help.height),
-                "WASD / arrows: walk    Shift: run\nRight mouse: look around\nE / Q: rise / back to the ground\nM: overview (click a city to go there)\nTab / Shift+Tab: next / previous city\nH: hide this help", _st.Small);
+                "WASD / arrows: walk    Shift: run\nEvery link and trail is walkable; the world wraps east-west\nRight mouse: look around\nE / Q: rise / back to the ground\nM: overview (click a city to go there)\nTab / Shift+Tab: next / previous city\nH: hide this help", _st.Small);
         }
     }
 
@@ -283,11 +284,35 @@ public sealed class WorldViewer : MonoBehaviour
             Shot($"world_{world}_{ShotCities[k / 2].Replace(' ', '_').ToLowerInvariant()}");   // captured at the end of this frame
             _shotStep++; _shotWait = 3; return;
         }
+        int r = k - ShotCities.Length * 2;
+        if (r < ShotRoutes.Length * 2)
+        {
+            var (from, to) = ShotRoutes[r / 2];
+            if (r % 2 == 0) { StandOnRoute(Net.City(from), Net.City(to)); _shotWait = 6; _shotStep++; return; }
+            Shot($"world_{world}_route_{from.Replace(' ', '_').ToLowerInvariant()}_{to.Replace(' ', '_').ToLowerInvariant()}");
+            _shotStep++; _shotWait = 3; return;
+        }
         if (_players < 5) { _players = 5; Rebuild(); _shotStep = 0; _shotWait = 6; return; }
-        _report += "screenshots taken: overview and " + string.Join(", ", ShotCities) + " for both boards\n";
+        _report += "screenshots taken: overview, " + string.Join(", ", ShotCities) + " and the New York-Dublin and Los Angeles-Tokyo routes, for both boards\n";
         File.WriteAllText(Path.Combine(_shotDir, "result.txt"), _report);
         Application.Quit();
         _shotStep = -1;
+    }
+
+    // Walking a long link: across the Atlantic, and across the Pacific seam (the world wraps).
+    private static readonly (string, string)[] ShotRoutes = { ("New York", "Dublin"), ("Los Angeles", "Tokyo") };
+
+    /// <summary>Stand a little above the middle of the walkable route between two linked cities, looking along it.</summary>
+    private void StandOnRoute(int a, int b)
+    {
+        var route = _world.L.Routes.First(x => x.Link && ((x.From == a && x.To == b) || (x.From == b && x.To == a)));
+        var start = route.From == a ? route.A : route.B; var end = route.From == a ? route.B : route.A;
+        var mid = start + (end - start) * 0.45;
+        _overview = false;
+        _walkPos = new Vector3(_world.WrapX((float)mid.X), 0, (float)mid.Z);
+        _yaw = Mathf.Atan2((float)(end.X - start.X), (float)(end.Z - start.Z)) * Mathf.Rad2Deg;
+        _eye = 6; _pitch = 12;
+        _cityIndex = NearestCity(_walkPos);
     }
 
     private void Shot(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(_shotDir, name + ".png"));

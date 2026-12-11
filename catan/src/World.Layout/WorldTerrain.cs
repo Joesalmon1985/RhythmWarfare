@@ -16,18 +16,22 @@ namespace CatanOutbreak.World
 
     /// <summary>
     /// Generated land around the true city positions (owner decision: no downloaded coastlines). Land = a disc around
-    /// every city, bridges along short links between cities, and the triangles between mutually bridged cities, with
-    /// coastlines warped by seeded noise. Ground: CATAN patches next to the camps (terrain from the game's board), wild
-    /// land elsewhere by latitude. Heights: gentle hills, mountains and hills patches raised, camps flat, sea floor
-    /// below the coast. Pure function of the layout and the board terrain; deterministic.
+    /// every city, wide land bridges along short routes and the triangles between mutually bridged cities, and a
+    /// narrow isthmus (an ice-age land bridge) along every other route, so every Outbreak link and every CATAN trail
+    /// can be walked on dry land: no boats, no flights. Coastlines are warped by seeded noise, never onto a route.
+    /// The world wraps east-west (one period of LayoutOptions.MetresPerDegree x 360° x cos 30°, seam in the Pacific).
+    /// Ground: CATAN patches next to the camps (terrain from the game's board), wild land elsewhere by latitude.
+    /// Heights: gentle hills, mountains and hills patches raised, camps flat, sea floor below the coast.
+    /// Pure function of the layout and the board terrain; deterministic.
     /// </summary>
     public sealed class WorldTerrain
     {
         public readonly WorldLayout L;
         private readonly Terrain[] _hexTerrain;
-        private readonly List<(P2 a, P2 b)> _bridges = new List<(P2, P2)>();
+        private readonly List<(P2 a, P2 b, double half)> _bridges = new List<(P2, P2, double)>();
+        private readonly List<(P2 a, P2 b)> _routes = new List<(P2, P2)>();
         private readonly List<(P2 a, P2 b, P2 c)> _fills = new List<(P2, P2, P2)>();
-        public const double CityLand = 70, BridgeHalfWidth = 22, MaxBridgeDegrees = 30, CoastNoise = 22;
+        public const double CityLand = 70, BridgeHalfWidth = 22, IsthmusHalfWidth = 10, RouteDry = 7, MaxBridgeDegrees = 30, CoastNoise = 22;
 
         public int BridgeCount => _bridges.Count;
         public int FillCount => _fills.Count;
@@ -36,24 +40,65 @@ namespace CatanOutbreak.World
         public WorldTerrain(WorldLayout layout, Terrain[] hexTerrain)
         {
             L = layout; _hexTerrain = hexTerrain;
-            var net = Network.World;
             int n = layout.City.Length;
             double max = MaxBridgeDegrees * layout.MetresPerDegree;
             var bridged = new bool[n, n];
-            void Bridge(int a, int b)
+            foreach (var r in layout.Routes)
             {
-                if (a == b || bridged[a, b]) return;
-                if (P2.Distance(layout.City[a], layout.City[b]) > max) return;
-                bridged[a, b] = bridged[b, a] = true;
-                _bridges.Add((layout.City[a], layout.City[b]));
+                int a = r.Link ? r.From : layout.Map.DistrictOfVertex[r.From], b = r.Link ? r.To : layout.Map.DistrictOfVertex[r.To];
+                bool wide = layout.WrappedDistance(layout.City[a], layout.City[b]) <= max;
+                AddSegment(_bridges, r.A, r.B, wide ? BridgeHalfWidth : IsthmusHalfWidth);
+                AddSegment(_routes, r.A, r.B);
+                if (wide && a != b && !bridged[a, b])
+                {
+                    bridged[a, b] = bridged[b, a] = true;
+                    AddSegment(_bridges, layout.City[a], layout.Unwrap(layout.City[a], layout.City[b]), BridgeHalfWidth);
+                }
             }
-            for (int i = 0; i < net.LinkCount; i++) Bridge(net.LinkA[i], net.LinkB[i]);
-            foreach (var t in layout.Trails) Bridge(layout.Map.DistrictOfVertex[t.SpotA], layout.Map.DistrictOfVertex[t.SpotB]);
             for (int a = 0; a < n; a++)
                 for (int b = a + 1; b < n; b++)
                     if (bridged[a, b])
                         for (int c = b + 1; c < n; c++)
-                            if (bridged[a, c] && bridged[b, c]) _fills.Add((layout.City[a], layout.City[b], layout.City[c]));
+                            if (bridged[a, c] && bridged[b, c]) _fills.Add((layout.City[a], layout.Unwrap(layout.City[a], layout.City[b]), layout.Unwrap(layout.City[a], layout.City[c])));
+        }
+
+        /// <summary>A segment plus its copies one world-width east / west where it crosses the seam.</summary>
+        private void AddSegment(List<(P2, P2, double)> list, P2 a, P2 b, double half)
+        {
+            list.Add((a, b, half));
+            double lo = Math.Min(a.X, b.X) - 100, hi = Math.Max(a.X, b.X) + 100;
+            if (lo < L.SeamX) list.Add((new P2(a.X + L.Span, a.Z), new P2(b.X + L.Span, b.Z), half));
+            if (hi > L.SeamX + L.Span) list.Add((new P2(a.X - L.Span, a.Z), new P2(b.X - L.Span, b.Z), half));
+        }
+
+        private void AddSegment(List<(P2, P2)> list, P2 a, P2 b)
+        {
+            list.Add((a, b));
+            double lo = Math.Min(a.X, b.X) - 100, hi = Math.Max(a.X, b.X) + 100;
+            if (lo < L.SeamX) list.Add((new P2(a.X + L.Span, a.Z), new P2(b.X + L.Span, b.Z)));
+            if (hi > L.SeamX + L.Span) list.Add((new P2(a.X - L.Span, a.Z), new P2(b.X - L.Span, b.Z)));
+        }
+
+        private P2 Wrap(P2 p) => new P2(L.WrapX(p.X), p.Z);
+
+        /// <summary>Seeded noise that joins up across the seam (blended over the last 120 m of the period).</summary>
+        private double PFbm(P2 p, double scale, int oct, int seed)
+        {
+            double n = Noise.Fbm(p.X / scale, p.Z / scale, oct, seed);
+            double into = p.X - (L.SeamX + L.Span - 120);
+            if (into <= 0) return n;
+            double m = Noise.Fbm((p.X - L.Span) / scale, p.Z / scale, oct, seed);
+            double w = Math.Min(1, into / 120);
+            return n * (1 - w) + m * w;
+        }
+
+        /// <summary>Distance to the nearest route's centre line (metres).</summary>
+        public double RouteDistance(P2 p)
+        {
+            p = Wrap(p);
+            double best = double.MaxValue;
+            foreach (var (a, b) in _routes) best = Math.Min(best, SegmentDistance(p, a, b));
+            return best;
         }
 
         /// <summary>Signed distance to the coast (metres, positive on land), before the coastline noise.</summary>
@@ -61,21 +106,26 @@ namespace CatanOutbreak.World
         {
             double best = double.NegativeInfinity;
             foreach (var c in L.City) best = Math.Max(best, CityLand - P2.Distance(p, c));
-            foreach (var (a, b) in _bridges) best = Math.Max(best, BridgeHalfWidth - SegmentDistance(p, a, b));
+            foreach (var (a, b, half) in _bridges) best = Math.Max(best, half - SegmentDistance(p, a, b));
             foreach (var (a, b, c) in _fills) if (InTriangle(p, a, b, c)) best = Math.Max(best, BridgeHalfWidth);
             return best;
         }
 
         /// <summary>Signed distance to the coast in metres (positive = land), coastline warped by noise.</summary>
-        public double Land(P2 p)
+        public double Land(P2 p) => LandAt(Wrap(p), RawLand(Wrap(p)));
+
+        private double LandAt(P2 p, double d)
         {
-            double d = RawLand(p);
             if (d < -3 * CoastNoise) return d;
             double nearCity = L.City.Min(c => P2.Distance(p, c));
-            double warp = Noise.Fbm(p.X / 90, p.Z / 90, 3, 11) * CoastNoise;
+            double warp = PFbm(p, 90, 3, 11) * CoastNoise;
             // Never warp the sea into a city's cluster.
             double keep = Math.Max(0, 1 - Math.Max(0, nearCity - 35) / 25);
-            return d + warp * (1 - keep) + keep * Math.Max(0, 30 - nearCity);
+            double land = d + warp * (1 - keep) + keep * Math.Max(0, 30 - nearCity);
+            // Never warp the sea onto a route: its centre line stays at least RouteDry metres from the coast.
+            double route = double.MaxValue;
+            foreach (var (a, b) in _routes) route = Math.Min(route, SegmentDistance(p, a, b));
+            return Math.Max(land, RouteDry - route);
         }
 
         /// <summary>The patch (index into the layout's Patches) covering this point, or -1.</summary>
@@ -103,9 +153,10 @@ namespace CatanOutbreak.World
         /// <summary>Ground and height together (one pass; what the 3D viewer samples on its grid).</summary>
         public void Sample(P2 p, out Ground ground, out double height)
         {
+            p = Wrap(p);
             double raw = RawLand(p);
             if (raw < -3 * CoastNoise - 30) { ground = Ground.Sea; height = -6.3; return; }
-            double land = Land(p);
+            double land = LandAt(p, raw);
             int patch = land < 0 ? -1 : PatchAt(p);
             height = HeightFrom(p, land, patch);
             if (land < 0) ground = Ground.Sea;
@@ -118,7 +169,7 @@ namespace CatanOutbreak.World
         /// <summary>Wild land by latitude (with a little noise so belts are not straight).</summary>
         public Ground Wild(P2 p)
         {
-            double lat = Math.Abs(p.Z / L.MetresPerDegree) + Noise.Fbm(p.X / 150, p.Z / 150, 2, 5) * 6;
+            double lat = Math.Abs(p.Z / L.MetresPerDegree) + PFbm(p, 150, 2, 5) * 6;
             if (lat > 58) return Ground.Tundra;
             if (lat > 34) return Ground.Grassland;
             if (lat > 14) return Ground.Steppe;
@@ -131,7 +182,7 @@ namespace CatanOutbreak.World
         private double HeightFrom(P2 p, double land, int patch)
         {
             if (land < 0) return Math.Max(-6, land * 0.12) - 0.3;
-            double h = 0.6 + Math.Min(1, land / 25) * (1.5 + 2.5 * (Noise.Fbm(p.X / 60, p.Z / 60, 3, 3) + 1) * 0.5);
+            double h = 0.6 + Math.Min(1, land / 25) * (1.5 + 2.5 * (PFbm(p, 60, 3, 3) + 1) * 0.5);
             if (patch >= 0 && _hexTerrain != null)
             {
                 var pa = L.Patches[patch];

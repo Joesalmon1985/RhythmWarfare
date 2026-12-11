@@ -40,6 +40,49 @@ namespace World.Tests
             Assert.That(t.Land(new P2(-15 * WorldLayout.Cos30 * m, -40 * m)), Is.LessThan(0));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Every_link_and_trail_can_be_walked_on_dry_land(bool extended)
+        {
+            var t = Make(extended);
+            var net = Outbreak.Core.Network.World;
+            Assert.That(t.L.Routes.Count(r => r.Link), Is.EqualTo(net.LinkCount));
+            Assert.That(t.L.Routes.Count(r => !r.Link), Is.EqualTo(t.L.Trails.Count(x => !x.InsideDistrict)));
+            int samples = 0;
+            foreach (var r in t.L.Routes)
+            {
+                int n = (int)System.Math.Ceiling(r.Length);
+                for (int i = 0; i <= n; i++)
+                {
+                    var p = r.A + (r.B - r.A) * ((double)i / n);
+                    Assert.That(t.Land(p), Is.GreaterThanOrEqualTo(WorldTerrain.RouteDry - 1e-9), $"route {(r.Link ? "link" : "trail")} {r.From}-{r.To} at {i} m");
+                    Assert.That(t.Height(p), Is.GreaterThan(0.3), "above the sea");
+                    samples++;
+                }
+            }
+            TestContext.Out.WriteLine($"{t.L.Routes.Count} routes, {samples} points checked, all on dry land");
+        }
+
+        [Test]
+        public void The_world_wraps_east_west_without_a_seam()
+        {
+            var t = Make(false);
+            double span = t.L.Span;
+            for (double z = -600; z <= 800; z += 37)
+                for (double x = t.L.SeamX - 30; x < t.L.SeamX + 30; x += 7)
+                {
+                    var p = new P2(x, z);
+                    Assert.That(t.Land(p), Is.EqualTo(t.Land(new P2(x + span, z))).Within(1e-9));
+                    Assert.That(t.Height(p), Is.EqualTo(t.Height(new P2(x - span, z))).Within(1e-9));
+                }
+            // Continuity across the seam: neighbouring points 0.5 m apart differ little.
+            for (double z = -600; z <= 800; z += 13)
+            {
+                double a = t.Height(new P2(t.L.SeamX - 0.25, z)), b = t.Height(new P2(t.L.SeamX + 0.25, z));
+                Assert.That(System.Math.Abs(a - b), Is.LessThan(0.3), $"z {z}");
+            }
+        }
+
         /// <summary>WORLD_DUMP=&lt;folder&gt;: writes a ground map (PPM) for each board, for looking at.</summary>
         [Test]
         public void DumpGround()
