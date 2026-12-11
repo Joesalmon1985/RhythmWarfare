@@ -288,6 +288,52 @@ Start screen → **3D world** (or the **3D world** button in the CATAN + Outbrea
   against the recorded states, checks the goods ledger against every hand and the drawn stashes against the ledger,
   photographs a busy city, a walking shaman, a porter, the biggest stash and the overview, writes result.txt, quits.
 
+## 6c. Cradle (original drafting game)
+
+Rules: `docs/cradle/RULES.md` (catalogue: `docs/cradle/CATALOGUE.md`); design, AIs, balance and network:
+`docs/cradle/DESIGN.md`, `AI.md`, `BALANCE.md`, `NETWORK.md`. Players: `random`, `balanced`, `industrial`,
+`scientific`, `militaristic`, `civilian`, `monument`, `heuristic:<weights file>`, `nn:<network file>`.
+
+```
+C="dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll"
+$C cradle-catalogue --json cat.json --md cat.md           # validate the card data, write readable copies
+$C cradle-play --players 4 --seed 7 --policies balanced,scientific,militaristic,civilian --replay g.txt
+$C cradle-replay --file g.txt --print                     # re-simulate and check the final state
+$C cradle-batch --games 2000 --players 3-7 --policies industrial,balanced --rotate --csv seats.csv --json summary.json
+$C cradle-tournament --games 5000 --players 3-7 --pool balanced,industrial,scientific,militaristic,civilian,monument
+$C cradle-validate --games 10000                          # random-play integrity campaign
+$C cradle-validate --games 10000 --policies random,balanced,industrial,scientific,militaristic,civilian,monument
+$C cradle-bench --players 3,5,7 --policies random,balanced
+$C cradle-weights --preset scientific > w.txt             # edit, then use heuristic:w.txt
+$C cradle-hashes --games 25 --out cli.txt                 # determinism list (compare with the viewer self-test)
+$C cradle-train-bc --rounds 30 --games 1000 --out cradle_bc.bin
+$C cradle-train-ppo --init cradle_bc.bin --iters 200 --games 256 --out cradle_ppo.bin --log ppo.txt
+$C cradle-nn-eval --games 10000 --policies nn:cradle_ppo_best.bin,industrial,balanced
+```
+
+Options for games: `--sides A|B|random` (monument sides), `--set Name=value,...` (engine settings, RULES.md §13).
+
+### Cradle in the viewer
+
+Start screen → **Cradle** (or `CatanVsAI.exe -game cradle`). Choose 2-7 players, monument sides and each seat
+(human or an AI; `nn` when `StreamingAssets/cradle_nn.bin` is installed: `sh unity/sync_engine.sh "" "" "" cradle_nn.bin`,
+the repository ships one). **Watch AIs** turns every seat into an AI and shows all hands (spectator).
+
+* One tableau per seat: monument and side with built stages, the next stage's cost and effect, coins, shields,
+  science symbols and sets, conflict tokens, production, neighbours and prices, the running score by category,
+  built cards grouped by colour, cards tucked under the monument (face down) and the hand – face up in spectator
+  mode or for your own seat, otherwise only its size. A ✓ marks seats that have chosen this round; their choice
+  stays hidden until everyone has chosen.
+* Right: era, round, pass direction, discard pile size, controls (New Game, Restart, Pause, Step, Back, Save replay,
+  speed), the last AI decision and its reasons (spectator only), the hand you passed on, and recent events.
+* Your turn: click a card in your hand to see every legal way to play it (build with each payment split, build free
+  by chain or monument ability, monument stage, sell). *Suggest* shows the network's top three choices with
+  probabilities (keys 1-3) and its win-chance estimate, or the balanced AI's choice without a network.
+* Replays: Save replay / Load Replay (file path) on the start screen; Step and Back move through a replay.
+* Self-test: `CatanVsAI.exe -game cradle -selftest <folder> [-seed N]` (a human seat played through the button path,
+  illegal action refused, other hands hidden while the person plays, replay reload in spectator mode, Back/Step,
+  and the determinism list `determinism_cradle_unity.txt` to compare with `cradle-hashes --games 25`).
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:

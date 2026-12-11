@@ -1,0 +1,9 @@
+Cradle evaluation: 4000 games per candidate, seed 20261220, players 2 (evenly), one candidate seat per game, other seats drawn from balanced,industrial,scientific,militaristic,civilian,monument; identical games for every candidate.
+Win ratio = win share x players (1.00 = fair share). Margin = own score minus best opponent score.
+  candidate                           ratio   +/-  score  margin   2p ratio
+  nn:cradle_final.bin   1.93  0.01   63.5    18.2   1.93+-0.01  [1s]
+  nn:cradle_ppo_best.bin   1.80  0.01   60.2    13.3   1.80+-0.01  [1s]
+  industrial                           1.18  0.02   52.4     2.9   1.18+-0.02  [0s]
+  militaristic                         1.27  0.02   52.6     3.9   1.27+-0.02  [0s]
+  balanced                             1.06  0.02   52.5     1.2   1.06+-0.02  [0s]
+  random                               0.01  0.00   26.1   -34.2   0.01+-0.00  [0s]

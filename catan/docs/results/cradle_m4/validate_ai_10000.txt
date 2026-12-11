@@ -1,0 +1,56 @@
+Cradle AI validation: 10000 games (random,balanced,industrial,scientific,militaristic,civilian,monument seats, 2-7 players, sides A/B/random) in 20.7 s
+invariant checks 823651, illegal probe rounds 267534, replays verified 10000, failures 0
+games 10000 (2p 1667, 3p 1667, 4p 1667, 5p 1667, 6p 1666, 7p 1666; neutral-seat games 1667), actions 823651, invariant checks 823651, illegal probe rounds 267534
+builds 614670 (with purchases from neighbours 195205, chain 90222, free ability 2159, discard pile 7862), stages 79889, monuments completed 17466, sells 158993, coin effects 71549
+last-card plays 5756, last cards discarded 134233, guilds copied 2376, science wildcards 4610, science sets 13611
+conflicts: won 120364, lost 120364, tied 39250; shared wins 10
+actions by type: Build 577402, BuildFree 2159, Stage 79027, Sell 157080, DiscardBuild 7799, Skip 184
+games 10000, seats 44996, decisions 823651 (82.4 per game), shared wins 10
+throughput 481.9 games/s, 39691 decisions/s on 16 thread(s)
+
+By policy (win rate = wins / seats, shared wins split; ratio = win rate / fair share 1/players):
+  policy                  seats   win%  ratio  score |  Mili  Trea  Monu  Civi  Comm  Guil  Scie
+  balanced                 6381   28.1   1.26   49.3 |   8.2   7.1   4.2  14.2   2.6   6.2   6.7
+  civilian                 6471   20.3   0.92   47.2 |   5.1   6.8   3.9  22.3   1.4   6.2   1.6
+  industrial               6509   32.0   1.43   48.9 |   7.1  12.5   3.5  12.2   5.7   6.7   1.3
+  militaristic             6339   28.4   1.28   48.4 |  10.8   8.7   4.6  12.0   3.1   6.7   2.6
+  monument                 6392   26.1   1.18   48.8 |   7.3   7.8   6.6  13.6   3.0   7.2   3.3
+  random                   6416    0.5   0.02   22.7 |  -2.5   8.2   6.2   3.5   1.0   2.3   3.9
+  scientific               6488   20.1   0.91   48.6 |   3.6   5.8   3.4   5.7   1.7   3.9  24.6
+
+Cards built per seat by colour and era; trade; monument; science; conflicts; sells; chains:
+  policy                   Raw  Craf  Civi  Comm  Mili  Scie  Guil |    I   II  III | spent income | stages done% | sets | wins loss | sells chain
+  balanced                 2.1   1.0   3.3   1.2   3.3   2.4   0.8 |  5.3  4.4  4.4 |  18.4   18.0 |   1.63  32.2 | 0.28 |  3.2  2.0 |   2.5   2.6
+  civilian                 2.1   1.0   5.4   1.1   2.6   0.8   0.9 |  5.3  4.2  4.2 |  19.9   17.6 |   1.53  27.3 | 0.05 |  2.6  2.6 |   2.9   2.4
+  industrial               3.0   1.6   2.6   2.3   3.1   0.7   0.9 |  5.2  4.6  4.4 |   8.7   22.0 |   1.36  29.3 | 0.06 |  3.0  2.2 |   2.7   1.3
+  militaristic             2.3   1.1   2.8   1.4   3.9   1.2   0.9 |  5.2  4.2  4.2 |  18.5   19.0 |   1.75  37.3 | 0.10 |  3.7  1.5 |   3.0   1.8
+  monument                 2.5   1.2   2.9   1.4   3.2   1.3   1.0 |  4.9  4.1  4.5 |  18.9   19.6 |   2.35  66.3 | 0.15 |  3.0  2.2 |   2.6   1.6
+  random                   1.3   0.6   0.9   1.5   1.1   1.9   0.5 |  2.6  2.5  2.7 |  26.3   11.1 |   2.34  58.8 | 0.16 |  0.9  4.3 |   8.3   0.2
+  scientific               1.8   0.8   1.4   1.0   2.4   6.4   0.6 |  5.4  4.5  4.5 |  18.6   16.5 |   1.36  20.8 | 1.27 |  2.3  2.9 |   2.4   3.8
+
+Win rate by player count:
+  2 players (1667 games, fair 50.0%): balanced 62.2% (score 54.2), civilian 50.2% (score 52.2), industrial 62.5% (score 53.1), militaristic 70.1% (score 53.7), monument 56.8% (score 53.1), random 5.5% (score 26.2), scientific 41.0% (score 52.4)
+  3 players (1667 games, fair 33.3%): balanced 46.1% (score 51.9), civilian 29.4% (score 48.3), industrial 49.3% (score 50.4), militaristic 47.1% (score 50.6), monument 35.5% (score 49.4), random 0.4% (score 22.5), scientific 25.6% (score 50.0)
+  4 players (1667 games, fair 25.0%): balanced 32.1% (score 49.8), civilian 21.5% (score 47.5), industrial 37.8% (score 49.6), militaristic 31.8% (score 48.4), monument 29.6% (score 48.7), random 0.1% (score 22.2), scientific 22.6% (score 49.4)
+  5 players (1667 games, fair 20.0%): balanced 24.6% (score 48.2), civilian 19.6% (score 46.3), industrial 28.9% (score 47.9), militaristic 23.1% (score 47.4), monument 23.7% (score 47.9), random 0.2% (score 22.2), scientific 19.8% (score 47.9)
+  6 players (1666 games, fair 16.7%): balanced 20.0% (score 48.4), civilian 14.0% (score 46.2), industrial 24.8% (score 48.5), militaristic 20.9% (score 47.7), monument 20.7% (score 48.5), random 0.0% (score 22.8), scientific 16.2% (score 48.1)
+  7 players (1666 games, fair 14.3%): balanced 17.1% (score 48.0), civilian 13.5% (score 46.6), industrial 20.1% (score 47.8), militaristic 17.1% (score 47.4), monument 18.2% (score 48.2), random 0.0% (score 22.3), scientific 14.0% (score 47.5)
+
+Win rate by monument and side (all policies):
+  Bronze Gate A          3284 seats  ratio 1.01  score 44.6  completed 57%
+  Bronze Gate B          3231 seats  ratio 1.01  score 45.3  completed 56%
+  Cedar Ark A            3205 seats  ratio 0.88  score 44.3  completed 33%
+  Cedar Ark B            3209 seats  ratio 0.93  score 44.2  completed 9%
+  Ember Forge A          3218 seats  ratio 1.30  score 47.0  completed 40%
+  Ember Forge B          3204 seats  ratio 1.38  score 47.6  completed 63%
+  Great Granary A        3239 seats  ratio 1.05  score 45.1  completed 34%
+  Great Granary B        3198 seats  ratio 1.01  score 45.1  completed 33%
+  Kiln Terraces A        3190 seats  ratio 0.92  score 43.8  completed 22%
+  Kiln Terraces B        3226 seats  ratio 0.92  score 44.6  completed 29%
+  Saffron Pavilion A     3218 seats  ratio 0.90  score 43.8  completed 33%
+  Saffron Pavilion B     3212 seats  ratio 0.95  score 45.1  completed 61%
+  Star Archive A         3229 seats  ratio 0.86  score 43.5  completed 29%
+  Star Archive B         3133 seats  ratio 0.89  score 44.0  completed 42%
+
+Win rate by seat position:
+  seat 0: ratio 1.00, seat 1: ratio 1.02, seat 2: ratio 1.01, seat 3: ratio 0.98, seat 4: ratio 0.94, seat 5: ratio 1.03, seat 6: ratio 1.02

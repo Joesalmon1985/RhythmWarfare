@@ -1,0 +1,2 @@
+random         2328.7 games/s       74028 decisions/s  (1 thread, 4 players)
+containment      32.6 games/s        5918 decisions/s  (1 thread, 4 players)

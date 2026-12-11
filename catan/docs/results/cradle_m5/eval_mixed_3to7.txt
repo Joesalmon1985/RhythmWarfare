@@ -1,0 +1,13 @@
+Cradle evaluation: 10000 games per candidate, seed 20261219, players 3,4,5,6,7 (evenly), one candidate seat per game, other seats drawn from balanced,industrial,scientific,militaristic,civilian,monument; identical games for every candidate.
+Win ratio = win share x players (1.00 = fair share). Margin = own score minus best opponent score.
+  candidate                           ratio   +/-  score  margin   3p ratio  4p ratio  5p ratio  6p ratio  7p ratio
+  nn:cradle_final.bin   3.24  0.03   57.7     5.5   2.58+-0.02  3.03+-0.04  3.32+-0.05  3.55+-0.07  3.73+-0.08  [5s]
+  nn:cradle_ppo_best.bin   2.99  0.03   56.5     4.0   2.50+-0.03  2.79+-0.04  3.06+-0.05  3.32+-0.07  3.28+-0.08  [4s]
+  nn:cradle_bc_final.bin   1.21  0.02   46.8    -7.8   1.29+-0.03  1.24+-0.04  1.17+-0.05  1.13+-0.05  1.22+-0.06  [4s]
+  industrial                           1.23  0.02   46.0    -7.9   1.32+-0.03  1.25+-0.04  1.21+-0.05  1.26+-0.05  1.13+-0.06  [3s]
+  militaristic                         1.09  0.02   46.1    -8.5   1.30+-0.03  1.17+-0.04  1.02+-0.04  0.99+-0.05  0.98+-0.05  [3s]
+  balanced                             1.11  0.02   46.5    -8.7   1.13+-0.03  1.10+-0.04  1.10+-0.05  1.11+-0.05  1.10+-0.06  [3s]
+  monument                             1.06  0.02   46.1    -9.3   1.01+-0.03  1.09+-0.04  1.06+-0.05  1.05+-0.05  1.08+-0.06  [3s]
+  scientific                           0.75  0.02   46.0   -12.2   0.56+-0.03  0.76+-0.03  0.76+-0.04  0.81+-0.05  0.86+-0.05  [3s]
+  civilian                             0.72  0.02   44.2   -12.0   0.71+-0.03  0.76+-0.04  0.68+-0.04  0.77+-0.04  0.69+-0.05  [3s]
+  random                               0.00  0.00   20.7   -40.4   0.00+-0.00  0.00+-0.00  0.00+-0.00  0.00+-0.00  0.00+-0.00  [2s]

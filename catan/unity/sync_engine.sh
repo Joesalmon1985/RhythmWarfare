@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the engines in Release and copy them into the Unity viewer. Run from the catan/ folder.
-# Optional: sh unity/sync_engine.sh [catan_network.bin] [outbreak_network.bin] [combined_network.bin] installs
+# Optional: sh unity/sync_engine.sh [catan_network.bin] [outbreak_network.bin] [combined_network.bin] [cradle_network.bin] installs
 # trained networks as the viewer's "nn" AIs (pass "" to skip one).
 set -e
 dotnet build src/Combined.Engine -c Release
@@ -10,6 +10,9 @@ cp $B/Catan.Engine.dll unity/CatanViewer/Assets/Plugins/Catan.Engine.dll
 cp $B/Outbreak.Engine.dll unity/CatanViewer/Assets/Plugins/Outbreak.Engine.dll
 cp $B/CatanOutbreak.Engine.dll unity/CatanViewer/Assets/Plugins/CatanOutbreak.Engine.dll
 cp src/World.Layout/bin/Release/netstandard2.1/CatanOutbreak.World.dll unity/CatanViewer/Assets/Plugins/CatanOutbreak.World.dll
+dotnet build src/Cradle.Engine -c Release
+cp src/Cradle.Engine/bin/Release/netstandard2.1/Cradle.Engine.dll unity/CatanViewer/Assets/Plugins/Cradle.Engine.dll
+echo "Copied Cradle.Engine.dll"
 echo "Copied Catan.Engine.dll, Outbreak.Engine.dll, CatanOutbreak.Engine.dll and CatanOutbreak.World.dll (3D world layout) into unity/CatanViewer/Assets/Plugins"
 if [ -n "$1" ]; then
   mkdir -p unity/CatanViewer/Assets/StreamingAssets
@@ -25,4 +28,9 @@ if [ -n "$3" ]; then
   mkdir -p unity/CatanViewer/Assets/StreamingAssets
   cp "$3" unity/CatanViewer/Assets/StreamingAssets/combined_nn.bin
   echo "Installed $3 as Assets/StreamingAssets/combined_nn.bin"
+fi
+if [ -n "$4" ]; then
+  mkdir -p unity/CatanViewer/Assets/StreamingAssets
+  cp "$4" unity/CatanViewer/Assets/StreamingAssets/cradle_nn.bin
+  echo "Installed $4 as Assets/StreamingAssets/cradle_nn.bin"
 fi

@@ -15,6 +15,7 @@ if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
 }
 var opts = Cli.ParseOptions(args.Skip(1).ToArray());
 Outbreak.Training.NeuralOutbreakPolicy.Register();
+Cradle.Training.NeuralCradlePolicy.Register();
 try
 {
     switch (args[0])
@@ -41,6 +42,18 @@ try
         case "combined-train-ppo": return CombinedTrainer.Ppo(opts);
         case "combined-nn-eval": return CombinedTrainer.Eval(opts);
         case "outbreak-nn-eval": return OutbreakTrainer.Eval(opts);
+        case "cradle-catalogue": return CradleCommands.CatalogueCmd(opts);
+        case "cradle-validate": return CradleCommands.Validate(opts);
+        case "cradle-play": return CradleCommands.Play(opts);
+        case "cradle-batch": return CradleCommands.Batch(opts, tournament: false);
+        case "cradle-tournament": return CradleCommands.Batch(opts, tournament: true);
+        case "cradle-replay": return CradleCommands.Replay(opts);
+        case "cradle-bench": return CradleCommands.Bench(opts);
+        case "cradle-weights": return CradleCommands.Weights(opts);
+        case "cradle-hashes": return CradleCommands.Hashes(opts);
+        case "cradle-train-bc": return CradleTrainer.BehaviourCloning(opts);
+        case "cradle-train-ppo": return CradleTrainer.Ppo(opts);
+        case "cradle-nn-eval": return CradleTrainer.Eval(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);
         case "export": return TrainServer.Export(opts);

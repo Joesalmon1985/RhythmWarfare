@@ -22,6 +22,7 @@ public static class StartScreen
         if (GUILayout.Button("Switch to Outbreak", GUILayout.Width(200 * ui))) GameSwitch.Show(GameSwitch.Outbreak);
         if (GUILayout.Button("CATAN + Outbreak", GUILayout.Width(200 * ui))) GameSwitch.Show(GameSwitch.Combined);
         if (GUILayout.Button("3D world", GUILayout.Width(140 * ui))) GameSwitch.Show(GameSwitch.World);
+        if (GUILayout.Button("Cradle", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Cradle);
         GUILayout.EndHorizontal();
         GUILayout.Label("Choose how to use the viewer.", st.Label);
         GUILayout.Space(10 * ui);

@@ -1,0 +1,5 @@
+Passed!  - Failed:     0, Passed:    54, Skipped:     0, Total:    54, Duration: 2 s - Cradle.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    59, Skipped:     0, Total:    59, Duration: 3 s - Outbreak.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:   133, Skipped:     0, Total:   133, Duration: 3 s - Catan.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    30, Skipped:     0, Total:    30, Duration: 3 s - Combined.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    23, Skipped:     0, Total:    23, Duration: 6 s - World.Tests.dll (net10.0)

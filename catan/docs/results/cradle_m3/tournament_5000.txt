@@ -1,0 +1,51 @@
+Cradle tournament: 5000 games, players 3,4,5,6,7, seats drawn from random,balanced,industrial,scientific,militaristic,civilian,monument, seed 7, 4.7 s
+games 5000, seats 25000, decisions 457436 (91.5 per game), shared wins 3
+throughput 1064.8 games/s, 97418 decisions/s on 16 thread(s)
+
+By policy (win rate = wins / seats, shared wins split; ratio = win rate / fair share 1/players):
+  policy                  seats   win%  ratio  score |  Mili  Trea  Monu  Civi  Comm  Guil  Scie
+  balanced                 3666   24.9   1.24   48.6 |   7.7   7.4   4.0  14.1   2.6   6.0   6.8
+  civilian                 3545   18.1   0.90   46.5 |   4.8   7.0   3.8  22.0   1.5   6.1   1.4
+  industrial               3565   29.0   1.45   48.6 |   7.0  12.7   3.4  11.8   5.7   6.6   1.4
+  militaristic             3476   25.4   1.27   47.9 |  10.5   9.0   4.3  11.6   3.2   6.8   2.5
+  monument                 3631   24.2   1.21   48.4 |   7.2   8.3   6.1  13.4   3.0   7.1   3.3
+  random                   3512    0.1   0.01   22.2 |  -2.6   8.6   5.7   3.3   0.9   2.3   4.0
+  scientific               3605   18.0   0.90   47.7 |   2.9   5.9   3.3   5.5   1.6   3.9  24.5
+
+Cards built per seat by colour and era; trade; monument; science; conflicts; sells; chains:
+  policy                   Raw  Craf  Civi  Comm  Mili  Scie  Guil |    I   II  III | spent income | stages done% | sets | wins loss | sells chain
+  balanced                 2.1   1.0   3.2   1.2   3.3   2.4   0.8 |  5.3  4.4  4.4 |  18.4   18.9 |   1.61  31.8 | 0.29 |  3.1  2.1 |   2.6   2.5
+  civilian                 2.1   1.0   5.3   1.1   2.7   0.8   0.9 |  5.3  4.2  4.2 |  20.2   18.3 |   1.54  28.6 | 0.04 |  2.5  2.6 |   3.0   2.2
+  industrial               3.0   1.6   2.5   2.4   3.1   0.7   0.9 |  5.2  4.6  4.4 |   8.9   22.7 |   1.36  29.6 | 0.07 |  2.9  2.2 |   2.6   1.2
+  militaristic             2.3   1.1   2.8   1.5   3.9   1.2   0.9 |  5.1  4.2  4.2 |  18.5   19.7 |   1.72  36.7 | 0.08 |  3.6  1.6 |   3.0   1.8
+  monument                 2.5   1.2   2.9   1.5   3.2   1.3   1.0 |  4.9  4.2  4.5 |  18.3   20.6 |   2.27  63.2 | 0.15 |  2.9  2.2 |   2.6   1.6
+  random                   1.3   0.6   0.9   1.5   1.1   1.9   0.5 |  2.5  2.5  2.7 |  25.9   11.3 |   2.29  56.7 | 0.16 |  0.9  4.3 |   8.4   0.2
+  scientific               1.9   0.8   1.3   1.0   2.3   6.4   0.6 |  5.4  4.5  4.5 |  18.6   17.1 |   1.38  21.7 | 1.25 |  2.2  3.0 |   2.4   3.7
+
+Win rate by player count:
+  3 players (1000 games, fair 33.3%): balanced 42.7% (score 50.9), civilian 30.7% (score 48.4), industrial 49.5% (score 50.0), militaristic 46.3% (score 49.9), monument 38.6% (score 50.4), random 0.5% (score 22.3), scientific 23.7% (score 48.7)
+  4 players (1000 games, fair 25.0%): balanced 26.8% (score 48.7), civilian 22.1% (score 46.9), industrial 38.6% (score 49.3), militaristic 32.7% (score 48.6), monument 28.7% (score 48.6), random 0.2% (score 22.5), scientific 24.5% (score 48.6)
+  5 players (1000 games, fair 20.0%): balanced 25.1% (score 48.2), civilian 19.0% (score 45.6), industrial 29.4% (score 49.0), militaristic 23.6% (score 46.8), monument 26.6% (score 48.1), random 0.1% (score 22.1), scientific 17.1% (score 47.1)
+  6 players (1000 games, fair 16.7%): balanced 21.1% (score 48.3), civilian 14.7% (score 46.3), industrial 22.7% (score 48.2), militaristic 20.0% (score 47.7), monument 20.8% (score 48.5), random 0.0% (score 22.2), scientific 16.7% (score 47.4)
+  7 players (1000 games, fair 14.3%): balanced 18.8% (score 47.8), civilian 12.4% (score 46.1), industrial 19.7% (score 47.7), militaristic 18.5% (score 47.7), monument 16.4% (score 47.5), random 0.0% (score 22.2), scientific 13.8% (score 47.6)
+
+Win rate by monument and side (all policies):
+  Bronze Gate A          1820 seats  ratio 0.96  score 44.2  completed 59%
+  Bronze Gate B          1734 seats  ratio 0.97  score 44.9  completed 55%
+  Cedar Ark A            1754 seats  ratio 0.88  score 43.6  completed 34%
+  Cedar Ark B            1759 seats  ratio 0.85  score 43.7  completed 7%
+  Ember Forge A          1809 seats  ratio 1.38  score 46.9  completed 44%
+  Ember Forge B          1756 seats  ratio 1.94  score 50.1  completed 69%
+  Great Granary A        1794 seats  ratio 0.95  score 44.0  completed 36%
+  Great Granary B        1778 seats  ratio 1.03  score 44.3  completed 35%
+  Kiln Terraces A        1798 seats  ratio 0.85  score 43.1  completed 23%
+  Kiln Terraces B        1777 seats  ratio 0.98  score 43.9  completed 30%
+  Saffron Pavilion A     1773 seats  ratio 0.87  score 42.9  completed 32%
+  Saffron Pavilion B     1841 seats  ratio 0.98  score 45.0  completed 59%
+  Star Archive A         1778 seats  ratio 0.72  score 42.6  completed 31%
+  Star Archive B         1829 seats  ratio 0.68  score 41.6  completed 21%
+
+Win rate by seat position:
+  seat 0: ratio 0.97, seat 1: ratio 1.08, seat 2: ratio 0.95, seat 3: ratio 0.99, seat 4: ratio 0.97, seat 5: ratio 1.09, seat 6: ratio 1.02
+csv -> C:/Users/joesa/AppData/Local/Temp/claude/s/415993516979/scratchpad/t.csv
+json -> docs/results/cradle_m3/tournament_5000.json

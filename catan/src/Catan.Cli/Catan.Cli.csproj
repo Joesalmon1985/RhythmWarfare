@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Catan.Engine\Catan.Engine.csproj" />
     <ProjectReference Include="..\Outbreak.Engine\Outbreak.Engine.csproj" />
     <ProjectReference Include="..\Combined.Engine\Combined.Engine.csproj" />
+    <ProjectReference Include="..\Cradle.Engine\Cradle.Engine.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

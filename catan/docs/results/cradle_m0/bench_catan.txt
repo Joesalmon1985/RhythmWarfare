@@ -1,0 +1,2 @@
+1000 games, 4 players, policies [balanced,balanced,balanced,balanced], 1 thread(s)
+  0.936 s  ->  1068.1 games/s, 493415 decisions/s, 0.936 ms/game, 1000 with a winner

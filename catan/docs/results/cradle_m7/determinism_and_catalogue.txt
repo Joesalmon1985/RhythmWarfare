@@ -1,0 +1,5 @@
+catan hashes --games 25: identical to docs/results/m0_baseline/hashes_25.txt
+outbreak-hashes --games 100: identical to docs/results/outbreak_m6/determinism_outbreak_dotnet.txt
+combined-hashes --games 25: identical to docs/results/combined_m12/determinism_combined_dotnet.txt
+cradle-hashes --games 25: identical to the Unity self-test list docs/results/cradle_m6/determinism_cradle_unity.txt
+Cradle catalogue: 148 cards (92 names, 9 guilds), 7 monuments; 0 problems
