@@ -1,0 +1,8 @@
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.20
+Runtime: Mono
+IDENTICAL: 100 combined games, Unity Mono vs .NET

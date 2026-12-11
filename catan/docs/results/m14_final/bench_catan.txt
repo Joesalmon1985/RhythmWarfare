@@ -1,0 +1,8 @@
+3000 games, 3 players, policies [balanced,balanced,balanced], 1 thread(s)
+  2.032 s  ->  1476.0 games/s, 520557 decisions/s, 0.677 ms/game, 3000 with a winner
+3000 games, 4 players, policies [balanced,balanced,balanced,balanced], 1 thread(s)
+  2.496 s  ->  1201.7 games/s, 551362 decisions/s, 0.832 ms/game, 3000 with a winner
+3000 games, 5 players, policies [balanced,balanced,balanced,balanced,balanced], 1 thread(s)
+  3.734 s  ->  803.5 games/s, 402014 decisions/s, 1.245 ms/game, 3000 with a winner
+3000 games, 6 players, policies [balanced,balanced,balanced,balanced,balanced,balanced], 1 thread(s)
+  4.065 s  ->  738.0 games/s, 436948 decisions/s, 1.355 ms/game, 3000 with a winner
