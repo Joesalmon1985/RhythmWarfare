@@ -334,6 +334,25 @@ the repository ships one). **Watch AIs** turns every seat into an AI and shows a
   illegal action refused, other hands hidden while the person plays, replay reload in spectator mode, Back/Step,
   and the determinism list `determinism_cradle_unity.txt` to compare with `cradle-hashes --games 25`).
 
+## 6d. CATAN + Outbreak + Cradle (three-game match, headless)
+
+Rules: `docs/trio/RULES.md` (checklist `RULES_CHECKLIST.md`, AI `AI.md`, results `RESULTS.md`). Players: the trio
+heuristic `altruistic`, `self-interested`, `pragmatic`, `opportunistic` (optionally `<tendency>|<cradle style>` and
+`#Industry=1.5;Science=0.5`), the unaware baseline `plain:<combined policy>|<cradle policy>`, and `random`.
+Settings: `--set "Name=value Name=value"` (TrioConfig fields, space separated; CATAN + Outbreak settings in
+`CombinedSet=a=1;b=2`, Cradle settings in `CradleSet=...`). No viewer yet.
+
+```
+$C trio-play --players 4 --seed 7 --policies pragmatic,altruistic,self-interested,opportunistic --replay t.txt [--feed]
+$C trio-replay --file t.txt                                  # re-simulate and check the final state
+$C trio-batch --games 2000 --players 3-6 --csv trio.csv       # default pool: the four tendencies
+$C trio-batch --games 2000 --players 3-6 --policies "pragmatic,plain:pragmatic|balanced"
+$C trio-balance --games 1000 --players 3-6 [--variants default,no-industry,draft-every-2]
+$C trio-validate --games 10000                               # integrity campaign (invariants, probes, replays)
+$C trio-bench --games 20 --players 4
+$C trio-hashes --games 5 --out trio.txt                      # determinism list
+```
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:
