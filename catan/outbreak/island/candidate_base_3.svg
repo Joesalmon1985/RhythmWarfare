@@ -1,0 +1,339 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1516" height="1020" viewBox="0 0 1516 1020" font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1516" height="1020" fill="#ffffff"/>
+<rect x="0" y="40" width="1046" height="980" fill="#bcdaf0"/>
+<text x="12" y="26" font-size="18" font-weight="bold">Candidate base #3: Blend projection, balanced weights, seed 1037</text>
+<g fill="#f4ead0" stroke="#cdbb8c" stroke-width="1.2">
+<polygon points="436.4,180 436.4,280 349.8,330 263.2,280 263.2,180 349.8,130 "/>
+<polygon points="609.6,180 609.6,280 523,330 436.4,280 436.4,180 523,130 "/>
+<polygon points="782.8,180 782.8,280 696.2,330 609.6,280 609.6,180 696.2,130 "/>
+<polygon points="349.8,330 349.8,430 263.2,480 176.6,430 176.6,330 263.2,280 "/>
+<polygon points="523,330 523,430 436.4,480 349.8,430 349.8,330 436.4,280 "/>
+<polygon points="696.2,330 696.2,430 609.6,480 523,430 523,330 609.6,280 "/>
+<polygon points="869.4,330 869.4,430 782.8,480 696.2,430 696.2,330 782.8,280 "/>
+<polygon points="263.2,480 263.2,580 176.6,630 90,580 90,480 176.6,430 "/>
+<polygon points="436.4,480 436.4,580 349.8,630 263.2,580 263.2,480 349.8,430 "/>
+<polygon points="609.6,480 609.6,580 523,630 436.4,580 436.4,480 523,430 "/>
+<polygon points="782.8,480 782.8,580 696.2,630 609.6,580 609.6,480 696.2,430 "/>
+<polygon points="956,480 956,580 869.4,630 782.8,580 782.8,480 869.4,430 "/>
+<polygon points="349.8,630 349.8,730 263.2,780 176.6,730 176.6,630 263.2,580 "/>
+<polygon points="523,630 523,730 436.4,780 349.8,730 349.8,630 436.4,580 "/>
+<polygon points="696.2,630 696.2,730 609.6,780 523,730 523,630 609.6,580 "/>
+<polygon points="869.4,630 869.4,730 782.8,780 696.2,730 696.2,630 782.8,580 "/>
+<polygon points="436.4,780 436.4,880 349.8,930 263.2,880 263.2,780 349.8,730 "/>
+<polygon points="609.6,780 609.6,880 523,930 436.4,880 436.4,780 523,730 "/>
+<polygon points="782.8,780 782.8,880 696.2,930 609.6,880 609.6,780 696.2,730 "/>
+</g>
+<g stroke="#a89f8a" stroke-width="1.5" stroke-dasharray="3 3">
+<line x1="349.8" y1="330" x2="263.2" y2="280"/>
+<line x1="263.2" y1="180" x2="349.8" y2="130"/>
+<line x1="609.6" y1="180" x2="696.2" y2="130"/>
+<line x1="263.2" y1="480" x2="176.6" y2="430"/>
+<line x1="523" y1="430" x2="436.4" y2="480"/>
+<line x1="869.4" y1="330" x2="869.4" y2="430"/>
+<line x1="609.6" y1="580" x2="696.2" y2="630"/>
+<line x1="696.2" y1="730" x2="609.6" y2="780"/>
+<line x1="696.2" y1="730" x2="782.8" y2="780"/>
+<line x1="436.4" y1="880" x2="349.8" y2="930"/>
+<line x1="609.6" y1="880" x2="696.2" y2="930"/>
+</g>
+<g stroke="#d62728" stroke-width="4" stroke-linecap="round">
+<line x1="300" y1="316.3" x2="313" y2="293.7"/>
+<line x1="300" y1="143.7" x2="313" y2="166.3"/>
+<line x1="646.4" y1="143.7" x2="659.4" y2="166.3"/>
+<line x1="213.4" y1="466.3" x2="226.4" y2="443.7"/>
+<line x1="486.2" y1="466.3" x2="473.2" y2="443.7"/>
+<line x1="882.4" y1="380" x2="856.4" y2="380"/>
+<line x1="659.4" y1="593.7" x2="646.4" y2="616.3"/>
+<line x1="659.4" y1="766.3" x2="646.4" y2="743.7"/>
+<line x1="746" y1="743.7" x2="733" y2="766.3"/>
+<line x1="399.6" y1="916.3" x2="386.6" y2="893.7"/>
+<line x1="659.4" y1="893.7" x2="646.4" y2="916.3"/>
+</g>
+<g stroke="#262626" stroke-width="3.5" stroke-linecap="round">
+<line x1="436.4" y1="180" x2="436.4" y2="280"/>
+<line x1="436.4" y1="280" x2="349.8" y2="330"/>
+<line x1="263.2" y1="280" x2="263.2" y2="180"/>
+<line x1="436.4" y1="180" x2="349.8" y2="130"/>
+<line x1="609.6" y1="180" x2="609.6" y2="280"/>
+<line x1="609.6" y1="280" x2="523" y2="330"/>
+<line x1="436.4" y1="280" x2="523" y2="330"/>
+<line x1="436.4" y1="180" x2="523" y2="130"/>
+<line x1="609.6" y1="180" x2="523" y2="130"/>
+<line x1="782.8" y1="280" x2="696.2" y2="330"/>
+<line x1="609.6" y1="280" x2="696.2" y2="330"/>
+<line x1="782.8" y1="180" x2="696.2" y2="130"/>
+<line x1="349.8" y1="330" x2="349.8" y2="430"/>
+<line x1="349.8" y1="430" x2="263.2" y2="480"/>
+<line x1="176.6" y1="430" x2="176.6" y2="330"/>
+<line x1="263.2" y1="280" x2="176.6" y2="330"/>
+<line x1="523" y1="330" x2="523" y2="430"/>
+<line x1="349.8" y1="430" x2="436.4" y2="480"/>
+<line x1="696.2" y1="330" x2="696.2" y2="430"/>
+<line x1="696.2" y1="430" x2="609.6" y2="480"/>
+<line x1="523" y1="430" x2="609.6" y2="480"/>
+<line x1="869.4" y1="430" x2="782.8" y2="480"/>
+<line x1="696.2" y1="430" x2="782.8" y2="480"/>
+<line x1="782.8" y1="280" x2="869.4" y2="330"/>
+<line x1="263.2" y1="480" x2="263.2" y2="580"/>
+<line x1="263.2" y1="580" x2="176.6" y2="630"/>
+<line x1="176.6" y1="630" x2="90" y2="580"/>
+<line x1="90" y1="580" x2="90" y2="480"/>
+<line x1="176.6" y1="430" x2="90" y2="480"/>
+<line x1="436.4" y1="480" x2="436.4" y2="580"/>
+<line x1="436.4" y1="580" x2="349.8" y2="630"/>
+<line x1="263.2" y1="580" x2="349.8" y2="630"/>
+<line x1="609.6" y1="480" x2="609.6" y2="580"/>
+<line x1="609.6" y1="580" x2="523" y2="630"/>
+<line x1="436.4" y1="580" x2="523" y2="630"/>
+<line x1="782.8" y1="580" x2="696.2" y2="630"/>
+<line x1="956" y1="480" x2="956" y2="580"/>
+<line x1="956" y1="580" x2="869.4" y2="630"/>
+<line x1="782.8" y1="580" x2="869.4" y2="630"/>
+<line x1="869.4" y1="430" x2="956" y2="480"/>
+<line x1="349.8" y1="630" x2="349.8" y2="730"/>
+<line x1="349.8" y1="730" x2="263.2" y2="780"/>
+<line x1="263.2" y1="780" x2="176.6" y2="730"/>
+<line x1="176.6" y1="630" x2="176.6" y2="730"/>
+<line x1="523" y1="630" x2="523" y2="730"/>
+<line x1="523" y1="730" x2="436.4" y2="780"/>
+<line x1="349.8" y1="730" x2="436.4" y2="780"/>
+<line x1="696.2" y1="630" x2="696.2" y2="730"/>
+<line x1="869.4" y1="630" x2="869.4" y2="730"/>
+<line x1="869.4" y1="730" x2="782.8" y2="780"/>
+<line x1="263.2" y1="780" x2="263.2" y2="880"/>
+<line x1="609.6" y1="780" x2="609.6" y2="880"/>
+<line x1="436.4" y1="880" x2="523" y2="930"/>
+<line x1="782.8" y1="780" x2="782.8" y2="880"/>
+<line x1="782.8" y1="880" x2="696.2" y2="930"/>
+</g>
+<g stroke-width="10" stroke-linecap="round" opacity="0.85">
+<line x1="782.8" y1="180" x2="782.8" y2="280" stroke="#8a4fc7"/>
+<line x1="782.8" y1="480" x2="782.8" y2="580" stroke="#13959a"/>
+<line x1="523" y1="730" x2="609.6" y2="780" stroke="#e09a12"/>
+<line x1="436.4" y1="780" x2="436.4" y2="880" stroke="#e09a12"/>
+<line x1="349.8" y1="930" x2="263.2" y2="880" stroke="#2e9e44"/>
+<line x1="609.6" y1="880" x2="523" y2="930" stroke="#e09a12"/>
+</g>
+<g fill="none" stroke="#1f3b8c" stroke-width="1.8" stroke-dasharray="7 4" opacity="0.6">
+<path d="M176.6,330 Q541,255.3 869.4,430"/>
+<path d="M176.6,430 Q106.3,489.4 90,580"/>
+<path d="M176.6,430 Q192.9,520.6 263.2,580"/>
+<path d="M176.6,430 Q523,305.3 869.4,430"/>
+<path d="M90,480 Q140.6,348.8 263.2,280"/>
+<path d="M90,480 Q106.3,570.6 176.6,630"/>
+<path d="M263.2,180 Q191.2,380 263.2,580"/>
+<path d="M263.2,580 Q279.5,670.6 349.8,730"/>
+<path d="M263.2,580 Q225.5,339.4 349.8,130"/>
+<path d="M176.6,730 Q281.2,711.2 349.8,630"/>
+<path d="M349.8,730 Q296.7,809.7 306.5,905"/>
+<path d="M263.2,480 Q243.5,289.4 349.8,130"/>
+<path d="M349.8,130 Q584.3,102.1 782.8,230"/>
+<path d="M349.8,130 Q506.7,158.2 609.6,280"/>
+<path d="M436.4,180 Q557.3,108.2 696.2,130"/>
+<path d="M696.2,130 Q609.6,98.8 523,130"/>
+<path d="M523,130 Q452.7,189.4 436.4,280"/>
+<path d="M436.4,280 Q523,248.8 609.6,280"/>
+<path d="M349.8,330 Q436.4,298.8 523,330"/>
+<path d="M523,330 Q434.7,439.4 436.4,580"/>
+<path d="M609.6,180 Q705.2,173.8 782.8,230"/>
+<path d="M782.8,230 Q687.2,223.8 609.6,280"/>
+<path d="M609.6,280 Q539.3,339.4 523,430"/>
+<path d="M436.4,480 Q366.1,539.4 349.8,630"/>
+<path d="M436.4,580 Q469.9,690.9 566.3,755"/>
+<path d="M566.3,905 Q646.5,750.3 609.6,580"/>
+<path d="M436.4,830 Q407.7,614.4 523,430"/>
+<path d="M436.4,830 Q638.3,676.8 696.2,430"/>
+<path d="M523,430 Q559,530 523,630"/>
+<path d="M523,430 Q591.6,348.8 696.2,330"/>
+<path d="M523,430 Q609.6,398.8 696.2,430"/>
+<path d="M523,630 Q593.3,570.6 609.6,480"/>
+<path d="M609.6,480 Q679.9,420.6 696.2,330"/>
+<path d="M696.2,430 Q732.2,530 696.2,630"/>
+<path d="M782.8,530 Q775.5,645.6 696.2,730"/>
+<path d="M782.8,530 Q827.8,655 782.8,780"/>
+<path d="M869.4,630 Q923.4,480 869.4,330"/>
+<path d="M869.4,730 Q939.7,670.6 956,580"/>
+<path d="M782.8,780 Q889.1,620.6 869.4,430"/>
+<path d="M869.4,330 Q957.7,439.4 956,580"/>
+<path d="M869.4,330 Q939.7,389.4 956,480"/>
+<path d="M869.4,430 Q872.8,711.2 696.2,930"/>
+</g>
+<g stroke="#ffffff" stroke-width="1.5">
+<circle cx="436.4" cy="180" r="7" fill="#8a4fc7"/>
+<circle cx="436.4" cy="280" r="7" fill="#8a4fc7"/>
+<circle cx="349.8" cy="330" r="7" fill="#8a4fc7"/>
+<circle cx="263.2" cy="280" r="7" fill="#2e9e44"/>
+<circle cx="263.2" cy="180" r="7" fill="#2e9e44"/>
+<circle cx="349.8" cy="130" r="7" fill="#8a4fc7"/>
+<circle cx="609.6" cy="180" r="7" fill="#8a4fc7"/>
+<circle cx="609.6" cy="280" r="7" fill="#8a4fc7"/>
+<circle cx="523" cy="330" r="7" fill="#8a4fc7"/>
+<circle cx="523" cy="130" r="7" fill="#8a4fc7"/>
+<circle cx="782.8" cy="180" r="7" fill="#8a4fc7"/>
+<circle cx="782.8" cy="280" r="7" fill="#8a4fc7"/>
+<circle cx="696.2" cy="330" r="7" fill="#e09a12"/>
+<circle cx="696.2" cy="130" r="7" fill="#8a4fc7"/>
+<circle cx="349.8" cy="430" r="7" fill="#8a4fc7"/>
+<circle cx="263.2" cy="480" r="7" fill="#8a4fc7"/>
+<circle cx="176.6" cy="430" r="7" fill="#2e9e44"/>
+<circle cx="176.6" cy="330" r="7" fill="#2e9e44"/>
+<circle cx="523" cy="430" r="7" fill="#e09a12"/>
+<circle cx="436.4" cy="480" r="7" fill="#e09a12"/>
+<circle cx="696.2" cy="430" r="7" fill="#e09a12"/>
+<circle cx="609.6" cy="480" r="7" fill="#e09a12"/>
+<circle cx="869.4" cy="330" r="7" fill="#13959a"/>
+<circle cx="869.4" cy="430" r="7" fill="#13959a"/>
+<circle cx="782.8" cy="480" r="7" fill="#13959a"/>
+<circle cx="263.2" cy="580" r="7" fill="#2e9e44"/>
+<circle cx="176.6" cy="630" r="7" fill="#2e9e44"/>
+<circle cx="90" cy="580" r="7" fill="#2e9e44"/>
+<circle cx="90" cy="480" r="7" fill="#2e9e44"/>
+<circle cx="436.4" cy="580" r="7" fill="#e09a12"/>
+<circle cx="349.8" cy="630" r="7" fill="#e09a12"/>
+<circle cx="609.6" cy="580" r="7" fill="#e09a12"/>
+<circle cx="523" cy="630" r="7" fill="#e09a12"/>
+<circle cx="782.8" cy="580" r="7" fill="#13959a"/>
+<circle cx="696.2" cy="630" r="7" fill="#13959a"/>
+<circle cx="956" cy="480" r="7" fill="#13959a"/>
+<circle cx="956" cy="580" r="7" fill="#13959a"/>
+<circle cx="869.4" cy="630" r="7" fill="#13959a"/>
+<circle cx="349.8" cy="730" r="7" fill="#2e9e44"/>
+<circle cx="263.2" cy="780" r="7" fill="#2e9e44"/>
+<circle cx="176.6" cy="730" r="7" fill="#2e9e44"/>
+<circle cx="523" cy="730" r="7" fill="#e09a12"/>
+<circle cx="436.4" cy="780" r="7" fill="#e09a12"/>
+<circle cx="696.2" cy="730" r="7" fill="#13959a"/>
+<circle cx="609.6" cy="780" r="7" fill="#e09a12"/>
+<circle cx="869.4" cy="730" r="7" fill="#13959a"/>
+<circle cx="782.8" cy="780" r="7" fill="#13959a"/>
+<circle cx="436.4" cy="880" r="7" fill="#e09a12"/>
+<circle cx="349.8" cy="930" r="7" fill="#2e9e44"/>
+<circle cx="263.2" cy="880" r="7" fill="#2e9e44"/>
+<circle cx="609.6" cy="880" r="7" fill="#e09a12"/>
+<circle cx="523" cy="930" r="7" fill="#e09a12"/>
+<circle cx="782.8" cy="880" r="7" fill="#13959a"/>
+<circle cx="696.2" cy="930" r="7" fill="#13959a"/>
+</g>
+<g font-size="11" font-weight="bold" text-anchor="middle" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
+<text x="176.6" y="314" fill="#1d6b2d" text-anchor="middle">Vancouver</text>
+<text x="176.6" y="468" fill="#1d6b2d" text-anchor="middle">Los Angeles</text>
+<text x="90" y="618" fill="#1d6b2d" text-anchor="middle">Mexico City</text>
+<text x="90" y="464" fill="#1d6b2d" text-anchor="middle">Houston</text>
+<text x="263.2" y="318" fill="#1d6b2d" text-anchor="middle">Chicago</text>
+<text x="263.2" y="164" fill="#1d6b2d" text-anchor="middle">Toronto</text>
+<text x="263.2" y="618" fill="#1d6b2d" text-anchor="middle">New York</text>
+<text x="176.6" y="614" fill="#1d6b2d" text-anchor="middle">Havana</text>
+<text x="176.6" y="768" fill="#1d6b2d" text-anchor="middle">Bogota</text>
+<text x="263.2" y="764" fill="#1d6b2d" text-anchor="middle">Lima</text>
+<text x="349.8" y="768" fill="#1d6b2d" text-anchor="middle">Sao Paulo</text>
+<text x="298.5" y="935" fill="#1d6b2d" text-anchor="middle">Buenos Aires</text>
+<text x="263.2" y="464" fill="#5d2f91" text-anchor="middle">Dublin</text>
+<text x="349.8" y="468" fill="#5d2f91" text-anchor="middle">Lisbon</text>
+<text x="349.8" y="114" fill="#5d2f91" text-anchor="middle">Amsterdam</text>
+<text x="436.4" y="164" fill="#5d2f91" text-anchor="middle">Berlin</text>
+<text x="696.2" y="114" fill="#5d2f91" text-anchor="middle">Stockholm</text>
+<text x="523" y="114" fill="#5d2f91" text-anchor="middle">Warsaw</text>
+<text x="436.4" y="318" fill="#5d2f91" text-anchor="middle">Vienna</text>
+<text x="349.8" y="314" fill="#5d2f91" text-anchor="middle">Rome</text>
+<text x="523" y="314" fill="#5d2f91" text-anchor="middle">Athens</text>
+<text x="609.6" y="164" fill="#5d2f91" text-anchor="middle">Kyiv</text>
+<text x="798.8" y="234" fill="#5d2f91" text-anchor="start">Moscow</text>
+<text x="609.6" y="318" fill="#5d2f91" text-anchor="middle">Istanbul</text>
+<text x="436.4" y="464" fill="#8a5a00" text-anchor="middle">Casablanca</text>
+<text x="349.8" y="614" fill="#8a5a00" text-anchor="middle">Dakar</text>
+<text x="436.4" y="618" fill="#8a5a00" text-anchor="middle">Lagos</text>
+<text x="558.3" y="785" fill="#8a5a00" text-anchor="middle">Kinshasa</text>
+<text x="574.3" y="935" fill="#8a5a00" text-anchor="middle">Nairobi</text>
+<text x="420.4" y="834" fill="#8a5a00" text-anchor="end">Johannesburg</text>
+<text x="523" y="468" fill="#8a5a00" text-anchor="middle">Cairo</text>
+<text x="523" y="614" fill="#8a5a00" text-anchor="middle">Khartoum</text>
+<text x="609.6" y="618" fill="#8a5a00" text-anchor="middle">Addis Ababa</text>
+<text x="609.6" y="464" fill="#8a5a00" text-anchor="middle">Riyadh</text>
+<text x="696.2" y="314" fill="#8a5a00" text-anchor="middle">Tehran</text>
+<text x="696.2" y="468" fill="#8a5a00" text-anchor="middle">Dubai</text>
+<text x="696.2" y="614" fill="#0b5e62" text-anchor="middle">Karachi</text>
+<text x="798.8" y="534" fill="#0b5e62" text-anchor="start">Delhi</text>
+<text x="696.2" y="768" fill="#0b5e62" text-anchor="middle">Mumbai</text>
+<text x="869.4" y="614" fill="#0b5e62" text-anchor="middle">Dhaka</text>
+<text x="869.4" y="768" fill="#0b5e62" text-anchor="middle">Bangkok</text>
+<text x="782.8" y="764" fill="#0b5e62" text-anchor="middle">Singapore</text>
+<text x="782.8" y="918" fill="#0b5e62" text-anchor="middle">Jakarta</text>
+<text x="869.4" y="314" fill="#0b5e62" text-anchor="middle">Beijing</text>
+<text x="956" y="618" fill="#0b5e62" text-anchor="middle">Shanghai</text>
+<text x="956" y="464" fill="#0b5e62" text-anchor="middle">Seoul</text>
+<text x="869.4" y="468" fill="#0b5e62" text-anchor="middle">Tokyo</text>
+<text x="696.2" y="968" fill="#0b5e62" text-anchor="middle">Sydney</text>
+</g>
+<g font-size="13">
+<text x="1064" y="70" font-weight="bold" font-size="15">Legend</text>
+<circle cx="1072" cy="88" r="7" fill="#2e9e44"/><text x="1088" y="92">Green = Americas</text>
+<circle cx="1072" cy="108" r="7" fill="#8a4fc7"/><text x="1088" y="112">Violet = Europe</text>
+<circle cx="1072" cy="128" r="7" fill="#e09a12"/><text x="1088" y="132">Amber = Africa+Middle East</text>
+<circle cx="1072" cy="148" r="7" fill="#13959a"/><text x="1088" y="152">Teal = Asia-Pacific</text>
+<line x1="1064" y1="168" x2="1082" y2="168" stroke="#555" stroke-width="10" stroke-linecap="round"/><text x="1094" y="172">two-vertex district (one city)</text>
+<line x1="1064" y1="188" x2="1082" y2="188" stroke="#262626" stroke-width="3.5"/><text x="1094" y="192">network link, realised as CATAN edge</text>
+<line x1="1064" y1="208" x2="1082" y2="208" stroke="#a89f8a" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="1073" y1="201" x2="1073" y2="215" stroke="#d62728" stroke-width="4"/><text x="1094" y="212">blocked: adjacent, not linked</text>
+<path d="M1064,230 Q1073,220 1082,230" fill="none" stroke="#1f3b8c" stroke-width="1.8" stroke-dasharray="7 4"/><text x="1094" y="232">transport connection (link, not adjacent)</text>
+<text x="1064" y="262" font-weight="bold" font-size="15">Metrics</text>
+<text x="1064" y="284">vertices 54, districts 48 (6 pairs + 42 singles)</text>
+<text x="1064" y="302">links realised physically: 55 / 97 (56.7 %)</text>
+<text x="1064" y="320">transport connections: 42</text>
+<text x="1064" y="338">  total length 114.4, mean 2.72, max 7.00</text>
+<text x="1064" y="356">transport crossings: 23</text>
+<text x="1064" y="374">adjacent district pairs: 66</text>
+<text x="1064" y="392">blocked pairs: 11</text>
+<text x="1064" y="410">region components G/V/A/T: 1/1/1/1</text>
+<text x="1064" y="428">region placement (W/N/S/E): OK</text>
+<text x="1064" y="446">E-W order agreement 94.0 %, N-S 91.0 %</text>
+<text x="1064" y="464">worst single city: Dublin (73 % of its relations right)</text>
+<text x="1064" y="482">distance from projected position: mean 1.07, max 3.03 (Dublin)</text>
+<text x="1064" y="500">singles on coast: 23 / 42</text>
+<text x="1064" y="518">CATAN edges between regions: 17</text>
+<text x="1064" y="536">selection score: 651.1 (lower is better)</text>
+</g>
+<text x="1064" y="566" font-weight="bold" font-size="14">Transport connections</text>
+<g font-size="10.5">
+<text x="1064" y="582">Vancouver – Tokyo</text>
+<text x="1064" y="595">Los Angeles – Mexico City</text>
+<text x="1064" y="608">Los Angeles – New York</text>
+<text x="1064" y="621">Los Angeles – Tokyo</text>
+<text x="1064" y="634">Houston – Chicago</text>
+<text x="1064" y="647">Houston – Havana</text>
+<text x="1064" y="660">Toronto – New York</text>
+<text x="1064" y="673">New York – Sao Paulo</text>
+<text x="1064" y="686">New York – Amsterdam</text>
+<text x="1064" y="699">Bogota – Dakar</text>
+<text x="1064" y="712">Sao Paulo – Buenos Aires</text>
+<text x="1064" y="725">Dublin – Amsterdam</text>
+<text x="1064" y="738">Amsterdam – Moscow</text>
+<text x="1064" y="751">Amsterdam – Istanbul</text>
+<text x="1064" y="764">Berlin – Stockholm</text>
+<text x="1064" y="777">Stockholm – Warsaw</text>
+<text x="1064" y="790">Warsaw – Vienna</text>
+<text x="1064" y="803">Vienna – Istanbul</text>
+<text x="1064" y="816">Rome – Athens</text>
+<text x="1064" y="829">Athens – Lagos</text>
+<text x="1064" y="842">Kyiv – Moscow</text>
+<text x="1064" y="855">Moscow – Istanbul</text>
+<text x="1064" y="868">Istanbul – Cairo</text>
+<text x="1064" y="881">Casablanca – Dakar</text>
+<text x="1064" y="894">Lagos – Kinshasa</text>
+<text x="1064" y="907">Nairobi – Addis Ababa</text>
+<text x="1064" y="920">Johannesburg – Cairo</text>
+<text x="1064" y="933">Johannesburg – Dubai</text>
+<text x="1064" y="946">Cairo – Khartoum</text>
+<text x="1064" y="959">Cairo – Tehran</text>
+<text x="1064" y="972">Cairo – Dubai</text>
+<text x="1064" y="985">Khartoum – Riyadh</text>
+<text x="1064" y="998">Riyadh – Tehran</text>
+<text x="1289" y="582">Dubai – Karachi</text>
+<text x="1289" y="595">Delhi – Mumbai</text>
+<text x="1289" y="608">Delhi – Singapore</text>
+<text x="1289" y="621">Dhaka – Beijing</text>
+<text x="1289" y="634">Bangkok – Shanghai</text>
+<text x="1289" y="647">Singapore – Tokyo</text>
+<text x="1289" y="660">Beijing – Shanghai</text>
+<text x="1289" y="673">Beijing – Seoul</text>
+<text x="1289" y="686">Tokyo – Sydney</text>
+</g>
+</svg>

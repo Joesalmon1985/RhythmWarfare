@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M7 island-mapping optimiser: maps the 48 Outbreak cities onto CATAN building vertices (both board sizes).
+       Run from the repository root (exact command in docs/outbreak/ISLAND_MAPPING.md).
+       Writes outbreak/island/*.json, *.svg and candidates_report.txt. Deterministic: seeded Catan.Core.Rng only. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>IslandMapper</RootNamespace>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Outbreak.Engine\Outbreak.Engine.csproj" />
+  </ItemGroup>
+</Project>
