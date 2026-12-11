@@ -21,7 +21,10 @@ namespace Trio
     public sealed class TrioGame
     {
         public readonly TrioConfig Config;
-        public readonly CombinedGame Combined;
+        /// <summary>The current CATAN game together with the Outbreak game (see the CATAN-game lifecycle seam below).</summary>
+        public CombinedGame Combined { get; private set; }
+        /// <summary>CATAN games started in this match (1 under the current rules).</summary>
+        public int CatanGamesStarted { get; private set; }
         public readonly CR.CradleGame Cradle;
         public readonly int N;
         public Game Catan => Combined.Catan;
@@ -69,18 +72,46 @@ namespace Trio
             if (Config.IndustryBase < 0 || Config.IndustryBase > 1) throw new ArgumentException("IndustryBase must be in [0, 1].");
             N = Config.Players;
             Map = Config.ParseMapping();
-            Combined = new CombinedGame(Config.ToCombined());
             Cradle = new CR.CradleGame(Config.ToCradle());
             if (Cradle.N != N) throw new InvalidOperationException("Cradle seats differ from CATAN players.");
-            // The three-game victory: the CATAN + Outbreak gate (required cures) and, by default, all three Cradle eras.
+            StartCatanGame();
             var cc = Combined.Config;
-            Combined.Catan.VictoryGate = p => Combined.Outbreak.CuredCount >= cc.CuresToWin && (!Config.RequireEras || Cradle.IsOver);
             _rng = new CAT.Rng(CAT.Rng.Mix(Config.Seed, 0x1D5751UL));
             SetsUsed = new int[N];
             IndustryRolls = new int[N]; IndustrySuccesses = new int[N]; IndustryCards = new int[N]; IndustryBankEmpty = new int[N];
             IndustryCapped = new int[N]; IndustrySymbolsRolled = new int[N]; ScienceCuresBy = new int[N];
             if (cc.CuresToWin <= 0) CuresCompleteTurn = 0;
             Advance();
+        }
+
+        // ---------------------------------------------------------------- CATAN-game lifecycle (the seam)
+        //
+        // Everything about starting a CATAN game and about what its end means for the match is in the three methods
+        // below; the rest of TrioGame only reads Combined/Catan through the property. Under the current rules a match
+        // has one CATAN game: StartCatanGame runs once and the end of that game (a 10-point win, or the turn limit)
+        // ends the match. A later rule with several CATAN games per match changes these methods only: OnCatanGameOver
+        // would start the next CATAN game (keeping Outbreak and Cradle) instead of finishing, and StartCatanGame would
+        // build it around the running Outbreak game and reset the per-CATAN-game counter _industryTurn.
+
+        /// <summary>Starts the (first) CATAN game of the match, with the Outbreak game, and installs the victory gate.</summary>
+        private void StartCatanGame()
+        {
+            Combined = new CombinedGame(Config.ToCombined());
+            CatanGamesStarted++;
+            _industryTurn = 0;
+            Combined.Catan.VictoryGate = CatanVictoryAllowed;
+        }
+
+        /// <summary>The three-game victory gate, asked by CATAN when a player has 10 VP on an eligible turn: collective
+        /// survival secured (the CATAN + Outbreak cure requirement) and, with RequireEras, all three Cradle eras done.</summary>
+        private bool CatanVictoryAllowed(int player) =>
+            Combined.Outbreak.CuredCount >= Combined.Config.CuresToWin && (!Config.RequireEras || Cradle.IsOver);
+
+        /// <summary>The CATAN + Outbreak game has ended: a CATAN win (or the CATAN turn limit) ends the CATAN game, an
+        /// Outbreak defeat is a collective defeat. Under the current rules either ends the match.</summary>
+        private void OnCombinedOver()
+        {
+            Finish();
         }
 
         public bool IsOver => Stage == TStage.Over;
@@ -222,7 +253,7 @@ namespace Trio
             while (true)
             {
                 if (Stage == TStage.Over) return;
-                if (Combined.IsOver) { Finish(); return; }
+                if (Combined.IsOver) { OnCombinedOver(); return; }
                 switch (Stage)
                 {
                     case TStage.Cradle:
