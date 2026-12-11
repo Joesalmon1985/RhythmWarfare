@@ -43,6 +43,13 @@ try
         case "train-bc": return Trainer.BehaviourCloning(opts);
         case "train-ppo": return Trainer.Ppo(opts);
         case "nn-eval": return Trainer.Eval(opts);
+        case "combined-hashes":
+        {
+            var text = CatanOutbreak.CombinedSession.DeterminismReport(opts.Int("games", 10), opts.ULong("seed", 20261210));
+            var outPath = opts.Get("out", "");
+            if (outPath.Length > 0) File.WriteAllText(outPath, text); else Console.Write(text);
+            return 0;
+        }
         case "outbreak-hashes":
         {
             var text = Outbreak.Runner.OutbreakSession.DeterminismReport(opts.Int("games", 25), opts.ULong("seed", 20261210));

@@ -2,11 +2,13 @@
 # Optional: -Network path\to\network.bin installs a trained CATAN network as the viewer's "nn" AI;
 #           -OutbreakNetwork path\to\outbreak.bin installs a trained Outbreak network.
 param([string]$Network = "", [string]$OutbreakNetwork = "")
-dotnet build src/Outbreak.Engine -c Release
+dotnet build src/Combined.Engine -c Release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-Copy-Item src/Outbreak.Engine/bin/Release/netstandard2.1/Catan.Engine.dll unity/CatanViewer/Assets/Plugins/Catan.Engine.dll -Force
-Copy-Item src/Outbreak.Engine/bin/Release/netstandard2.1/Outbreak.Engine.dll unity/CatanViewer/Assets/Plugins/Outbreak.Engine.dll -Force
-Write-Output "Copied Catan.Engine.dll and Outbreak.Engine.dll into unity/CatanViewer/Assets/Plugins"
+$B = "src/Combined.Engine/bin/Release/netstandard2.1"
+Copy-Item $B/Catan.Engine.dll unity/CatanViewer/Assets/Plugins/Catan.Engine.dll -Force
+Copy-Item $B/Outbreak.Engine.dll unity/CatanViewer/Assets/Plugins/Outbreak.Engine.dll -Force
+Copy-Item $B/CatanOutbreak.Engine.dll unity/CatanViewer/Assets/Plugins/CatanOutbreak.Engine.dll -Force
+Write-Output "Copied Catan.Engine.dll, Outbreak.Engine.dll and CatanOutbreak.Engine.dll into unity/CatanViewer/Assets/Plugins"
 if ($Network -ne "") {
   New-Item -ItemType Directory -Force unity/CatanViewer/Assets/StreamingAssets | Out-Null
   Copy-Item $Network unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin -Force

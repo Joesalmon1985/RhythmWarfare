@@ -20,6 +20,7 @@ public static class StartScreen
         GUILayout.Label("CATAN", st.Title);
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Switch to Outbreak", GUILayout.Width(200 * ui))) GameSwitch.Show(GameSwitch.Outbreak);
+        if (GUILayout.Button("CATAN + Outbreak", GUILayout.Width(200 * ui))) GameSwitch.Show(GameSwitch.Combined);
         GUILayout.EndHorizontal();
         GUILayout.Label("Choose how to use the viewer.", st.Label);
         GUILayout.Space(10 * ui);

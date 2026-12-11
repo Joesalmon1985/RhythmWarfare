@@ -231,6 +231,7 @@ public sealed class OutbreakViewer : MonoBehaviour
         GUILayout.Label("OUTBREAK", st.Title);
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Switch to CATAN", GUILayout.Width(180 * ui))) GameSwitch.Show(GameSwitch.Catan);
+        if (GUILayout.Button("CATAN + Outbreak", GUILayout.Width(180 * ui))) GameSwitch.Show(GameSwitch.Combined);
         GUILayout.EndHorizontal();
         GUILayout.Label("A cooperative game: the team wins by discovering all four cures and loses on 8 outbreaks, an empty cube supply or an empty player deck. Every hand is visible to everyone.", st.Small);
         GUILayout.Space(8 * ui);

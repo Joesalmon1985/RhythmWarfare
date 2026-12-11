@@ -1,0 +1,15 @@
+seed 4242
+seats human,pragmatic,opportunistic,altruistic
+result everyone loses (Outbreaks)
+catan turns 82
+cures 4
+medical knights 2
+city hospitals 10
+human CATAN moves 113
+human Outbreak moves 328
+illegal CATAN action refused True
+illegal Outbreak action refused True
+human refusals 0
+replay same final state True
+back and step restore the state True
+rewind to action 253 reproduces the recorded state True

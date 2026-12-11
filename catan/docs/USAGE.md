@@ -228,6 +228,28 @@ $C combined-batch --games 2000 --players 4 --policies pragmatic --set "MedicalKn
 $C combined-batch --games 2000 --players 4 --policies pragmatic --set "OutbreakSet=CureCards=5;DrawsPerTurn=1"
 ```
 
+### CATAN + Outbreak in the viewer
+
+Start screen → **CATAN + Outbreak** (or `CatanVsAI.exe -game combined`). Choose 3-6 players, surges (by player count
+as the rules say, or easier/harder), each seat human or an AI (pragmatic, altruistic, self-interested,
+opportunistic, the two heuristics side by side, random) and a seed.
+
+* The island is the CATAN board. **Overlay** buttons switch between *CATAN* (board, pieces, numbers, harbours),
+  *Outbreak* (board dimmed; every district as a dot in its region's colour with its city name, network links –
+  solid between neighbouring districts, dashed for transport links –, cubes, hospitals (gold cross = a CATAN city),
+  quarantines and numbered pawns in the player's colour) and *Combined* (both, plus red rings on buildings whose
+  district is infected and so produces nothing).
+* Left: each player's CATAN points, cards (your own in full; others as counts), knights (medical ones counted),
+  resources lost to infection, and Outbreak role, city and hand. Right: whose turn and stage, cures needed, outbreaks,
+  spread rate, supplies, hospitals, controls (New Game, Restart, Pause, Step, Back, Save replay, speed), the last AI
+  decision with its reasons, the selected district, and one feed of CATAN and Outbreak events.
+* On your decision the bottom panel lists every legal action of the current game, grouped by type (CATAN actions,
+  the medical Knight, Outbreak actions, events, discards); click a district to show only the actions that concern it.
+  *Suggest* asks the pragmatic AI and marks its choice with ★ and a ring on the island. Proposing a trade to another
+  player is not offered to people in this viewer (trades with the supply are).
+* Self-test: `CatanVsAI.exe -game combined -selftest <folder> -seed N` (human seat played through the real input path,
+  illegal actions refused in both games, the three overlays photographed, replay reload, Back/Step and rewind checked).
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:

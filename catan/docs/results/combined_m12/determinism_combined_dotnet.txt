@@ -1,0 +1,101 @@
+seed,players,policies,result,catan_turns,actions,hash
+2049919209266425040,3,pragmatic|altruistic|self-interested,P3 wins,61,687,b1e861f019c3337b
+3805800606043968203,3,altruistic|self-interested|opportunistic,everyone loses (Outbreaks),19,189,1ace7aced00bd7d8
+11905656838502086343,3,self-interested|opportunistic|balanced+containment,P3 wins,92,859,98f01f7fef2b9da0
+15081689579216720894,3,opportunistic|balanced+containment|random,everyone loses (Outbreaks),11,106,2df0eff8770eed5c
+6416280578766270612,3,balanced+containment|random|pragmatic,everyone loses (Cubes),10,111,ad8aefa48bdd5fae
+17163676039663038176,3,random|pragmatic|altruistic,everyone loses (Cubes),12,101,9a0f2881239c9cdc
+14227651999697572047,3,pragmatic|altruistic|self-interested,everyone loses (Outbreaks),70,722,8a2e3c83452a3073
+7006907212707608882,3,altruistic|self-interested|opportunistic,everyone loses (Cubes),3,37,d96f3fccd7fbd631
+16173089357271124943,3,self-interested|opportunistic|balanced+containment,P2 wins,67,652,ce0110992c315a56
+10394934112311587145,3,opportunistic|balanced+containment|random,everyone loses (Cubes),7,62,96ed2e927f6b739f
+8470761922204320535,3,balanced+containment|random|pragmatic,everyone loses (Outbreaks),21,267,f1cc33a52245ee8c
+4695900850421556561,3,random|pragmatic|altruistic,everyone loses (Outbreaks),16,143,e5c3af643a7779b5
+13756777114755064699,3,pragmatic|altruistic|self-interested,P1 wins,66,723,6ca852f149ed407e
+1632864055322503763,3,altruistic|self-interested|opportunistic,P2 wins,65,672,c972d48cdd9dc642
+8541485499571147766,3,self-interested|opportunistic|balanced+containment,everyone loses (Outbreaks),74,964,f58babd36af010e7
+5232720246231343483,3,opportunistic|balanced+containment|random,everyone loses (Outbreaks),11,120,2fd30d32fd0b4c51
+8099721320428419289,3,balanced+containment|random|pragmatic,everyone loses (Outbreaks),15,166,5a3128a5f73f2dd6
+16346038872811834683,3,random|pragmatic|altruistic,everyone loses (Outbreaks),7,79,31c331b479143349
+10432749928205419756,3,pragmatic|altruistic|self-interested,P1 wins,85,815,041b7af2168a6217
+13718337103473792977,3,altruistic|self-interested|opportunistic,P3 wins,61,620,4518e19522b3f1a5
+8555203090010208379,3,self-interested|opportunistic|balanced+containment,P2 wins,65,796,35d9e524f255f1c4
+2264170953737131993,3,opportunistic|balanced+containment|random,everyone loses (Outbreaks),9,118,f2bd8d5a73c497a1
+12567043169164687868,3,balanced+containment|random|pragmatic,everyone loses (Outbreaks),10,90,b40dd4af6080d3c2
+11216405932103818067,3,random|pragmatic|altruistic,everyone loses (Outbreaks),8,86,95c3cd7dafe4c940
+1838965050558762312,3,pragmatic|altruistic|self-interested,everyone loses (Outbreaks),19,224,6a469d0681da0e7b
+1295502248402906010,4,pragmatic|altruistic|self-interested|opportunistic,everyone loses (Outbreaks),18,212,04faea2a63a7f70a
+10042953575064914884,4,altruistic|self-interested|opportunistic|balanced+containment,everyone loses (Outbreaks),75,1480,661e5c5911dbd2cd
+14943065250508414637,4,self-interested|opportunistic|balanced+containment|random,everyone loses (Cubes),9,90,38eb86d0a990a475
+11359611588352181565,4,opportunistic|balanced+containment|random|pragmatic,everyone loses (PlayerDeck),26,300,5e7c568fe6ca8a55
+9819164413271795544,4,balanced+containment|random|pragmatic|altruistic,everyone loses (Outbreaks),18,212,b23923affc3e92de
+6116767066883555841,4,random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),15,162,db292d14361f57ab
+11407006984487636114,4,pragmatic|altruistic|self-interested|opportunistic,P4 wins,83,1324,a7b655521179559d
+9499750743833870936,4,altruistic|self-interested|opportunistic|balanced+containment,P2 wins,86,1293,a621f8530929b94a
+7263096371439089867,4,self-interested|opportunistic|balanced+containment|random,everyone loses (Outbreaks),69,610,eec5e2f1943b334b
+2197792381191032011,4,opportunistic|balanced+containment|random|pragmatic,everyone loses (Outbreaks),17,223,deaa92dc0288e904
+7256292215135535252,4,balanced+containment|random|pragmatic|altruistic,everyone loses (Outbreaks),13,201,f9608fd5275d7d4c
+8175756387801944353,4,random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),24,341,dc5f2b4087455554
+1693575465463721991,4,pragmatic|altruistic|self-interested|opportunistic,everyone loses (Outbreaks),65,961,f44c794297311f42
+17300265559883771582,4,altruistic|self-interested|opportunistic|balanced+containment,P3 wins,77,980,741de952b0e92101
+7179928961355478072,4,self-interested|opportunistic|balanced+containment|random,everyone loses (Outbreaks),10,171,f61ae24ae5ecfd62
+12011617051432604606,4,opportunistic|balanced+containment|random|pragmatic,everyone loses (Outbreaks),17,264,fd40fc7c65122341
+14902230489812398543,4,balanced+containment|random|pragmatic|altruistic,everyone loses (Outbreaks),7,97,f424e624c39e6e4b
+5696045171241874020,4,random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),9,85,e16f308b08e6899d
+1311707410617767027,4,pragmatic|altruistic|self-interested|opportunistic,everyone loses (Outbreaks),16,243,c54c36bc35a9a562
+7431816384072497025,4,altruistic|self-interested|opportunistic|balanced+containment,P4 wins,93,1467,9590c4a7da89f53a
+8127716449086589342,4,self-interested|opportunistic|balanced+containment|random,everyone loses (Outbreaks),20,248,d80a3b4f8dbdf23a
+17171087116298450989,4,opportunistic|balanced+containment|random|pragmatic,everyone loses (Outbreaks),13,170,a1e2ad0108d99549
+9866901912191465226,4,balanced+containment|random|pragmatic|altruistic,everyone loses (Outbreaks),25,266,486efbb4edf6f883
+6533712357322011299,4,random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),55,525,d64fad683de7a8a4
+4536501090510298483,4,pragmatic|altruistic|self-interested|opportunistic,P4 wins,78,1084,187bbaa0b3666bf9
+18071786990508058124,5,pragmatic|altruistic|self-interested|opportunistic|balanced+containment,P4 wins,54,811,26860d36165023d2
+3537445796459139562,5,altruistic|self-interested|opportunistic|balanced+containment|random,everyone loses (Cubes),5,66,97f315334925b359
+12819045919043018383,5,self-interested|opportunistic|balanced+containment|random|pragmatic,everyone loses (Cubes),20,287,f7d32d3f0248d8b6
+15028514780072462987,5,opportunistic|balanced+containment|random|pragmatic|altruistic,everyone loses (Outbreaks),18,337,2cf58973ca127254
+1369547168999926629,5,balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),20,327,4c309fce22b5095b
+5059202126065621547,5,random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (Outbreaks),15,179,96e830f63f64a97f
+2552523999481792879,5,pragmatic|altruistic|self-interested|opportunistic|balanced+containment,everyone loses (Cubes),22,446,4b14f83dfbfe92d8
+5000488745606107843,5,altruistic|self-interested|opportunistic|balanced+containment|random,everyone loses (Outbreaks),17,284,b93898766aa742a3
+12235585724006569101,5,self-interested|opportunistic|balanced+containment|random|pragmatic,everyone loses (Outbreaks),14,219,b7213fc34ad5b27a
+9098592213244728160,5,opportunistic|balanced+containment|random|pragmatic|altruistic,P5 wins,75,960,7ab0d6f68504c2cb
+12795039710191755491,5,balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (Cubes),21,378,ab2e99e10ed10321
+17613937271553026605,5,random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (Cubes),52,752,c79a8bd36b9a0e2e
+7275328391775739499,5,pragmatic|altruistic|self-interested|opportunistic|balanced+containment,everyone loses (Outbreaks),20,360,c7d34fdb9a736a34
+12452300257891611053,5,altruistic|self-interested|opportunistic|balanced+containment|random,everyone loses (PlayerDeck),24,394,8a8c758d0cb67fcf
+14285948255798987944,5,self-interested|opportunistic|balanced+containment|random|pragmatic,everyone loses (PlayerDeck),24,373,fb778b8a7b646471
+11199227789518335802,5,opportunistic|balanced+containment|random|pragmatic|altruistic,everyone loses (PlayerDeck),24,361,e21e13b1d3c2eb35
+296804184250720968,5,balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),81,1199,c9cd21cd4a9490ed
+15818238478025952185,5,random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (Outbreaks),15,184,808b018c6ce8375c
+6790763293833345538,5,pragmatic|altruistic|self-interested|opportunistic|balanced+containment,P1 wins,42,738,1b8535dc996b7410
+14392777248206703119,5,altruistic|self-interested|opportunistic|balanced+containment|random,everyone loses (Outbreaks),24,442,5db0920263ded9b7
+8635595105238534169,5,self-interested|opportunistic|balanced+containment|random|pragmatic,everyone loses (Outbreaks),22,255,41de30ad0009bf47
+1479707739359890631,5,opportunistic|balanced+containment|random|pragmatic|altruistic,everyone loses (PlayerDeck),24,452,68f9d408f359de89
+5812212940301852992,5,balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),11,164,b6dc6cf2110e0e7c
+4884782394758358061,5,random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (PlayerDeck),24,475,aee53a6200ab7364
+10109025564072019552,5,pragmatic|altruistic|self-interested|opportunistic|balanced+containment,P2 wins,69,1050,d99ccbb29600d23c
+15871383793258725229,6,pragmatic|altruistic|self-interested|opportunistic|balanced+containment|random,everyone loses (Cubes),19,348,7581b5f6331d1a2e
+12117420842238513111,6,altruistic|self-interested|opportunistic|balanced+containment|random|pragmatic,everyone loses (PlayerDeck),23,472,8d17b25098e9298e
+14412578449065695113,6,self-interested|opportunistic|balanced+containment|random|pragmatic|altruistic,everyone loses (PlayerDeck),23,470,a0e5b523bf2f6085
+3739419101170292285,6,opportunistic|balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),38,607,d252fcc3b77f87a6
+13522986867553977881,6,balanced+containment|random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (Cubes),52,611,7870b085e5348ea8
+5970153853309691646,6,random|pragmatic|altruistic|self-interested|opportunistic|balanced+containment,everyone loses (PlayerDeck),23,367,aeff7d0842d52f06
+14203459082002348295,6,pragmatic|altruistic|self-interested|opportunistic|balanced+containment|random,everyone loses (Outbreaks),62,790,7417cbc5dbb54a42
+5232795692853997395,6,altruistic|self-interested|opportunistic|balanced+containment|random|pragmatic,everyone loses (PlayerDeck),23,356,aeab1ff5925064c0
+11117256429184544542,6,self-interested|opportunistic|balanced+containment|random|pragmatic|altruistic,everyone loses (Outbreaks),16,341,b3dc5c9e8f54c591
+13986883833274259412,6,opportunistic|balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (PlayerDeck),23,375,caa4b6dbb798ba36
+17869223332197161267,6,balanced+containment|random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (PlayerDeck),23,516,ded7760953606759
+15764557303921366424,6,random|pragmatic|altruistic|self-interested|opportunistic|balanced+containment,P6 wins,76,1169,f499f618f130532e
+17146373108138143213,6,pragmatic|altruistic|self-interested|opportunistic|balanced+containment|random,P2 wins,53,1053,9593d47d44f98451
+15195488569015995537,6,altruistic|self-interested|opportunistic|balanced+containment|random|pragmatic,P1 wins,48,922,0eb0e0629cbe2f1f
+9732682772781772106,6,self-interested|opportunistic|balanced+containment|random|pragmatic|altruistic,P2 wins,75,1455,819e81151259db3d
+18243079423461770314,6,opportunistic|balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (Outbreaks),21,474,b0adbed5260945af
+10499266178800802123,6,balanced+containment|random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (PlayerDeck),23,335,c3778b4308f7141f
+12932740770570355246,6,random|pragmatic|altruistic|self-interested|opportunistic|balanced+containment,everyone loses (PlayerDeck),23,402,c42ecd1717d30421
+5871861286944672260,6,pragmatic|altruistic|self-interested|opportunistic|balanced+containment|random,P3 wins,72,1255,202f01b933ccfefb
+15857701990938800398,6,altruistic|self-interested|opportunistic|balanced+containment|random|pragmatic,everyone loses (Outbreaks),18,399,554a18f01f9819ba
+9439499909432141942,6,self-interested|opportunistic|balanced+containment|random|pragmatic|altruistic,everyone loses (Outbreaks),19,371,12acca68b259498e
+8629470157992821352,6,opportunistic|balanced+containment|random|pragmatic|altruistic|self-interested,everyone loses (Cubes),22,431,a6d67046230ccadd
+9106166215813061687,6,balanced+containment|random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (Cubes),8,165,6ef49bc2b984e615
+827230701820149260,6,random|pragmatic|altruistic|self-interested|opportunistic|balanced+containment,everyone loses (PlayerDeck),23,355,4c49451513a11de2
+16440178830220782369,6,pragmatic|altruistic|self-interested|opportunistic|balanced+containment|random,everyone loses (PlayerDeck),23,399,ea86cf787842b2b2

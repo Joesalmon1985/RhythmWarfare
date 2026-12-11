@@ -20,12 +20,14 @@ public static class GameSwitch
     {
         foreach (var v in UnityEngine.Object.FindObjectsByType<CatanViewer>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(v.gameObject);
         foreach (var v in UnityEngine.Object.FindObjectsByType<OutbreakViewer>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(v.gameObject);
+        foreach (var v in UnityEngine.Object.FindObjectsByType<CombinedViewer>(FindObjectsSortMode.None)) UnityEngine.Object.Destroy(v.gameObject);
         Create(game);
     }
 
     public static void Create(string game)
     {
         if (game == Outbreak) new GameObject("Outbreak Viewer").AddComponent<OutbreakViewer>();
+        else if (game == Combined) new GameObject("CATAN + Outbreak Viewer").AddComponent<CombinedViewer>();
         else new GameObject("Catan Viewer").AddComponent<CatanViewer>();
     }
 }
