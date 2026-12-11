@@ -115,6 +115,13 @@ pieces and soft lighting, in this project's own generic hex style (not the publi
    byte-identical screenshots. A batch-mode check of the controller (3, 4 and 6 AI players: Step, pause, game
    equals headless, replay save/load/restart) passed 31/31.
 2. `ViewState` (Spectator / Seat) and the start screen with the two modes.
+   **Done 2026-12-11:** `Catan.Engine/Runner/GameView.cs` (`Spectator` / `ForSeat`, opponents' hands as counts),
+   `PlaybackSession.View()` (seat view until the game ends, then everything), Table event text hides the card
+   taken in steals between other players, start screen, Table and Lab controls, Open in Lab after a Table game.
+   Board, players panel, info panel and the person's controls all draw from the `GameView`. Checked: 133 NUnit
+   tests (9 new in `GameViewTests`), player build, `-selftest -seed 42` (start screen → Table game won in 75 turns
+   with 0 refused moves → Open in Lab → replay ends in the same state hash). Note: the public bank still lets a
+   person work out the opponents' combined holdings per resource, as at a real table.
 3. Move panels to UI Toolkit; check 1280×720, 1920×1080 and a narrow window.
 4. `BoardPicker` with ghost previews; remove the IMGUI "+" buttons.
 5. Lab: scrub bar, jump to turn, overlays.

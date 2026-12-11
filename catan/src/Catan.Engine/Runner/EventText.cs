@@ -27,7 +27,7 @@ namespace Catan.Runner
                 case EventType.Discarded: return $"{P(e.Player)} discards 1 {R(e.A)}";
                 case EventType.RobberMoved:
                     return $"{P(e.Player)} moves the robber to the {board.HexTerrain[e.A]}{(board.HexNumber[e.A] > 0 ? " " + board.HexNumber[e.A] : "")}";
-                case EventType.Stole: return $"{P(e.Player)} steals 1 {R(e.B)} from {P(e.A)}";
+                case EventType.Stole: return e.B >= 0 ? $"{P(e.Player)} steals 1 {R(e.B)} from {P(e.A)}" : $"{P(e.Player)} steals a card from {P(e.A)}";
                 case EventType.DevCardBought:
                     return spectator && e.A >= 0 ? $"{P(e.Player)} buys a development card ({CardNames[e.A]})" : $"{P(e.Player)} buys a development card";
                 case EventType.DevCardPlayed: return $"{P(e.Player)} plays {CardNames[e.A]}";

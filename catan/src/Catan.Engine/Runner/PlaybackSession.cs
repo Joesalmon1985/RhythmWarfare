@@ -222,6 +222,40 @@ namespace Catan.Runner
             return sb.ToString();
         }
 
+        /// <summary>
+        /// An event as the person at the table sees it: other players' bought cards stay face down (the public
+        /// log), and in a steal between two other players the card taken is not named, as at a real table.
+        /// AIs are not affected: they keep the engine's privileged information.
+        /// </summary>
+        public static GameEvent MaskForTable(GameEvent e, int viewer)
+        {
+            e = PublicEventLog.Mask(e, viewer);
+            if (e.Type == EventType.Stole && e.Player != viewer && e.A != viewer)
+                return new GameEvent(e.Type, e.Player, e.A, -1, e.C, e.Turn);
+            return e;
+        }
+
+        private GameView _view;
+        private int _viewAt = -1;
+        private bool _viewOver;
+
+        /// <summary>
+        /// What the viewer may draw now. With a person playing: only that seat's knowledge (opponents' hands as
+        /// counts) until the game ends, then everything is revealed. Without one: everything.
+        /// </summary>
+        public GameView View()
+        {
+            if (_view == null || _viewAt != StepsTaken || _viewOver != Game.IsOver)
+            {
+                _view = HumanSeat >= 0 && !Game.IsOver ? GameView.ForSeat(Game, HumanSeat) : GameView.Spectator(Game);
+                _viewAt = StepsTaken; _viewOver = Game.IsOver;
+            }
+            return _view;
+        }
+
+        /// <summary>Whether the engine would accept this action from the deciding person (for any trade bundle).</summary>
+        public bool IsLegalForHuman(GameAction a) => IsHumanTurn && Game.IsLegal(a);
+
         /// <summary>Text of the last `count` public log events, newest last.</summary>
         public List<string> RecentEvents(int count)
         {
@@ -230,8 +264,7 @@ namespace Catan.Runner
             int start = Math.Max(0, log.Count - count);
             for (int i = start; i < log.Count; i++)
             {
-                // A person playing sees the public log: other players' bought cards stay face down.
-                var e = HumanSeat >= 0 ? PublicEventLog.Mask(log[i], HumanSeat) : log[i];
+                var e = HumanSeat >= 0 ? MaskForTable(log[i], HumanSeat) : log[i];
                 list.Add(EventText.Describe(e, Game.Board, Names));
             }
             return list;

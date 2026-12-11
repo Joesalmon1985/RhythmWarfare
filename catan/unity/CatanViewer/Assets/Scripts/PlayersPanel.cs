@@ -2,16 +2,18 @@ using System.Text;
 using Catan.Runner;
 using UnityEngine;
 
-/// <summary>The left column: one card per player. With a person playing, others' secrets stay hidden.</summary>
+/// <summary>
+/// The left column: one card per player, drawn from a GameView only. In Table mode the view is the person's
+/// seat view, so opponents show card counts, not their cards; AI explanations are Lab-only.
+/// </summary>
 public static class PlayersPanel
 {
-    public static void Draw(Rect area, PlaybackSession session, ViewerStyles st)
+    public static void Draw(Rect area, PlaybackSession session, GameView v, ViewerStyles st, bool showExplanations)
     {
-        var g = session.Game;
-        int n = g.N;
+        int n = v.N;
         float ui = st.Ui;
         float h = (area.height - (n - 1) * 4) / n;
-        int deciding = g.IsOver ? -1 : g.CurrentPlayer;
+        int deciding = v.IsOver ? -1 : v.DecisionPlayer;
         var body = n > 4 ? st.Small : st.Label;
         for (int p = 0; p < n; p++)
         {
@@ -25,41 +27,40 @@ public static class PlayersPanel
             GUILayout.BeginArea(new Rect(r.x + 18 * ui, r.y + 4, r.width - 24 * ui, r.height - 8));
             var sb = new StringBuilder();
             string tag = "";
-            if (g.Config.PairedPlayers && !g.IsOver)
+            if (v.PairedPlayers && !v.IsOver)
             {
-                if (p == g.Player1) tag = "  <color=#ffd84a>[P1]</color>";
-                else if (p == g.Player2) tag = "  <color=#7fd7ff>[P2]</color>";
+                if (p == v.Player1) tag = "  <color=#ffd84a>[P1]</color>";
+                else if (p == v.Player2) tag = "  <color=#7fd7ff>[P2]</color>";
             }
-            if (p == g.Winner) tag += "  <color=#7dff7d>WINNER</color>";
+            if (p == v.Winner) tag += "  <color=#7dff7d>WINNER</color>";
             GUILayout.Label($"{session.Names[p]} — {ViewerController.Short(session.Policies[p])}{tag}", n > 4 ? st.Label : st.Bold);
 
-            // With a person playing, show only what that person may know about the others.
-            bool secret = session.HumanSeat >= 0 && p != session.HumanSeat && !g.IsOver;
-            int pub = g.PublicVictoryPoints(p), hidden = secret ? 0 : g.HiddenVictoryPoints(p);
-            sb.Append($"<b>VP {pub + hidden}</b>");
+            int hidden = v.HiddenVictoryPoints[p];
+            sb.Append($"<b>VP {v.ShownVictoryPoints(p)}</b>");
             if (hidden > 0) sb.Append($" ({hidden} hidden)");
-            if (g.LongestRoadHolder == p) sb.Append("  <color=#ffd84a>Longest Road</color>");
-            if (g.LargestArmyHolder == p) sb.Append("  <color=#ffd84a>Largest Army</color>");
+            if (v.LongestRoadHolder == p) sb.Append("  <color=#ffd84a>Longest Road</color>");
+            if (v.LargestArmyHolder == p) sb.Append("  <color=#ffd84a>Largest Army</color>");
             GUILayout.Label(sb.ToString(), body);
 
-            var hand = g.Hand[p];
-            GUILayout.Label($"Brick {hand[0]}  Wood {hand[1]}  Wool {hand[2]}  Wheat {hand[3]}  Ore {hand[4]}  (= {g.HandSize(p)})", body);
+            var hand = v.Hand[p];
+            GUILayout.Label(hand != null
+                ? $"Brick {hand[0]}  Wood {hand[1]}  Wool {hand[2]}  Wheat {hand[3]}  Ore {hand[4]}  (= {v.HandSize[p]})"
+                : $"Cards in hand: {v.HandSize[p]}", body);
 
             sb.Clear();
-            var counts = new int[5];
-            foreach (var c in g.DevHand[p]) counts[(int)c.Card]++;
-            sb.Append($"Dev cards {g.DevHand[p].Count}");
-            if (g.DevHand[p].Count > 0 && !secret)
+            var cards = v.DevCards[p];
+            sb.Append($"Dev cards {v.DevCardCount[p]}");
+            if (cards != null && v.DevCardCount[p] > 0)
             {
                 sb.Append(" (");
                 bool first = true;
-                for (int c = 0; c < 5; c++) if (counts[c] > 0) { sb.Append(first ? "" : ", ").Append(counts[c]).Append(' ').Append(EventText.CardNames[c]); first = false; }
+                for (int c = 0; c < 5; c++) if (cards[c] > 0) { sb.Append(first ? "" : ", ").Append(cards[c]).Append(' ').Append(EventText.CardNames[c]); first = false; }
                 sb.Append(')');
             }
-            sb.Append($"   Knights {g.KnightsPlayed(p)}");
+            sb.Append($"   Knights {v.Knights[p]}");
             GUILayout.Label(sb.ToString(), st.Small);
-            GUILayout.Label($"Left: {g.RoadsLeft[p]} roads, {g.SettlementsLeft[p]} settlements, {g.CitiesLeft[p]} cities   Road length {g.RoadLength[p]}", st.Small);
-            string why = session.SeatExplanation[p];
+            GUILayout.Label($"Left: {v.RoadsLeft[p]} roads, {v.SettlementsLeft[p]} settlements, {v.CitiesLeft[p]} cities   Road length {v.RoadLength[p]}", st.Small);
+            string why = showExplanations ? session.SeatExplanation[p] : null;
             if (!string.IsNullOrEmpty(why)) GUILayout.Label("<i>" + why + "</i>", n > 4 ? st.TinyText : st.Small);
             GUILayout.EndArea();
         }

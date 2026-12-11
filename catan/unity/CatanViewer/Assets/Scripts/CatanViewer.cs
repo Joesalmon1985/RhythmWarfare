@@ -2,9 +2,11 @@ using Catan.Runner;
 using UnityEngine;
 
 /// <summary>
-/// The viewer's MonoBehaviour: sets up the camera, runs the frame loop and lays out the panels.
+/// The viewer's MonoBehaviour: sets up the camera, runs the frame loop and lays out the screens.
+/// It opens on the start screen, which chooses Table mode (play one seat) or Lab mode (watch and study).
 /// All rules and state live in the engine (Catan.Engine.dll). ViewerController only calls
-/// PlaybackSession.Step() / ApplyHuman(), and everything else here only reads state to draw it.
+/// PlaybackSession.Step() / ApplyHuman(); everything drawn comes from the session's GameView, which in Table
+/// mode holds only what the person's seat may know.
 /// </summary>
 public sealed class CatanViewer : MonoBehaviour
 {
@@ -17,6 +19,7 @@ public sealed class CatanViewer : MonoBehaviour
     private Camera _cam;
 
     private PlaybackSession Session => _ctl.Session;
+    private bool Table => _ctl.Mode == ViewerMode.Table;
 
     private void Start()
     {
@@ -29,26 +32,28 @@ public sealed class CatanViewer : MonoBehaviour
         _cam.nearClipPlane = 0.1f; _cam.farClipPlane = 100f;
         _styles = new ViewerStyles();
         Application.targetFrameRate = 60;
-        _ctl.SessionStarted += OnSessionStarted;
+        _ctl.SessionChanged += OnSessionChanged;
         _selfTest = SelfTest.FromCommandLine(_ctl);
-        _ctl.NewGame(newSeed: true);
     }
 
-    private void OnSessionStarted(PlaybackSession s)
+    private void OnSessionChanged(PlaybackSession s)
     {
         _board?.Destroy();
-        _board = new BoardRenderer(s.Game);
+        _board = s != null ? new BoardRenderer(s.View()) : null;
+        _cam.pixelRect = new Rect(0, 0, Screen.width, Screen.height);
         _info.Reset();
     }
 
     private void Update()
     {
-        if (Session == null) return;
         _ctl.BeginFrame();
         _selfTest?.Tick(_ctl);
+        if (Session == null) return;
         _ctl.Advance(Time.deltaTime);
-        _board.Sync();
-        if (Session.HumanSeat >= 0) _ctl.Human.Refresh(Session);
+        if (Session == null) return;
+        var view = Session.View();
+        _board.Sync(view);
+        if (Session.HumanSeat >= 0) _ctl.Human.Refresh(Session, view);
         FitCamera();
     }
 
@@ -74,23 +79,29 @@ public sealed class CatanViewer : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Session == null) return;
         var st = _styles;
+        if (st == null) return;
         st.Ensure();
+        if (_ctl.Mode == ViewerMode.Start || Session == null)
+        {
+            StartScreen.Draw(_ctl, st);
+            return;
+        }
+        var view = Session.View();
         _board.DrawLabels(_cam, st.Number, st.RedNumber, st.Pips, st.Harbour);
         if (Session.HumanSeat >= 0)
         {
-            _ctl.Human.DrawBoardSpots(Session, _board, _cam, st.Ui);
+            _ctl.Human.DrawBoardSpots(Session, view, _board, _cam, st.Ui);
             var r = new Rect(LeftW, Screen.height - HumanH, Screen.width - LeftW - RightW, HumanH);
             st.Swatch(r, Session.IsHumanTurn ? new Color(1f, 0.92f, 0.3f) : new Color(0.3f, 0.3f, 0.33f));
             st.Swatch(new Rect(r.x + 3, r.y + 3, r.width - 6, r.height - 6), new Color(0.12f, 0.12f, 0.14f, 0.97f));
-            _ctl.Human.DrawPanel(new Rect(r.x + 10, r.y + 6, r.width - 20, r.height - 12), Session, st.Label, st.Bold, st.Small, st.Ui);
+            _ctl.Human.DrawPanel(new Rect(r.x + 10, r.y + 6, r.width - 20, r.height - 12), Session, view, st.Label, st.Bold, st.Small, st.Ui);
         }
         if (Session.HasAdvisor) _advice.Draw(new Rect(LeftW, 0, Screen.width - LeftW - RightW, AdviceH), Session, _ctl.Human, _board, _cam, st);
 
         st.Background(new Rect(0, 0, LeftW, Screen.height));
         st.Background(new Rect(Screen.width - RightW, 0, RightW, Screen.height));
-        PlayersPanel.Draw(new Rect(4, 4, LeftW - 8, Screen.height - 8), Session, st);
-        _info.Draw(new Rect(Screen.width - RightW + 4, 4, RightW - 8, Screen.height - 8), _ctl, st, () => _board.Sync());
+        PlayersPanel.Draw(new Rect(4, 4, LeftW - 8, Screen.height - 8), Session, view, st, showExplanations: !Table);
+        _info.Draw(new Rect(Screen.width - RightW + 4, 4, RightW - 8, Screen.height - 8), _ctl, view, st, () => { if (Session != null) _board.Sync(Session.View()); });
     }
 }

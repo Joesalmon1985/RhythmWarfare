@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using Catan.Core;
+using Catan.Runner;
 using UnityEngine;
 
 /// <summary>
-/// Draws a Game with primitive shapes. Read-only: it never calls anything that changes the game.
+/// Draws a GameView with primitive shapes. Read-only: it sees only a copy of the game, never the game itself.
 /// World position of an engine point (x, y) is (x, 0, -y); the camera looks straight down.
 /// </summary>
 public sealed class BoardRenderer
@@ -31,7 +32,7 @@ public sealed class BoardRenderer
     public static readonly string[] ResourceShort = { "Brick", "Wood", "Wool", "Wheat", "Ore" };
 
     private readonly GameObject _root;
-    private readonly Game _game;
+    private readonly Board _layout;
     private readonly BoardTopology _topo;
     private readonly GameObject[] _roads, _roadOutlines;
     private readonly GameObject[] _settlements, _cities;
@@ -40,10 +41,10 @@ public sealed class BoardRenderer
     private readonly Shader _shader;
     private GUIStyle _redPips;
 
-    public BoardRenderer(Game game)
+    public BoardRenderer(GameView view)
     {
-        _game = game;
-        _topo = game.Topo;
+        _layout = view.Board;
+        _topo = _layout.Topo;
         _root = new GameObject("Board");
         _shader = Shader.Find("Unlit/Color");
         if (_shader == null) _shader = Shader.Find("Standard");
@@ -55,8 +56,8 @@ public sealed class BoardRenderer
             go.transform.SetParent(_root.transform, false);
             go.transform.localPosition = W(_topo.HexX[h], _topo.HexY[h], 0f);
             go.AddComponent<MeshFilter>().sharedMesh = hexMesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = Mat(TerrainColours[(int)game.Board.HexTerrain[h]]);
-            if (game.Board.HexNumber[h] != 0)
+            go.AddComponent<MeshRenderer>().sharedMaterial = Mat(TerrainColours[(int)_layout.HexTerrain[h]]);
+            if (_layout.HexNumber[h] != 0)
                 Prim(PrimitiveType.Cylinder, "Token " + h, W(_topo.HexX[h], _topo.HexY[h], 0.02f),
                      new Vector3(0.62f, 0.01f, 0.62f), Quaternion.identity, new Color(0.98f, 0.95f, 0.86f));
         }
@@ -66,7 +67,7 @@ public sealed class BoardRenderer
         {
             Vector3 marker = HarbourPosition(i);
             int e = _topo.HarbourEdges[i];
-            int kind = game.Board.HarbourType[i];
+            int kind = _layout.HarbourType[i];
             Color c = kind == Harbour.Generic ? Color.white : TerrainColours[kind];
             Prim(PrimitiveType.Cylinder, "Harbour " + i, marker + Vector3.up * 0.02f, new Vector3(0.42f, 0.01f, 0.42f), Quaternion.identity, c);
             foreach (int v in new[] { _topo.EdgeA[e], _topo.EdgeB[e] })
@@ -109,7 +110,7 @@ public sealed class BoardRenderer
         head.transform.SetParent(_robber.transform, false);
         var ring = Prim(PrimitiveType.Cylinder, "Ring", new Vector3(0, -0.2f, 0), new Vector3(0.46f, 0.02f, 0.46f), Quaternion.identity, new Color(0.9f, 0.1f, 0.6f));
         ring.transform.SetParent(_robber.transform, false);
-        Sync();
+        Sync(view);
     }
 
     public void Destroy() { Object.Destroy(_root); foreach (var m in _materials.Values) Object.Destroy(m); }
@@ -118,26 +119,26 @@ public sealed class BoardRenderer
     public Vector2 HalfExtents => _topo.Extended ? new Vector2(6.6f, 6.4f) : new Vector2(5.4f, 5.0f);
 
     /// <summary>Move pieces to match the game state. Cheap enough to call every frame.</summary>
-    public void Sync()
+    public void Sync(GameView view)
     {
         for (int e = 0; e < _roads.Length; e++)
         {
-            int o = _game.EdgeOwner[e];
+            int o = view.EdgeOwner[e];
             bool on = o >= 0;
             if (_roads[e].activeSelf != on) { _roads[e].SetActive(on); _roadOutlines[e].SetActive(on); }
             if (on) SetColour(_roads[e], PlayerColours[o]);
         }
         for (int v = 0; v < _settlements.Length; v++)
         {
-            int o = _game.VertexOwner[v];
-            bool city = o >= 0 && _game.VertexCity[v];
+            int o = view.VertexOwner[v];
+            bool city = o >= 0 && view.VertexCity[v];
             bool settlement = o >= 0 && !city;
             if (_settlements[v].activeSelf != settlement) _settlements[v].SetActive(settlement);
             if (_cities[v].activeSelf != city) _cities[v].SetActive(city);
             if (settlement) SetColour(_settlements[v], PlayerColours[o]);
             if (city) SetColour(_cities[v], PlayerColours[o]);
         }
-        int r = _game.RobberHex;
+        int r = view.RobberHex;
         _robber.transform.localPosition = W(_topo.HexX[r], _topo.HexY[r], 0.3f) + new Vector3(0.42f, 0f, 0.1f);
     }
 
@@ -146,7 +147,7 @@ public sealed class BoardRenderer
     {
         for (int h = 0; h < _topo.HexCount; h++)
         {
-            int n = _game.Board.HexNumber[h];
+            int n = _layout.HexNumber[h];
             if (n == 0) continue;
             Vector2 s = ToGui(cam, W(_topo.HexX[h], _topo.HexY[h], 0f));
             bool red = n == 6 || n == 8;
@@ -161,7 +162,7 @@ public sealed class BoardRenderer
         for (int i = 0; i < _topo.HarbourEdges.Length; i++)
         {
             Vector2 s = ToGui(cam, HarbourPosition(i));
-            int kind = _game.Board.HarbourType[i];
+            int kind = _layout.HarbourType[i];
             string t = kind == Harbour.Generic ? "3:1\nany" : "2:1\n" + ResourceShort[kind];
             var r = new Rect(s.x - 40, s.y - 18, 80, 36);
             // White text with a dark outline reads on every marker colour and on the sea.

@@ -29,7 +29,7 @@ public sealed class AdvicePanel
         else if (!session.IsHumanTurn) GUILayout.Label("<b>Neural network advisor</b> — waiting for the other players…", st.Label);
         else
         {
-            GUILayout.Label($"<b>Neural network's top moves</b>  (it rates your win chance at {session.AdviceWinChance * 100:0}%) — press <b>1</b>, <b>2</b> or <b>3</b>, or use the controls below", st.Label);
+            GUILayout.Label($"<b>Neural network's top moves</b>  (win chance {session.AdviceWinChance * 100:0}%; it sees every hand) — press <b>1</b>, <b>2</b> or <b>3</b>, or use the controls below", st.Label);
             for (int k = 0; k < advice.Count; k++)
             {
                 var c = AdviceColours[k];

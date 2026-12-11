@@ -6,8 +6,9 @@ using UnityEngine;
 
 /// <summary>
 /// Controls for a person playing one seat. Every button and board spot comes from the engine's own list of
-/// legal actions (or, for a trade offer, Game.IsLegal), and the chosen action is handed back to the viewer,
-/// which passes it to the engine. Nothing here decides what is allowed.
+/// legal actions (or, for a trade offer, PlaybackSession.IsLegalForHuman), and the chosen action is handed back
+/// to the viewer, which passes it to the engine. Nothing here decides what is allowed. What is shown comes from
+/// the seat's GameView only, never from the Game.
 /// </summary>
 public sealed class HumanControls
 {
@@ -24,10 +25,10 @@ public sealed class HumanControls
 
     private static readonly string[] R = BoardRenderer.ResourceShort;
 
-    public void Refresh(PlaybackSession s)
+    public void Refresh(PlaybackSession s, GameView v)
     {
         s.HumanLegalActions(_legal);
-        int key = s.Game.Turn * 2 + (s.Game.InPairedPhase ? 1 : 0);
+        int key = v.Turn * 2 + (v.InPairedPhase ? 1 : 0);
         if (key != _lastTurnKey) { _lastTurnKey = key; _mode = BuildMode.None; Array.Clear(_offerGive, 0, 5); Array.Clear(_offerGet, 0, 5); _giveRes = _getRes = -1; }
         if (_mode == BuildMode.Road && !Has(ActionType.PlaceRoad)) _mode = BuildMode.None;
         if (_mode == BuildMode.Settlement && !Has(ActionType.PlaceSettlement)) _mode = BuildMode.None;
@@ -46,10 +47,10 @@ public sealed class HumanControls
     // ---------------------------------------------------------------- board spots
 
     /// <summary>Clickable spots on the board for placements and the robber. Call from OnGUI after the board labels.</summary>
-    public void DrawBoardSpots(PlaybackSession s, BoardRenderer board, Camera cam, float ui)
+    public void DrawBoardSpots(PlaybackSession s, GameView v, BoardRenderer board, Camera cam, float ui)
     {
         if (!s.IsHumanTurn) return;
-        var phase = s.Game.Phase;
+        var phase = v.Phase;
         bool roads = phase == Phase.SetupRoad || phase == Phase.RoadBuilding || _mode == BuildMode.Road;
         bool settlements = phase == Phase.SetupSettlement || _mode == BuildMode.Settlement;
         bool cities = _mode == BuildMode.City;
@@ -86,18 +87,16 @@ public sealed class HumanControls
 
     private GUIStyle _l;
 
-    public void DrawPanel(Rect area, PlaybackSession s, GUIStyle label, GUIStyle bold, GUIStyle small, float ui)
+    public void DrawPanel(Rect area, PlaybackSession s, GameView g, GUIStyle label, GUIStyle bold, GUIStyle small, float ui)
     {
         _l = label;
-        var g = s.Game;
         int me = s.HumanSeat;
         GUILayout.BeginArea(area);
         var hand = g.Hand[me];
-        var cards = new int[5]; var playable = new int[5];
-        foreach (var c in g.DevHand[me]) { cards[(int)c.Card]++; if (c.BoughtTurn < g.Turn) playable[(int)c.Card]++; }
+        var cards = g.DevCards[me];
         string cardText = "";
         for (int c = 0; c < 5; c++) if (cards[c] > 0) cardText += $"  {EventText.CardNames[c]} ×{cards[c]}";
-        GUILayout.Label($"<b>You are {s.Names[me]}</b>   VP {g.TotalVictoryPoints(me)}   Hand: Brick {hand[0]}  Wood {hand[1]}  Wool {hand[2]}  Wheat {hand[3]}  Ore {hand[4]}" +
+        GUILayout.Label($"<b>You are {s.Names[me]}</b>   VP {g.ShownVictoryPoints(me)}   Hand: Brick {hand[0]}  Wood {hand[1]}  Wool {hand[2]}  Wheat {hand[3]}  Ore {hand[4]}" +
                         (cardText.Length > 0 ? "   Cards:" + cardText : ""), label);
 
         if (g.IsOver)
@@ -108,7 +107,7 @@ public sealed class HumanControls
         }
         if (!s.IsHumanTurn)
         {
-            int cp = g.CurrentPlayer;
+            int cp = g.DecisionPlayer;
             GUILayout.Label(cp >= 0 ? $"Waiting for {s.Names[cp]} ({g.Phase})…" : "…", small);
             GUILayout.EndArea();
             return;
@@ -140,7 +139,7 @@ public sealed class HumanControls
         if (Find(ActionType.EndTurn, 0, out var e) && GUILayout.Button("End turn")) Pick(e);
     }
 
-    private void PreRoll(Game g)
+    private void PreRoll(GameView g)
     {
         GUILayout.BeginHorizontal();
         if (Find(ActionType.RollDice, 0, out var roll) && GUILayout.Button("Roll dice", GUILayout.Height(30))) Pick(roll);
@@ -148,7 +147,7 @@ public sealed class HumanControls
         GUILayout.EndHorizontal();
     }
 
-    private void Discard(Game g, int me)
+    private void Discard(GameView g, int me)
     {
         GUILayout.Label($"A 7 was rolled: discard {g.PendingDiscard[me]} more card(s). Pick one at a time:", _l);
         ResourceButtons(ActionType.Discard);
@@ -166,16 +165,16 @@ public sealed class HumanControls
         GUILayout.EndHorizontal();
     }
 
-    private void Steal(PlaybackSession s, Game g)
+    private void Steal(PlaybackSession s, GameView g)
     {
         GUILayout.Label("Steal a random card from:", _l);
         GUILayout.BeginHorizontal();
         foreach (var a in _legal)
-            if (a.Type == ActionType.StealFrom && GUILayout.Button($"{s.Names[a.Arg]} ({g.HandSize(a.Arg)} cards)")) Pick(a);
+            if (a.Type == ActionType.StealFrom && GUILayout.Button($"{s.Names[a.Arg]} ({g.HandSize[a.Arg]} cards)")) Pick(a);
         GUILayout.EndHorizontal();
     }
 
-    private void Respond(PlaybackSession s, Game g)
+    private void Respond(PlaybackSession s, GameView g)
     {
         int from = g.TurnOwner;
         GUILayout.Label($"{s.Names[from]} offers {Bundle.ToText(g.TradeGive)} for your {Bundle.ToText(g.TradeGet)}.", _l);
@@ -187,7 +186,7 @@ public sealed class HumanControls
         GUILayout.EndHorizontal();
     }
 
-    private void Confirm(PlaybackSession s, Game g)
+    private void Confirm(PlaybackSession s, GameView g)
     {
         GUILayout.Label($"Your offer: {Bundle.ToText(g.TradeGive)} for {Bundle.ToText(g.TradeGet)}. Choose who to trade with:", _l);
         GUILayout.BeginHorizontal();
@@ -199,7 +198,7 @@ public sealed class HumanControls
         GUILayout.EndHorizontal();
     }
 
-    private void Main(PlaybackSession s, Game g, int me, GUIStyle label, GUIStyle small, float ui)
+    private void Main(PlaybackSession s, GameView g, int me, GUIStyle label, GUIStyle small, float ui)
     {
         // Row 1: turn, building, cards.
         GUILayout.BeginHorizontal();
@@ -233,7 +232,7 @@ public sealed class HumanControls
             bool can = false;
             foreach (var a in _legal) if (a.Type == ActionType.MaritimeTrade && a.Arg == r) can = true;
             GUI.enabled = can;
-            if (GUILayout.Toggle(_giveRes == r, $"{g.MaritimeRate(me, r)} {R[r]}", "Button") && can) _giveRes = r;
+            if (GUILayout.Toggle(_giveRes == r, $"{g.MyMaritimeRate[r]} {R[r]}", "Button") && can) _giveRes = r;
         }
         GUI.enabled = true;
         GUILayout.Label("get", small, GUILayout.Width(28 * ui));
@@ -253,7 +252,7 @@ public sealed class HumanControls
         GUILayout.Label("for", small, GUILayout.Width(24 * ui));
         Counters(_offerGet, null);
         var offer = GameAction.Propose(_offerGive, _offerGet);
-        bool legalOffer = g.IsLegal(offer);
+        bool legalOffer = s.IsLegalForHuman(offer);
         GUI.enabled = legalOffer;
         if (GUILayout.Button("Offer") && legalOffer) Pick(offer);
         GUI.enabled = true;
