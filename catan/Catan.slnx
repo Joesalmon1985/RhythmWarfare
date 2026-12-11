@@ -4,10 +4,12 @@
     <Project Path="src/Combined.Engine/Combined.Engine.csproj" />
     <Project Path="src/Catan.Engine/Catan.Engine.csproj" />
     <Project Path="src/Outbreak.Engine/Outbreak.Engine.csproj" />
+    <Project Path="src/World.Layout/World.Layout.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Catan.Tests/Catan.Tests.csproj" />
     <Project Path="tests/Combined.Tests/Combined.Tests.csproj" />
     <Project Path="tests/Outbreak.Tests/Outbreak.Tests.csproj" />
+    <Project Path="tests/World.Tests/World.Tests.csproj" />
   </Folder>
 </Solution>

@@ -252,6 +252,21 @@ opportunistic, the two heuristics side by side, random) and a seed.
 * Self-test: `CatanVsAI.exe -game combined -selftest <folder> -seed N` (human seat played through the real input path,
   illegal actions refused in both games, the three overlays photographed, replay reload, Back/Step and rewind checked).
 
+### CATAN + Outbreak as a 3D world (W1: geography)
+
+Start screen → **3D world** (or the **3D world** button in the CATAN + Outbreak viewer, or
+`CatanVsAI.exe -game world [-players 3-6] [-seed N]`). Design: `docs/world/WORLD_DESIGN.md`.
+
+* The 48 Outbreak cities stand at their real positions on generated land; each city's CATAN camp sites sit where the
+  resource patches they gather from meet (a hex shows as a patch beside each of its corner cities, with its number
+  stone). Footpaths are CATAN edges (canoe-route markers over water); faint arcs in the sky are Outbreak links
+  (dashed: transport links).
+* WASD / arrows walk, Shift runs, right mouse looks, E / Q rise and return to the ground, M toggles the overview
+  (click a city there to go to it), Tab / Shift+Tab step through the cities. The top bar changes player count (3-4
+  and 5-6 use different boards) and seed. The left panel lists the nearest city's camps, patches and links.
+* W1 shows only the board's geography: no pieces, shamans or spirits yet, and no game is played.
+* Screenshots for checking: `CatanVsAI.exe -game world -worldshots <folder>` (both boards; writes result.txt, quits).
+
 ## 7. Determinism between Unity and headless runs
 
 Unity runs C# on Mono; the CLI runs on .NET. To show they produce identical games:

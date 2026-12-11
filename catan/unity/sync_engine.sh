@@ -4,11 +4,13 @@
 # trained networks as the viewer's "nn" AIs (pass "" to skip one).
 set -e
 dotnet build src/Combined.Engine -c Release
+dotnet build src/World.Layout -c Release
 B=src/Combined.Engine/bin/Release/netstandard2.1
 cp $B/Catan.Engine.dll unity/CatanViewer/Assets/Plugins/Catan.Engine.dll
 cp $B/Outbreak.Engine.dll unity/CatanViewer/Assets/Plugins/Outbreak.Engine.dll
 cp $B/CatanOutbreak.Engine.dll unity/CatanViewer/Assets/Plugins/CatanOutbreak.Engine.dll
-echo "Copied Catan.Engine.dll, Outbreak.Engine.dll and CatanOutbreak.Engine.dll into unity/CatanViewer/Assets/Plugins"
+cp src/World.Layout/bin/Release/netstandard2.1/CatanOutbreak.World.dll unity/CatanViewer/Assets/Plugins/CatanOutbreak.World.dll
+echo "Copied Catan.Engine.dll, Outbreak.Engine.dll, CatanOutbreak.Engine.dll and CatanOutbreak.World.dll (3D world layout) into unity/CatanViewer/Assets/Plugins"
 if [ -n "$1" ]; then
   mkdir -p unity/CatanViewer/Assets/StreamingAssets
   cp "$1" unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin

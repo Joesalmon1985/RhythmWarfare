@@ -395,6 +395,7 @@ public sealed class CombinedViewer : MonoBehaviour
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Switch to CATAN", GUILayout.Width(170 * ui))) GameSwitch.Show(GameSwitch.Catan);
         if (GUILayout.Button("Switch to Outbreak", GUILayout.Width(170 * ui))) GameSwitch.Show(GameSwitch.Outbreak);
+        if (GUILayout.Button("3D world", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.World);
         GUILayout.EndHorizontal();
         GUILayout.Label("One island, two games. Each turn is your CATAN turn, then your Outbreak turn. Infected districts produce nothing; " +
                         "CATAN cities are hospitals; a Knight can clear a district instead of moving the robber. 10 points win only once all " +

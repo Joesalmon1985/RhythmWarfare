@@ -5,11 +5,14 @@
 param([string]$Network = "", [string]$OutbreakNetwork = "", [string]$CombinedNetwork = "")
 dotnet build src/Combined.Engine -c Release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+dotnet build src/World.Layout -c Release
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $B = "src/Combined.Engine/bin/Release/netstandard2.1"
 Copy-Item $B/Catan.Engine.dll unity/CatanViewer/Assets/Plugins/Catan.Engine.dll -Force
 Copy-Item $B/Outbreak.Engine.dll unity/CatanViewer/Assets/Plugins/Outbreak.Engine.dll -Force
 Copy-Item $B/CatanOutbreak.Engine.dll unity/CatanViewer/Assets/Plugins/CatanOutbreak.Engine.dll -Force
-Write-Output "Copied Catan.Engine.dll, Outbreak.Engine.dll and CatanOutbreak.Engine.dll into unity/CatanViewer/Assets/Plugins"
+Copy-Item src/World.Layout/bin/Release/netstandard2.1/CatanOutbreak.World.dll unity/CatanViewer/Assets/Plugins/CatanOutbreak.World.dll -Force
+Write-Output "Copied Catan.Engine.dll, Outbreak.Engine.dll, CatanOutbreak.Engine.dll and CatanOutbreak.World.dll (3D world layout) into unity/CatanViewer/Assets/Plugins"
 if ($Network -ne "") {
   New-Item -ItemType Directory -Force unity/CatanViewer/Assets/StreamingAssets | Out-Null
   Copy-Item $Network unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin -Force

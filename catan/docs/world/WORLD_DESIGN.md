@@ -1,0 +1,141 @@
+# CATAN + Outbreak as a prehistoric 3D world – design
+
+An alternative Unity viewer for the combined game. It draws the same game as the flat viewer
+(`docs/combined/RULES.md`) as one walkable 3D world of hunter-gatherer tribes. **It changes nothing in the
+simulation**: it reads a `CombinedSession` (the engine's state, events and action history) and turns them into
+terrain, buildings, figures and animations. Every picture comes from engine state; nothing the viewer does is
+fed back into the game except, later, a person's chosen actions through the same `ApplyHuman` path as today.
+
+Owner decisions (2026-12-11):
+
+| Question | Decision |
+|---|---|
+| Geography | **Cities first** (revised the same day after seeing a relaxed CATAN board): every Outbreak city stands exactly at its real position; CATAN is overlaid on the cities. Resource hexes appear as **local patches** beside each corner city. Land is **generated** around the cities (no downloaded coastlines) |
+| Tribes | **Players are tribes**: each player is a tribe in their colour; their Outbreak pawn is their shaman, specialised by their Outbreak role; evil spirits come in the four strain colours |
+| Walking | **Spectator first, shaman control later** |
+| Art | **Built in code**: simple low-poly shapes made procedurally, nothing downloaded |
+
+## 1. Geography: cities first, CATAN overlaid
+
+The engine fixes the *topology*: which CATAN vertices form each city's district, which vertices surround each
+resource hex, and which districts are adjacent (`IslandMap`, `docs/outbreak/ISLAND_MAPPING.md`). The viewer
+chooses only positions and shapes, starting from the Outbreak network:
+
+1. **Cities** – the 48 cities stand **exactly** at their real latitude and longitude, projected flat
+   (x = longitude x cos 30°, z = latitude, north up) at 12 m per degree: the world is about 2.9 x 1.1 km.
+2. **Camps (CATAN vertices)** – a city's district has one or two settlement spots; they stand in a small cluster
+   around the city, arranged as on the CATAN board (two-spot districts: two camps 12 m apart joined by their trail).
+3. **Resource patches (CATAN hexes)** – a hex has six corners, usually in six different cities thousands of km
+   apart, so a hex cannot be one place. Instead each hex appears as a **patch of its terrain beside each of its
+   corner cities** (the same forest, with the same number stone, at each of them): every camp stands where the
+   1–3 patches it gathers from meet, as on the CATAN board. The robber (a cave bear) appears on every patch of its hex.
+   Clusters are shrunk where cities are close (Berlin–Vienna), so no two clusters overlap.
+4. **Trails (CATAN edges)** – an edge inside a district is a short path between its two camps; an edge between
+   districts is a long trail between cities (median about 1,800 km; the longest, across oceans, become canoe routes).
+5. **Spirit routes (network links)** – the Outbreak links between cities; links realised by CATAN trails follow
+   them, transport links are long crossings.
+
+### Land (`WorldTerrain`)
+
+Generated in code: a disc of land around every city, land bridges along links and trails shorter than 30° and the
+triangles between mutually bridged cities, with coastlines warped by seeded noise (never into a city's cluster).
+This gives recognisable continents (Europe, Africa, the Americas, Asia) with islands where cities are far apart
+(Sydney, the far south of South America on the 3-4 player map). Ground: the CATAN patches beside camps (terrain
+from the game's board), wild land elsewhere by latitude (tundra above 58°, grassland, steppe, jungle below 14°),
+beaches at the coast. Heights: gentle noise hills, raised mountains and hills patches, camps on level ground.
+
+### Measured (`tests/World.Tests`, 14 tests)
+
+| Board | Patches | Cluster radius | Trails between cities |
+|---|---|---|---|
+| 3-4 players (19 hexes) | 105 | 22–29 m (2 cities shrunk) | median 1,792 km, longest 13,509 km |
+| 5-6 players (30 hexes) | 127 | 22–29 m (2 cities shrunk) | median 1,987 km, longest 11,815 km |
+
+Tests: every city exactly at its real position; every camp inside its city's cluster and no clusters overlapping;
+every hex has a patch beside each of its corner cities and nowhere else, and every camp's hexes are in its cluster;
+every edge is a trail; deterministic; every city and camp on dry level land; every patch shows its hex's terrain;
+open ocean stays sea.
+
+The first attempt (relaxing the CATAN board towards the real map) kept the hex grid but left cities up to 7,000 km
+from their real places and pinched territories; it was replaced at the owner's request.
+
+## 2. What each game element looks like
+
+### CATAN
+
+| Game | World |
+|---|---|
+| Hills / brick | clay banks: red-brown ground, clay pits |
+| Forest / lumber | forest: dense conifers and broadleaf trees |
+| Pasture / wool | open grassland with grazing herds (hides) |
+| Fields / grain | wild grain meadows (gathered seeds) |
+| Mountains / ore | rocky outcrops with flint quarries |
+| Desert | barren badlands |
+| Number token | a carved standing stone on each patch with the number in dots |
+| Robber | a prowling cave bear on every patch of its hex |
+| Settlement | a **camp**: one hide hut with a fire, in the tribe's colour (one building type) |
+| City | the same spot **upgraded** to a larger longhouse with a palisade |
+| Road | a trodden trail with marker stones in the tribe's colour |
+| Harbour | a canoe landing on the shore |
+| Knight / medical Knight | a band of hunters; the medical Knight band carries torches into an afflicted district |
+
+**Resources are physical.** When a hex produces, the goods (logs, clay, hides, grain sheaves, flint) appear
+as a pile at the camp that collected them, and stay there until used. When spent they are carried by porters:
+
+* building a trail, camp or village: from the tribe's stores to the construction site;
+* development card: to the tribe's elders' fire (its first camp);
+* harbour trade: to the canoe landing (or the coast nearest the stores), with the received goods carried back;
+* trade between tribes: from one tribe's camp to the other's;
+* the robber's theft and Monopoly: from the victim's camp to the taker's; discards on a 7: left to rot (they fade);
+* production blocked by infection: no goods appear and the camp is dimmed.
+
+The engine records production per player, not per camp, and hands without locations. The viewer keeps its own
+**stash ledger**: it recomputes which camps produced from the roll and the board (the same rules the engine uses,
+checked against the engine's per-player totals), and when a tribe spends, it takes goods from the camps nearest the
+destination. The ledger is pictures only; if it ever disagrees with a hand, the hand wins and the ledger is
+corrected (and the self-test reports it).
+
+### Outbreak
+
+| Game | World |
+|---|---|
+| Player | a tribe (player colour) |
+| Pawn | the tribe's shaman, with a staff and headdress showing the role: Field Surgeon (healer's satchel), Geneticist (bone charms), Courier (runner's sandals), Coordinator (drum), Builder (stone hammer), Sentinel (warding mask), Navigator (star staff) |
+| Strain colours | four kinds of evil spirit: Green (forest wraiths), Violet (night shades), Amber (fever sprites), Teal (drowned spirits) |
+| Cubes | spirits hovering over the district, one figure per cube |
+| Outbreak | the spirits burst out along the spirit routes to the neighbouring districts |
+| Treat | the shaman performs a banishing at the district and spirits dissolve |
+| Hospital | a stone circle; a village counted as a hospital shows a shrine inside the palisade |
+| Quarantine | a ring of warding totems around the district |
+| Cure | the tribes learn a rite: a carved stone for that spirit kind is raised at a central sacred site |
+| Eradication | that spirit kind no longer appears anywhere |
+| Moves | the shaman walks the trail or spirit route (canoe for a transport link) |
+| Player cards | painted pebbles in the shaman's pouch (shown in the panel) |
+| Spread rate / outbreaks | the sky darkens and storms gather as they rise |
+
+## 3. Camera and walking
+
+* **Walk**: a first-person spectator on the ground (WASD, mouse look with the right button, Shift to run), always
+  on the terrain.
+* **Overview**: a high view of the whole world (M); click a place name to walk from there.
+* **Jump**: Tab / Shift+Tab steps through the districts.
+* **Shaman control (later)**: on a person's Outbreak turn their shaman walks the legal routes and arriving makes the
+  move.
+
+## 4. Steps
+
+| Step | Content | Done when |
+|---|---|---|
+| W1 Geography | layout + land + tests, cities, camps, resource patches from the game's board, trails, spirit routes, district names, number stones, walking and overview cameras | the 3-4 and 5-6 player worlds can be walked; solver tests pass; screenshots |
+| W2 Pieces | camps, villages, trails, robber bear, harbours, shamans, spirits, stone circles, totems drawn from the current game state; spectator watches a game (AI seats) with play / pause / speed | every piece matches the engine state at every step of a full game (self-test) |
+| W3 Animations | an animation queue driven by the action history: walking shamans and canoes, building, banishing, outbreak bursts, bear moves; time can still be paused, stepped and rewound | animations never change state; skipping them gives the same picture |
+| W4 Goods | stash ledger and porters | ledger totals equal every hand at every step of full games |
+| W5 Play | the flat viewer's decision panel over the world; a person plays a seat | the self-test plays a human seat in the 3D world |
+| W6 Shaman control | walking the shaman as the Outbreak move | |
+
+## 5. Checks
+
+* Layout: deterministic; cities exactly at real positions; clusters never overlap; each hex patched beside each corner city.
+* The world viewer only reads the session; the self-test compares the session's state hash with and without the
+  world viewer attached.
+* Screenshots of each step under `docs/screenshots/world_*`.
