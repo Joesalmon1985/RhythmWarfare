@@ -5,6 +5,7 @@
     <Project Path="src/Catan.Engine/Catan.Engine.csproj" />
     <Project Path="src/Cradle.Engine/Cradle.Engine.csproj" />
     <Project Path="src/Outbreak.Engine/Outbreak.Engine.csproj" />
+    <Project Path="src/Trio.Engine/Trio.Engine.csproj" />
     <Project Path="src/World.Layout/World.Layout.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -12,6 +13,7 @@
     <Project Path="tests/Combined.Tests/Combined.Tests.csproj" />
     <Project Path="tests/Cradle.Tests/Cradle.Tests.csproj" />
     <Project Path="tests/Outbreak.Tests/Outbreak.Tests.csproj" />
+    <Project Path="tests/Trio.Tests/Trio.Tests.csproj" />
     <Project Path="tests/World.Tests/World.Tests.csproj" />
   </Folder>
 </Solution>

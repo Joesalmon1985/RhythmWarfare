@@ -70,6 +70,16 @@ Commands:
   cradle-train-bc / cradle-train-ppo / cradle-nn-eval   Cradle network (docs/cradle/NETWORK.md).
               Cradle policies: random, balanced, industrial, scientific, militaristic, civilian, monument, heuristic:<file>, nn:<file>
 
+  trio-play          CATAN + Outbreak + Cradle (docs/trio/RULES.md): one match --players 3-6 --policies a,b,.. --seed N
+              --set ""Name=value Name=value"" (TrioConfig fields; CombinedSet=a=1;b=2 and CradleSet=... pass settings on)
+              --replay file --feed --quiet
+  trio-batch         Many matches: --games N --players 3-6 --policies list (rotated) | --pool list --set ... --csv f
+  trio-balance       Balance experiments (one row per setting variant): --games N --players 3-6 --pool list [--variants a,b]
+  trio-validate      Integrity campaign: --games N (10000) --pool list --threads N (invariants, probes, replays)
+  trio-replay / trio-bench / trio-hashes   Replay check, speed, determinism report.
+              Trio policies: random, plain:<combined>|<cradle> (standalone AIs, unaware of the links),
+              <tendency>[|cradle style][#Industry=1.2;Science=1.5;...] (trio heuristic: altruistic, self-interested, pragmatic, opportunistic)
+
 Policies: random, balanced, expansionist, development, heuristic:<weights file>, nn:<network file>";
 
     public static Options ParseOptions(string[] args)

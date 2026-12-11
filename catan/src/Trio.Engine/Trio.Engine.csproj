@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- CATAN + Outbreak + Cradle (docs/trio/RULES.md). Wraps Combined.Engine (CATAN + Outbreak) and Cradle.Engine
+       without changing them. Same settings as the other engines (netstandard2.1 + C# 9: loads in Unity 6). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Trio</RootNamespace>
+    <AssemblyName>Trio.Engine</AssemblyName>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Combined.Engine\Combined.Engine.csproj" />
+    <ProjectReference Include="..\Cradle.Engine\Cradle.Engine.csproj" />
+  </ItemGroup>
+</Project>
