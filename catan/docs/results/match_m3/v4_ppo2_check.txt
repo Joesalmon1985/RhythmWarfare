@@ -1,0 +1,8 @@
+n=3 (v4)                                                    MatchRules=4 | defeat 40.8%  cures@104.4  CATAN wins 1.64  outbreaks 2.93,
+n=4 (v4)                                                    MatchRules=4 | defeat 41.3%  cures@92.3   CATAN wins 1.23  outbreaks 2.43,
+n=5 (v4)                                                    MatchRules=4 | defeat 47.8%  cures@88.2   CATAN wins 1.01  outbreaks 2.14,
+n=6 (v4)                                                    MatchRules=4 | defeat 44.2%  cures@82.4   CATAN wins 0.98  outbreaks 2.25,
+n=3 OutbreakSet=CubesPerStrain=17                           MatchRules=4 | defeat 42.7%  cures@104.3  CATAN wins 1.62  outbreaks 2.78,
+n=3 OutbreakSet=CubesPerStrain=16                           MatchRules=4 | defeat 46.5%  cures@103.4  CATAN wins 1.52  outbreaks 2.55,
+n=4 OutbreakSet=CubesPerStrain=15                           MatchRules=4 | defeat 49.8%  cures@90.6   CATAN wins 1.10  outbreaks 2.24,
+n=6 OutbreakSet=CubesPerStrain=15                           MatchRules=4 | defeat 49.8%  cures@82.1   CATAN wins 0.86  outbreaks 2.06,

@@ -247,7 +247,7 @@ public static class TrioTrainer
     /// <summary>Selection evaluation on its own seeds. "all": the network in every seat (tendencies rotated as trio-batch
     /// rotates them) -> collective defeat. "one": the network in seat i mod n at a tendency-AI table, against the same seat
     /// of the all-tendency-AI table (paired seeds) -> its reward, CATAN win share and Cradle score.</summary>
-    static PpoEval PpoEvaluate(Options o, PolicyNetwork net, bool advisors, int games, ulong seed, int[] counts, int threads, float survive, float catan, float cradle)
+    static PpoEval PpoEvaluate(Options o, PolicyNetwork net, bool advisors, int games, ulong seed, int[] counts, int threads, float survive, float catan, float cradle, PolicyNetwork? opponent = null)
     {
         var e = new PpoEval();
         var defeat = new double[games]; var netR = new double[games]; var heurR = new double[games];
@@ -261,7 +261,7 @@ public static class TrioTrainer
                 var r = new TrioRunner(Config(o, n, gs), Enumerable.Range(0, n).Select(seat).ToArray());
                 r.RunToEnd(); return r.Game;
             }
-            ITrioPolicy Heur(int p) => TrioHeuristic.TryCreate(SeatTendency(i, p));
+            ITrioPolicy Heur(int p) => opponent != null ? new NeuralTrioPolicy(opponent, SeatTendency(i, p), false, null, advisors) : TrioHeuristic.TryCreate(SeatTendency(i, p));
             ITrioPolicy Net(int p) => new NeuralTrioPolicy(net, SeatTendency(i, p), false, null, advisors);
             var all = Play(Net);
             defeat[i] = all.CollectiveDefeat ? 1 : 0;
@@ -298,6 +298,10 @@ public static class TrioTrainer
         bool advisors = o.Int("advisors", 0) != 0;
         ulong seed = o.ULong("seed", 2026121801), evalSeed = o.ULong("eval-seed", 2026121802);
         string init = o.Get("init", ""), outPath = o.Get("out", "nets/skill/trio_ppo.bin"), log = o.Get("log", "");
+        // League: frozen earlier networks play some seats (not trained on), so the network learns to compete with them.
+        var pool = o.Get("pool", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(NeuralTrioPolicy.Load).ToArray();
+        double poolShare = pool.Length > 0 ? D(o, "pool-share", 0.35) : 0;
+        var evalOpp = o.Has("eval-opponent") ? NeuralTrioPolicy.Load(o.Get("eval-opponent", "")) : null;
         var counts = Range(o.Get("players", "3-6"));
         var net = NeuralTrioPolicy.Load(init);
         var adam = new Adam(net, threads);
@@ -309,12 +313,13 @@ public static class TrioTrainer
         var probe = Config(o, counts[0], seed);
         Log($"Trio PPO from {init}: {iters} x {games} matches (players {string.Join(",", counts)}, match rules v{probe.MatchRules}, leaders {probe.CradleLeaders}), " +
             $"reward survive {survive} + CATAN-win share x {catan} + Cradle score / best x {cradle}, tendency-AI seats {heurShare:P0}, lr {lr}, clip {clip}, entropy {entCoef}, " +
-            $"epochs {epochs}, batch {batch}, advisor votes {(advisors ? "on" : "off")}, threads {threads}, seed {seed}, selection seed {evalSeed}");
+            $"epochs {epochs}, batch {batch}, advisor votes {(advisors ? "on" : "off")}, threads {threads}, seed {seed}, selection seed {evalSeed}" +
+            (pool.Length > 0 ? $", pool {o.Get("pool", "")} in {poolShare:P0} of seats" : "") + (evalOpp != null ? $", selection opponent {o.Get("eval-opponent", "")}" : ""));
         void Select(int it)
         {
-            var e = PpoEvaluate(o, net, advisors, evalGames, evalSeed, counts, threads, survive, catan, cradle);
+            var e = PpoEvaluate(o, net, advisors, evalGames, evalSeed, counts, threads, survive, catan, cradle, evalOpp);
             double score = (1 - e.Defeat) + (e.NetReward - e.HeurReward);
-            Log($"  selection (iter {it}, {evalGames} matches): all-network defeat {e.Defeat * 100:0.0}% | one network seat: reward {e.NetReward:0.000} vs tendency AI {e.HeurReward:0.000}, " +
+            Log($"  selection (iter {it}, {evalGames} matches): all-network defeat {e.Defeat * 100:0.0}% | one network seat: reward {e.NetReward:0.000} vs {(evalOpp != null ? "opponent network" : "tendency AI")} {e.HeurReward:0.000}, " +
                 $"CATAN wins {e.CatanShare:0.00}x fair vs {e.HeurCatanShare:0.00}x, Cradle score {e.Cradle:0.0} vs {e.HeurCradle:0.0} | score {score:0.000}  [{sw.Elapsed.TotalSeconds:0}s]");
             if (score > best) { best = score; string bp = Path.ChangeExtension(outPath, null) + "_best.bin"; net.Save(bp); Log("  new best -> " + bp); }
         }
@@ -330,11 +335,14 @@ public static class TrioTrainer
                 ulong gs = Rng.Mix(itSeed, (ulong)gi);
                 var grng = new Rng(Rng.Mix(gs, 0x9907));
                 int n = counts[grng.Next(counts.Length)];
-                var heur = Enumerable.Range(0, n).Select(_ => grng.NextDouble() < heurShare).ToArray();
-                if (heur.All(x => x)) heur[grng.Next(n)] = false;
+                // seat kind: 0 the network (trained on), 1 a tendency AI, 2 a pool network (frozen)
+                var kind = Enumerable.Range(0, n).Select(_ => { double u = grng.NextDouble(); return u < heurShare ? 1 : u < heurShare + poolShare ? 2 : 0; }).ToArray();
+                if (kind.All(x => x != 0)) kind[grng.Next(n)] = 0;
+                var heur = kind.Select(k => k != 0).ToArray();
                 var lists = Enumerable.Range(0, n).Select(_ => new List<DecisionSample>(1024)).ToArray();
-                var seats = Enumerable.Range(0, n).Select(p => heur[p]
+                var seats = Enumerable.Range(0, n).Select(p => kind[p] == 1
                     ? (ITrioPolicy)TrioHeuristic.TryCreate(Names[grng.Next(4)])
+                    : kind[p] == 2 ? new NeuralTrioPolicy(pool[grng.Next(pool.Length)], Names[grng.Next(4)], true, null, advisors)
                     : new NeuralTrioPolicy(net, Names[grng.Next(4)], true, null, advisors) { Recorder = lists[p] }).ToArray();
                 var r = new TrioRunner(Config(o, n, gs), seats);
                 r.RunToEnd();

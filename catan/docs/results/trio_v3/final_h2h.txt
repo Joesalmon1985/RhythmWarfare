@@ -1,0 +1,37 @@
+== B. head to head, match rules v4, seed 2026122004: the final network alternating seats with an earlier one (same tendency inputs)
+-- final vs trio_v3_ppo1, 4 players, 2,000 matches
+games 2000: individual winner 44.3%, collective defeat 55.7%, truncated 0.0%  (22.0 games/s)
+  defeat by Cubes: 50.8%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v3_ppo1.bin@self-interested   2000     16.4% +/- 0.8       1.48x          14.7%     1.15x      4.5         31.9       36.1
+  nn:nets/skill/trio_v3_ppo1.bin@pragmatic   2000     12.4% +/- 0.7       1.12x          12.8%     1.01x      4.3         27.6       35.7
+  nn:nets/skill/trio_v4_ppo2.bin@self-interested   2000      8.5% +/- 0.6       0.77x          11.3%     0.88x      4.3         34.0       34.9
+  nn:nets/skill/trio_v4_ppo2.bin@pragmatic   2000      7.0% +/- 0.6       0.63x          12.2%     0.96x      4.1         30.4       35.4
+-- final vs trio_v3_ppo1, 6 players, 2,000 matches
+games 2000: individual winner 45.3%, collective defeat 54.8%, truncated 0.0%  (15.4 games/s)
+  defeat by Cubes: 52.7%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v3_ppo1.bin@pragmatic   2000     11.1% +/- 0.7       1.47x           8.2%     1.08x      4.3         18.2       32.9
+  nn:nets/skill/trio_v3_ppo1.bin@opportunistic   2000     11.1% +/- 0.7       1.47x           7.4%     0.97x      4.3         19.0       32.5
+  nn:nets/skill/trio_v3_ppo1.bin@altruistic   2000      8.1% +/- 0.6       1.07x           7.6%     0.99x      4.1         15.3       32.1
+  nn:nets/skill/trio_v4_ppo2.bin@opportunistic   2000      5.5% +/- 0.5       0.73x           8.0%     1.05x      4.0         19.6       32.2
+  nn:nets/skill/trio_v4_ppo2.bin@pragmatic   2000      5.0% +/- 0.5       0.66x           7.4%     0.97x      4.0         19.0       32.2
+  nn:nets/skill/trio_v4_ppo2.bin@altruistic   2000      4.5% +/- 0.5       0.60x           7.1%     0.93x      3.9         17.6       32.0
+-- final vs trio_v3_bc_frozen, 4 players, 2,000 matches
+games 2000: individual winner 24.2%, collective defeat 75.8%, truncated 0.0%  (26.1 games/s)
+  defeat by Cubes: 68.9%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v3_bc_frozen.bin@self-interested   2000     10.5% +/- 0.7       1.74x           8.4%     1.10x      4.2         26.2       25.6
+  nn:nets/skill/trio_v3_bc_frozen.bin@pragmatic   2000      7.3% +/- 0.6       1.20x           8.5%     1.11x      4.0         21.9       25.7
+  nn:nets/skill/trio_v4_ppo2.bin@self-interested   2000      3.7% +/- 0.4       0.61x           6.6%     0.87x      3.9         26.0       24.5
+  nn:nets/skill/trio_v4_ppo2.bin@pragmatic   2000      2.8% +/- 0.4       0.45x           7.0%     0.92x      3.8         23.1       25.0
+-- final vs trio_v3_bc_frozen, 6 players, 2,000 matches
+games 2000: individual winner 25.7%, collective defeat 74.3%, truncated 0.0%  (19.3 games/s)
+  defeat by Cubes: 71.5%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v3_bc_frozen.bin@opportunistic   2000      7.9% +/- 0.6       1.84x           5.4%     1.23x      3.9         14.6       22.3
+  nn:nets/skill/trio_v3_bc_frozen.bin@pragmatic   2000      6.4% +/- 0.5       1.48x           5.3%     1.21x      3.9         13.7       22.5
+  nn:nets/skill/trio_v3_bc_frozen.bin@altruistic   2000      4.6% +/- 0.5       1.06x           4.8%     1.09x      3.7         11.2       22.5
+  nn:nets/skill/trio_v4_ppo2.bin@opportunistic   2000      2.4% +/- 0.3       0.55x           3.7%     0.83x      3.6         14.4       21.2
+  nn:nets/skill/trio_v4_ppo2.bin@altruistic   2000      2.3% +/- 0.3       0.54x           3.7%     0.84x      3.6         12.8       21.8
+  nn:nets/skill/trio_v4_ppo2.bin@pragmatic   2000      2.3% +/- 0.3       0.53x           3.5%     0.80x      3.6         13.8       21.5

@@ -176,8 +176,8 @@ namespace Trio.Tests
                 Assert.That(g1.Combined.Config.EffectiveSurges, Is.EqualTo(n <= 4 ? 6 : 8));
                 Assert.That(g1.Outbreak.Config.ActionsPerTurn, Is.EqualTo(n <= 4 ? 4 : 5));
                 Assert.That(g1.Outbreak.Config.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
-                // version 3 (default): faster infection track, 7 surges, hand limit 6 at 3-4 players, outbreak hexes
-                var g3 = new TrioGame(new TrioConfig { Players = n, Seed = 9 }.WithMatchRules());
+                // version 3: faster infection track, 7 surges, hand limit 6 at 3-4 players, outbreak hexes
+                var g3 = new TrioGame(new TrioConfig { Players = n, Seed = 9, MatchRules = 3 }.WithMatchRules());
                 Assert.That(g3.Combined.Config.EffectiveSurges, Is.EqualTo(7));
                 Assert.That(g3.Outbreak.Config.SpreadTrack, Is.EqualTo(new[] { 3, 3, 3, 4, 4, 5, 5 }));
                 Assert.That(g3.Outbreak.Config.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
@@ -204,7 +204,7 @@ namespace Trio.Tests
                 Assert.That(g.Combined.Config.CureCards, Is.EqualTo(6));
                 Assert.That(g.Combined.Config.OutbreakBlocksHexes, Is.True);
                 Assert.That(oc.OutbreakLimit, Is.EqualTo(6));
-                Assert.That(oc.CubesPerStrain, Is.EqualTo(n == 3 ? 18 : 16));
+                Assert.That(oc.CubesPerStrain, Is.EqualTo(n == 3 || n == 5 ? 16 : 15));
                 Assert.That(oc.SpreadTrack, Is.EqualTo(n <= 4 ? new[] { 5, 5, 5, 6, 6, 7, 7 } : new[] { 6, 6, 6, 7, 7, 8, 8 }));
                 Assert.That(oc.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
                 Assert.That(g.ShieldActions, Is.True);

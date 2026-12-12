@@ -280,11 +280,11 @@ namespace Trio.Tests
         }
 
         [Test]
-        public void Match_rules_version_3_is_the_default_and_older_saved_matches_keep_version_1()
+        public void Match_rules_version_4_is_the_default_and_older_saved_matches_keep_version_1()
         {
-            Assert.That(TrioConfig.Parse("").MatchRules, Is.EqualTo(3));
+            Assert.That(TrioConfig.Parse("").MatchRules, Is.EqualTo(4));
             Assert.That(TrioConfig.ParseSaved("Players=4 Seed=1 CradleLeaders=True CatanGames=3").MatchRules, Is.EqualTo(1));
-            Assert.That(TrioConfig.ParseSaved(new TrioConfig { Players = 4 }.WithMatchRules(3).ToString()).MatchRules, Is.EqualTo(3));
+            Assert.That(TrioConfig.ParseSaved(new TrioConfig { Players = 4 }.WithMatchRules(3).ToString()).MatchRules, Is.EqualTo(4));
             Assert.That(TrioConfig.ParseSaved(new TrioConfig { Players = 4, MatchRules = 2 }.WithMatchRules(3).ToString()).MatchRules, Is.EqualTo(2));
             // version 1 is the first calibration, unchanged
             Assert.That(TrioConfig.MatchCombinedDefaults(4, 1), Is.EqualTo("OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;Surges=6;OutbreakSet=HandLimit=6"));
@@ -292,7 +292,7 @@ namespace Trio.Tests
             // the version reaches the CATAN + Outbreak settings
             var v1 = new TrioConfig { Players = 4, MatchRules = 1 }.WithMatchRules(3).ToCombined();
             var v2 = new TrioConfig { Players = 4, MatchRules = 2 }.WithMatchRules(3).ToCombined();
-            var v3 = new TrioConfig { Players = 4 }.WithMatchRules(3).ToCombined();
+            var v3 = new TrioConfig { Players = 4, MatchRules = 3 }.WithMatchRules(3).ToCombined();
             Assert.That(v1.Surges, Is.EqualTo(6));
             Assert.That(v2.Surges, Is.EqualTo(7));
             Assert.That(v2.OutbreakSet, Is.EqualTo("HandLimit=5"));
@@ -301,7 +301,7 @@ namespace Trio.Tests
             Assert.That(v3.Surges, Is.EqualTo(7));
             Assert.That(v3.OutbreakBlocksHexes, Is.True);
             Assert.That(v3.OutbreakSet, Is.EqualTo("SpreadTrack=3/3/3/4/4/5/5,HandLimit=6"));
-            Assert.That(new TrioConfig { Players = 6 }.WithMatchRules(3).ToCombined().OutbreakSet, Is.EqualTo("SpreadTrack=3/3/3/4/4/5/5"));
+            Assert.That(new TrioConfig { Players = 6, MatchRules = 3 }.WithMatchRules(3).ToCombined().OutbreakSet, Is.EqualTo("SpreadTrack=3/3/3/4/4/5/5"));
         }
 
         [Test]

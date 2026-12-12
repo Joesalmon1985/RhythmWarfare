@@ -1,0 +1,77 @@
+== A. team survival, match rules v4, every seat the network (four tendency inputs rotated), seed 2026122003
+-- trio_v4_ppo2 (final), 3 players, 2,000 matches
+games 2000: individual winner 51.1%, collective defeat 49.0%, truncated 0.0%  (22.5 games/s)
+  defeat by Cubes: 39.8%
+  defeat by Outbreaks: 5.9%
+  defeat by PlayerDeck: 3.3%
+match rules: CATAN games started 1/2/3: 26.7% / 37.0% / 36.3%, CATAN wins per match 1.44, first CATAN game won (10 VP) at match turn 67.2; cures done at turn 102.3
+means: CATAN turns 93.0, primary turns 92.5, actions 1104, outbreaks 2.59, highest VP 5.6
+economy: dice income 39.0/game, industry cards 156.2/game = 400.8% of dice income; industry rolls 276.1/game, successes lost to an empty bank 0.01/game (in 0.4% of games)
+cures: 2.72/game, by science 83.2% (conventional 0.46, science 2.26); games with a science cure 81.0%, first science cure at CATAN turn 50.2; all cured 51.1%; science sets after every cure 0.07/game
+Cradle: completed in 59.1% of games (at CATAN turn 111.5); of collective defeats, 16.4% after Cradle was complete; Cradle winner = overall winner in 48.5% of won games
+-- trio_v4_ppo2 (final), 4 players, 2,000 matches
+games 2000: individual winner 52.4%, collective defeat 47.7%, truncated 0.0%  (21.3 games/s)
+  defeat by Cubes: 43.3%
+  defeat by Outbreaks: 3.4%
+  defeat by PlayerDeck: 1.1%
+match rules: CATAN games started 1/2/3: 34.4% / 52.8% / 12.9%, CATAN wins per match 1.10, first CATAN game won (10 VP) at match turn 74.4; cures done at turn 91.6
+means: CATAN turns 86.6, primary turns 86.1, actions 1160, outbreaks 2.20, highest VP 5.3
+economy: dice income 56.7/game, industry cards 126.1/game = 222.5% of dice income; industry rolls 228.4/game, successes lost to an empty bank 0.02/game (in 2.0% of games)
+cures: 2.67/game, by science 95.1% (conventional 0.13, science 2.54); games with a science cure 79.7%, first science cure at CATAN turn 46.8; all cured 52.4%; science sets after every cure 0.26/game
+Cradle: completed in 55.6% of games (at CATAN turn 112.1); of collective defeats, 6.7% after Cradle was complete; Cradle winner = overall winner in 38.8% of won games
+-- trio_v4_ppo2 (final), 5 players, 2,000 matches
+games 2000: individual winner 56.3%, collective defeat 43.8%, truncated 0.0%  (15.1 games/s)
+  defeat by Cubes: 40.8%
+  defeat by Outbreaks: 2.1%
+  defeat by PlayerDeck: 0.9%
+match rules: CATAN games started 1/2/3: 31.7% / 59.1% / 9.3%, CATAN wins per match 1.13, first CATAN game won (10 VP) at match turn 75.9; cures done at turn 88.6
+means: CATAN turns 91.9, primary turns 91.4, actions 1528, outbreaks 2.08, highest VP 5.5
+economy: dice income 83.1/game, industry cards 133.0/game = 160.1% of dice income; industry rolls 243.2/game, successes lost to an empty bank 0.00/game (in 0.2% of games)
+cures: 2.89/game, by science 97.2% (conventional 0.08, science 2.81); games with a science cure 85.7%, first science cure at CATAN turn 47.1; all cured 56.3%; science sets after every cure 0.49/game
+Cradle: completed in 57.6% of games (at CATAN turn 113.1); of collective defeats, 3.0% after Cradle was complete; Cradle winner = overall winner in 29.6% of won games
+-- trio_v4_ppo2 (final), 6 players, 2,000 matches
+games 2000: individual winner 44.4%, collective defeat 55.7%, truncated 0.0%  (15.0 games/s)
+  defeat by Cubes: 54.0%
+  defeat by Outbreaks: 1.7%
+match rules: CATAN games started 1/2/3: 49.5% / 46.5% / 4.1%, CATAN wins per match 0.81, first CATAN game won (10 VP) at match turn 78.9; cures done at turn 82.8
+means: CATAN turns 82.3, primary turns 81.8, actions 1544, outbreaks 2.07, highest VP 5.6
+economy: dice income 113.3/game, industry cards 112.6/game = 99.4% of dice income; industry rolls 207.7/game, successes lost to an empty bank 0.04/game (in 2.2% of games)
+cures: 2.55/game, by science 98.4% (conventional 0.04, science 2.51); games with a science cure 80.9%, first science cure at CATAN turn 44.0; all cured 44.4%; science sets after every cure 0.65/game
+Cradle: completed in 44.5% of games (at CATAN turn 113.3); of collective defeats, 0.3% after Cradle was complete; Cradle winner = overall winner in 30.1% of won games
+  6 players: 2000 games, winner 44.4%, collective defeat 55.7%, truncated 0.0%, turns 82.3, industry/dice 99.4%
+-- trio_v3_ppo1, 3 players, 1,000 matches
+games 1000: individual winner 31.1%, collective defeat 68.9%, truncated 0.0%  (25.3 games/s)
+  defeat by Cubes: 55.7%
+-- trio_v3_ppo1, 4 players, 1,000 matches
+games 1000: individual winner 39.6%, collective defeat 60.4%, truncated 0.0%  (22.8 games/s)
+  defeat by Cubes: 54.1%
+-- trio_v3_ppo1, 5 players, 1,000 matches
+games 1000: individual winner 37.1%, collective defeat 62.9%, truncated 0.0%  (17.7 games/s)
+  defeat by Cubes: 57.7%
+-- trio_v3_ppo1, 6 players, 1,000 matches
+games 1000: individual winner 29.7%, collective defeat 70.3%, truncated 0.0%  (16.7 games/s)
+  defeat by Cubes: 67.0%
+-- trio_v3_bc_frozen, 3 players, 1,000 matches
+games 1000: individual winner 0.1%, collective defeat 99.9%, truncated 0.0%  (50.4 games/s)
+  defeat by Cubes: 88.7%
+-- trio_v3_bc_frozen, 4 players, 1,000 matches
+games 1000: individual winner 0.5%, collective defeat 99.5%, truncated 0.0%  (51.1 games/s)
+  defeat by Cubes: 92.3%
+-- trio_v3_bc_frozen, 5 players, 1,000 matches
+games 1000: individual winner 0.1%, collective defeat 99.9%, truncated 0.0%  (43.4 games/s)
+  defeat by Cubes: 94.1%
+-- trio_v3_bc_frozen, 6 players, 1,000 matches
+games 1000: individual winner 0.1%, collective defeat 99.9%, truncated 0.0%  (44.2 games/s)
+  defeat by Cubes: 96.8%
+-- tendency AIs, 3 players, 1,000 matches
+games 1000: individual winner 0.5%, collective defeat 99.5%, truncated 0.0%  (323.1 games/s)
+  defeat by Cubes: 87.2%
+-- tendency AIs, 4 players, 1,000 matches
+games 1000: individual winner 0.7%, collective defeat 99.3%, truncated 0.0%  (349.2 games/s)
+  defeat by Cubes: 93.3%
+-- tendency AIs, 5 players, 1,000 matches
+games 1000: individual winner 0.0%, collective defeat 100.0%, truncated 0.0%  (313.9 games/s)
+  defeat by Cubes: 95.3%
+-- tendency AIs, 6 players, 1,000 matches
+games 1000: individual winner 0.1%, collective defeat 99.9%, truncated 0.0%  (315.1 games/s)
+  defeat by Cubes: 97.3%

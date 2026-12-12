@@ -152,7 +152,7 @@ namespace Trio.Tests
                 var r = TestUtil.PlayChecked(Match(4, 9), names);
                 Assert.That(r.Game.IsOver, Is.True);
                 Assert.That(r.InvalidAttempts.Sum(), Is.EqualTo(0));
-                Assert.That(((NeuralTrioPolicy)r.Seats[0]).Decisions, Is.GreaterThan(50));   // an untrained team loses early under match rules v3
+                Assert.That(((NeuralTrioPolicy)r.Seats[0]).Decisions, Is.GreaterThan(20));   // an untrained team loses early under the hard match rules (v4)
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
