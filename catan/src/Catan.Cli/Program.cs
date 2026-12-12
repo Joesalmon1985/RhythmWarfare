@@ -76,6 +76,7 @@ try
         case "skill-gate": return ScenarioCommands.Gate(opts);
         case "outbreak-gate": return OutbreakGate.Run(opts);
         case "skill-train": return SkillTrain.Run(opts);
+        case "outbreak-skill-train": return OutbreakSkill.Run(opts);
         case "combined-hashes":
         {
             var text = CatanOutbreak.CombinedSession.DeterminismReport(opts.Int("games", 10), opts.ULong("seed", 20261210));

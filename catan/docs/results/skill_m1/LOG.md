@@ -28,3 +28,6 @@ Commands use `C=dotnet src/Catan.Cli/bin/Release/net10.0/catan.dll`, `SA=unity/C
 | 14:05 | Stage 6 tuning 1 of 2 | variant c: lr 3e-5, retention 4:1, 2 epochs | c_e1 -0.075 ± 0.028, c_e2 -0.135 |
 | 14:06 | Stage 6 tuning 2 of 2 | variant d: c without CAT-08 labels | d_e1 -0.083 ± 0.028, d_e2 -0.101 |
 | 14:07 | Stage 6 decision | — | CATAN fails stage 6: no candidate network, no stage 7 |
+| 14:07 | Stage 3 G1 Outbreak | `outbreak-gate --pairs 600 --players 4 --seed 2026121322 --stream 2026121312 --base containment --cont containment --rollouts 16` (as planned) | GO: rollout team 29.7% vs containment 21.0% (+8.7 ± 2.1, 90% +5.3 to +12.1) and vs network 23.8% (+5.8 ± 2.2, 90% +2.2 to +9.4) |
+| 14:25 | Trio network | merged branch trio-nn (side agent: 914bdf9, 3a87360, 3cb15b0, e5cc422) | tests pass, hash lists unchanged |
+| 14:27 | Bug fix | `trio-batch`/`trio-play`/`trio-balance` read an empty `--set` as an old replay and switched leaders off; now only saved replays use that rule (`TrioConfig.ParseSaved`) | test added; hash lists unchanged |

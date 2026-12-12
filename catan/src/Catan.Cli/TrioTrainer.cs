@@ -29,8 +29,8 @@ public static class TrioTrainer
     static TrioConfig Config(Options o, int players, ulong seed)
     {
         var c = TrioCommands.Config(o, players, seed);
-        // TrioConfig.Parse reads a settings text without "CradleLeaders=" as a match saved before the leaders module
-        // (module off), so an empty --set would switch the module off; here it stays on (the default) unless --set names it.
+        // Leaders stay on (the default) unless --set names CradleLeaders. TrioConfig.Parse now keeps the default itself;
+        // this line is kept as a guard.
         if (!o.Get("set", "").Contains("CradleLeaders", StringComparison.OrdinalIgnoreCase)) c.CradleLeaders = true;
         if (!o.Has("match")) c = c.WithMatchRules(3);   // the match rules are the default here
         c.RecordEvents = false;

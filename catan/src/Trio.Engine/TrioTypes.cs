@@ -96,10 +96,19 @@ namespace Trio
         private static string Text(object v) =>
             v is string s ? (s.Length == 0 ? "-" : s) : v is double d ? d.ToString("R", CultureInfo.InvariantCulture) : Convert.ToString(v, CultureInfo.InvariantCulture);
 
+        /// <summary>A configuration saved in a replay: one written before the leaders module (no "CradleLeaders=") is
+        /// read with the module off, so old replays still rebuild exactly.</summary>
+        public static TrioConfig ParseSaved(string text)
+        {
+            var c = Parse(text);
+            if (!text.Contains("CradleLeaders=")) c.CradleLeaders = false;   // saved before the leaders module
+            return c;
+        }
+
+        /// <summary>Settings text (command line --set): fields not named keep their defaults, leaders on included.</summary>
         public static TrioConfig Parse(string text)
         {
             var c = new TrioConfig();
-            if (!text.Contains("CradleLeaders=")) c.CradleLeaders = false;   // saved before the leaders module
             foreach (var part in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 int eq = part.IndexOf('=');

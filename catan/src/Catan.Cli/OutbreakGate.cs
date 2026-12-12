@@ -92,11 +92,11 @@ public static class OutbreakGate
         return g.Won;
     }
 
-    static bool FirstActionOfTurn(OutbreakGame g) => g.Phase == Phase.Actions && g.CurrentPlayer == g.Active && g.ActionsLeft == g.Config.ActionsPerTurn;
+    internal static bool FirstActionOfTurn(OutbreakGame g) => g.Phase == Phase.Actions && g.CurrentPlayer == g.Active && g.ActionsLeft == g.Config.ActionsPerTurn;
 
     /// <summary>Plays the seat's plan for the rest of its action phase (others answer with the continuation), then the
     /// continuation everywhere. Returns team win.</summary>
-    static bool RollOut(OutbreakGame sb, string plan, string cont, ulong r)
+    internal static bool RollOut(OutbreakGame sb, string plan, string cont, ulong r)
     {
         int me = sb.Active, turn = sb.Turn;
         var pl = OutbreakPolicyFactory.Create(plan); pl.Reset(me, sb.N, Rng.Mix(r, 0x77UL));

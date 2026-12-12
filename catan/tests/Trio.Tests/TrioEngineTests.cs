@@ -270,6 +270,16 @@ namespace Trio.Tests
         }
 
         [Test]
+        public void Command_line_settings_keep_leaders_on_and_only_old_saved_replays_turn_them_off()
+        {
+            Assert.That(TrioConfig.Parse("").CradleLeaders, Is.True);
+            Assert.That(TrioConfig.Parse("DraftEvery=2").CradleLeaders, Is.True);
+            Assert.That(TrioConfig.Parse("CradleLeaders=False").CradleLeaders, Is.False);
+            Assert.That(TrioConfig.ParseSaved("Players=4 Seed=1").CradleLeaders, Is.False);
+            Assert.That(TrioConfig.ParseSaved(new TrioConfig { Players = 4 }.ToString()).CradleLeaders, Is.True);
+        }
+
+        [Test]
         public void Settings_round_trip_through_text()
         {
             var c = new TrioConfig { Players = 5, Seed = 77, IndustryBase = 0.6, DraftEvery = 2, RequireEras = false, IndustryCommerce = true,

@@ -102,8 +102,17 @@ public static class SkillTrain
         var retention = perGame.SelectMany(x => x).ToList();
         Console.WriteLine($"  {retention.Count} retention decisions from {retentionGames} games (frozen network), vote dropout {drop:0.00}, {sw.Elapsed.TotalSeconds:0}s");
 
+        Fit(net, labelled, retention, epochs, lr, batch, ratio, threads, rng, outBase, sw);
+        return 0;
+    }
+
+    /// <summary>Cross-entropy on labelled decisions mixed with ratio x as many retention decisions per epoch; a
+    /// checkpoint per epoch (outBase_eN.bin). Shared by the CATAN and Outbreak fine-tunes.</summary>
+    public static void Fit(PolicyNetwork net, List<DecisionSample> labelled, List<DecisionSample> retention, int epochs, float lr, int batch, int ratio,
+        int threads, Rng rng, string outBase, Stopwatch sw)
+    {
         var adam = new Trainer.Adam(net);
-        var workers = Enumerable.Range(0, threads).Select(_ => new Trainer.Worker(net)).ToArray();
+        var workers = Enumerable.Range(0, threads).Select(_ => new Trainer.Worker(net, 640)).ToArray();
         for (int ep = 1; ep <= epochs; ep++)
         {
             Trainer.Shuffle(retention, rng);
@@ -123,7 +132,7 @@ public static class SkillTrain
                     {
                         var (s, lab) = mb[i];
                         int n = s.Legal.Length;
-                        s.ExpandPhi(wk.Phi);
+                        s.ExpandPhi(wk.Phi, net.K);
                         net.Forward(s.Idx, s.Val, s.Idx.Length, s.Legal, n, wk.Phi, wk.Probs, wk.Act);
                         int best = 0;
                         for (int k = 0; k < n; k++) { wk.DLogits[k] = wk.Probs[k] - (k == s.Chosen ? 1f : 0f); if (wk.Probs[k] > wk.Probs[best]) best = k; }
@@ -141,6 +150,5 @@ public static class SkillTrain
             net.Save(path);
             Console.WriteLine($"  epoch {ep}: labelled cross-entropy {lossL / Math.Max(1, nL):0.000} agreement {100 * agL / Math.Max(1, nL):0.0}% | retention cross-entropy {lossR / Math.Max(1, nR):0.000} agreement {100 * agR / Math.Max(1, nR):0.0}% -> {path} [{sw.Elapsed.TotalSeconds:0}s]");
         }
-        return 0;
     }
 }

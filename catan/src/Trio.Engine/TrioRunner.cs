@@ -259,7 +259,7 @@ namespace Trio
             for (; i < lines.Length; i++)
             {
                 var l = lines[i];
-                if (l.StartsWith("config ")) r.Config = TrioConfig.Parse(l.Substring(7));
+                if (l.StartsWith("config ")) r.Config = TrioConfig.ParseSaved(l.Substring(7));
                 else if (l.StartsWith("policies ")) r.Policies = l.Substring(9).Split(',');
                 else if (l.StartsWith("final ")) r.FinalHash = Convert.ToUInt64(l.Substring(6), 16);
                 else if (l.StartsWith("actions ")) { i++; break; }
