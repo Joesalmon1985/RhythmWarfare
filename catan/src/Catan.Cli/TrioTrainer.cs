@@ -175,7 +175,7 @@ public static class TrioTrainer
         var probe = Config(o, counts[0], seed);
         Log($"Trio BC: {rounds} rounds x {games} matches (players {string.Join(",", counts)}, CatanGames {probe.CatanGames}, DraftEvery {probe.DraftEvery}, leaders {probe.CradleLeaders}, mixed tendencies), " +
             $"recording {share:P0} of CATAN+Outbreak and {trioShare:P0} of Cradle/cure/allocation decisions, {epochs} epochs, lr {lr} to {lrEnd}, hidden {hidden}, threads {threads}, " +
-            $"advisor votes {(advisors ? "on" : "off")}, inputs {TrioDecision.Size}, actions {TrioDecision.Count}, action features {TrioDecision.K}, parameters {net.ParameterCount:N0}, seeds {seed}..{seed + (ulong)rounds - 1}");
+            $"advisor votes {(advisors ? "on" : "off")}, inputs {TrioDecision.Size} (combined {TrioDecision.XSize}, Cradle {TrioDecision.DSize}, leaders {TrioDecision.LSize}, trio {TrioDecision.TSize}), actions {TrioDecision.Count} (Cradle from {TrioCodec.CradleBase}, leaders from {TrioCodec.LeaderBase}, cures from {TrioCodec.CureBase}, allocations from {TrioCodec.AllocBase}), action features {TrioDecision.K} ({TrioDecision.KX}+{TrioDecision.KD}+{TrioDecision.KT}), parameters {net.ParameterCount:N0}, seeds {seed}..{seed + (ulong)rounds - 1}");
         for (int round = 1; round <= rounds; round++)
         {
             var perGame = new List<DecisionSample>[games];
