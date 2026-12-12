@@ -47,7 +47,7 @@ namespace CatanOutbreak.World
         private readonly bool[] _village;
         private readonly List<int>[] _camps;    // per player, in the order built (the first is the elders' fire)
         private int _robber, _roll, _seen;
-        private readonly HashSet<(int v, int r)> _blocked = new HashSet<(int, int)>();
+        private readonly Dictionary<(int v, int r), int> _lost = new Dictionary<(int, int), int>();   // this roll's output lost per camp and good
         public int Corrections;
         public readonly List<string> CorrectionNotes = new List<string>();
 
@@ -125,10 +125,11 @@ namespace CatanOutbreak.World
                     if (Elders(p) >= 0) Spend(p, DevCost, _spot[Elders(p)], "elders' fire", moves);
                     break;
                 case EventType.DiceRolled:
-                    _roll = e.A + e.B; _blocked.Clear();
+                    _roll = e.A + e.B; _lost.Clear();
                     break;
                 case EventType.ProductionInfected:
-                    _blocked.Add((e.C, e.A));
+                    // per hex: with outbreaks shutting hexes (match rules v4) a camp may lose one hex's output and keep another's
+                    _lost[(e.C, e.A)] = _lost.TryGetValue((e.C, e.A), out var l) ? l + e.B : e.B;
                     break;
                 case EventType.Produced:
                     Produce(p, e.A, e.B, moves);
@@ -180,11 +181,11 @@ namespace CatanOutbreak.World
             foreach (int v in _camps[p])
             {
                 if (n <= 0) break;
-                if (_blocked.Contains((v, r))) continue;
                 int due = 0;
                 foreach (int h in _topo.VertexHexes[v])
                     if (h != _robber && _board.HexNumber[h] == _roll && Res.Produces(_board.HexTerrain[h]) == r) due += _village[v] ? 2 : 1;
-                due = Math.Min(due, n);
+                if (_lost.TryGetValue((v, r), out var lost)) due -= lost;
+                due = Math.Max(0, Math.Min(due, n));
                 if (due > 0) { Add(p, v, r, due, "gathered", moves); n -= due; }
             }
             if (n > 0) Note($"P{p + 1} produced {n} {(Resource)r} that no camp of the ledger accounts for");

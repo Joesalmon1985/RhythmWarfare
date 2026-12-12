@@ -97,3 +97,51 @@ never from what was on screen, so speed, camera or skipped animations can never 
 * `docs/world/geography.png`: the island from above (1 px = 1 m) after 2,500 actions of a 4-player match: fields in
   terrain colours, halls and cities as squares, production buildings as dots. Regenerate with the explicit test
   `WorldMapPicture.Picture` (MAP_OUT=folder) and `tools/rgb_to_png.ps1`.
+
+## P4-P7 as built (`WorldPlan`, `TrioPieces`, `WorldStory`, `WorldHistory`, `WorldDirector`, `WorldHud`)
+
+* **Roads** (P4): a CATAN edge inside one district is a lane across its clearing; between linked districts it runs
+  along their trail; between districts with no Outbreak link it follows the shortest walk over existing trails (fewest
+  trails, then shortest; up to 5 trails), in its own lane where several roads share a trail. Roads never open a way:
+  the walkable ground is the geography alone. A road shows roadworks (rough earth, surveyors' stakes) until both its
+  ends join the owner's network (a building or another road of theirs), then a paved road edged in the owner's colour.
+* **Goods** (P4): the W4 ledger now runs on the new map (`WorldGoods(board, players, sites)`), takes the Cradle
+  industry's cards (they arrive by cart from the capital), starts afresh with each CATAN game and counts a v4 outbreak's
+  shut hex per hex. No corrections over all 34 replays.
+* **Outbreak** (P5): one shaman per player at their city, regalia by role; one demon per cube, a cube in its strain's
+  colour; standalone sanctuaries (Outbreak hospitals) and sanctuaries built onto CATAN cities that serve as hospitals
+  (gone with the city at a reset); corrupted ground by the worst strain (full during an outbreak); a ward where no
+  demon can be placed (Sentinel, Quarantine Order). Moments: invasions, surge waves, an outbreak spilling along every
+  trail, walks along trails, teleport rites (card, open, sanctuary hop, coordinator's swap, emergency rite), banishing,
+  cures, eradication, scrolls handed over, wards holding, event rites.
+* **Cradle** (P6): each capital stands beside its player's first settlement of the match, on terraces in the barrier
+  land beyond the district (never on or within 6 m of a trail, never walkable), and keeps its place across CATAN
+  resets. Palace in the era's architecture (timber hall, colonnade, domes, golden domes once complete), the monument
+  with built stages and scaffolding for the rest, one building per Cradle card (shape by colour, height by era), a
+  statue per recruited leader, the garrison (tents by shields, trophies by conflicts won) and the treasury. Moments:
+  military clashes along the walk between capitals, science breakthroughs, era dawns, industry carts.
+* **Resets** (P7): roads, cities and city sanctuaries go; terrain, trails, capitals, monuments, leaders, shamans,
+  demons and standalone sanctuaries stay; every building the reset took away is a ruin until something is built on
+  its spot (`WorldHistory`).
+* **Director** (P7): each step's moments are ranked (reset, era dawn, eradication, cure, outbreak, wave, clash, palace
+  or monument, city or sanctuary, breakthrough, settlement, teleport, caravan, ...); a shot is held for its time unless
+  something more important happens, and the camera drifts back to the whole island when nothing does.
+* **Public view** (P7): CATAN card counts but not their kinds, development card counts, public victory points,
+  Outbreak hands (open in that game), Cradle cities and hand sizes. Reveal shows CATAN hands, development cards, hidden
+  points, Cradle hands and leader reserves; goods in camps and stolen goods are plain sacks unless revealed.
+
+## Watch mode in Unity (`Assets/Scripts/Watch`, `-game watch`)
+
+`WatchTerrain` builds the island (heights by ground and distance to the walkable ground, fields in their hex's
+terrain, water, arches, props, number stones, names); `WatchObjects` keeps one object per world key with code-built
+art; `WatchMoments` animates moments and draws goods in the camps; `WatchViewer` runs a replay or a live AI match
+(trained network in every seat when installed; saved as a replay when it ends), with director, free and follow
+cameras, the public view and reveal toggle, a players panel, and a self-test (`-selftest folder`: checks objects,
+demons and Cradle buildings against the world library, rewinds and jumps, saves screenshots, writes report.txt).
+
+## P8 acceptance (`tests/World.Tests/WorldAcceptanceTests.cs`, `docs/results/world_v2/ACCEPTANCE.md`)
+
+Over the 18 earlier and 16 v4 replays: every replay reaches its recorded final state; roads only on trails; the pip
+rule; demons equal cubes; every Cradle card shown; resets keep what persists; the public view names no hidden card;
+the world rebuilt at the midpoint from the history equals the world reached step by step; the goods ledger never
+needs a correction. The geography: 97 of 97 links walkable, no touches, no stray ground.

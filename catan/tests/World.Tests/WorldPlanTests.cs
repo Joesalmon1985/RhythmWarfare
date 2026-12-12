@@ -143,7 +143,7 @@ namespace World.Tests
         {
             string dir = Environment.GetEnvironmentVariable("MAP_OUT") ?? TestContext.CurrentContext.WorkDirectory;
             var r = TrioRunner.Create(new TrioConfig { Players = 4, Seed = 32 }, Enumerable.Range(0, 4).Select(_ => "pragmatic"));
-            for (int i = 0; i < 2500 && r.Step(); i++) { }
+            for (int i = 0; i < 1500 && r.Step(); i++) { }
             var g = r.Game; var plan = new WorldPlan(Geography.Default, g.Combined.Map, g.Catan.Board); var geo = plan.Geo;
             int w = (int)(geo.W * geo.Cell), h = (int)(geo.H * geo.Cell);
             var px = new byte[w * h * 3];
@@ -175,11 +175,21 @@ namespace World.Tests
                     Set(x, y, col);
                 }
             var players = new[] { (220, 40, 40), (40, 90, 230), (245, 245, 245), (240, 140, 20), (40, 180, 60), (130, 60, 30) };
+            var strains = new[] { (60, 140, 240), (240, 215, 40), (20, 20, 20), (230, 40, 40) };
             foreach (var o in TrioPieces.From(g, plan))
             {
-                int size = o.Kind == ObjectKind.Production ? 1 : o.Kind == ObjectKind.Hall ? 3 : 4;
+                if (o.Kind == ObjectKind.Corruption || o.Kind == ObjectKind.Ward) continue;
+                if (o.Kind == ObjectKind.Road)
+                {
+                    foreach (var q in plan.Route(o.Variant)) Set((int)(q.X - geo.X0), (int)(q.Z - geo.Z0), players[o.Owner]);
+                    continue;
+                }
+                int size = o.Kind == ObjectKind.Production || o.Kind == ObjectKind.Demon || o.Kind == ObjectKind.Shaman ? 1
+                         : o.Kind == ObjectKind.Hall || o.Kind == ObjectKind.CradleBuilding || o.Kind == ObjectKind.LeaderStatue ? 2
+                         : o.Kind == ObjectKind.Palace || o.Kind == ObjectKind.Monument ? 4 : 3;
+                var col = o.Kind == ObjectKind.Demon ? strains[o.Variant % 4] : o.Owner >= 0 ? players[o.Owner] : (240, 240, 240);
                 int cx = (int)(o.At.X - geo.X0), cy = (int)(o.At.Z - geo.Z0);
-                for (int dy = -size; dy <= size; dy++) for (int dx = -size; dx <= size; dx++) Set(cx + dx, cy + dy, o.Kind == ObjectKind.Production && dx * dx + dy * dy == 0 ? (0, 0, 0) : players[o.Owner]);
+                for (int dy = -size; dy <= size; dy++) for (int dx = -size; dx <= size; dx++) Set(cx + dx, cy + dy, o.Kind == ObjectKind.Production && dx * dx + dy * dy == 0 ? (0, 0, 0) : col);
             }
             File.WriteAllBytes(Path.Combine(dir, "geography.rgb"), px);
             File.WriteAllText(Path.Combine(dir, "geography.size"), $"{w} {h}");

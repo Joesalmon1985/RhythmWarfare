@@ -128,7 +128,8 @@ namespace World.Tests
             dir = Path.Combine(dir, "out", "replays", "trio_v4_2026-12-12");
             if (!Directory.Exists(dir)) Assert.Ignore("v4 replays not made (out/replays/trio_v4_2026-12-12/make.sh)");
             int resets = 0;
-            foreach (var f in Directory.GetFiles(dir, "*.replay").OrderBy(x => x).Take(8))
+            var only = Environment.GetEnvironmentVariable("LEDGER_FILE");
+            foreach (var f in Directory.GetFiles(dir, "*.replay").OrderBy(x => x).Where(x => only == null || x.Contains(only)).Take(only == null ? 8 : 99))
             {
                 var rep = TrioReplay.Parse(File.ReadAllText(f));
                 var r = new TrioRunner(rep.Config, Enumerable.Range(0, rep.Config.Players).Select(_ => TrioPolicyFactory.Create("random")).ToArray());

@@ -67,15 +67,16 @@ namespace CatanOutbreak.World
         private Outbreak.Core.OutbreakGame _ob;
         private Dictionary<string, WorldObject> _last = new Dictionary<string, WorldObject>();
 
-        public readonly WorldHistory History;
+        /// <summary>The history the story keeps (given, or its own from the first step).</summary>
+        public WorldHistory History => _hist;
+        private WorldHistory _hist;
         private Cradle.Core.CradleGame _cr;
         private int _crSeen, _catanGames;
 
         /// <param name="history">The match's history so far (for a story started mid-match, see <see cref="WorldHistory.Replay"/>);
         /// a new one when the story starts with the match.</param>
-        public WorldStory(WorldPlan plan, WorldHistory history = null) { Plan = plan; History = history; }
-        private WorldHistory _own;
-        private WorldHistory H(TrioGame g) => History ?? (_own ??= new WorldHistory(g.N));
+        public WorldStory(WorldPlan plan, WorldHistory history = null) { Plan = plan; _hist = history; }
+        private WorldHistory H(TrioGame g) => _hist ??= new WorldHistory(g.N);
 
         public WorldGoods Goods => _goods;
         public IReadOnlyDictionary<string, WorldObject> Objects => _last;
