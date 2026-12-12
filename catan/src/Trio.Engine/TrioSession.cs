@@ -247,7 +247,7 @@ namespace Trio
 
         /// <summary>One line per AI match (3-6 players, gamesPerCount each): seed, players, result, turns, actions and
         /// final state hash, for comparing runtimes (Unity's Mono, .NET).</summary>
-        public static string DeterminismReport(int gamesPerCount, ulong seed, string[] pool = null)
+        public static string DeterminismReport(int gamesPerCount, ulong seed, string[] pool = null, string cradleSet = "")
         {
             var sb = new StringBuilder("seed,players,policies,result,catan_turns,actions,hash\n");
             pool = pool ?? new[] { "pragmatic", "altruistic", "self-interested", "opportunistic", "plain:pragmatic|balanced", "random" };
@@ -256,7 +256,7 @@ namespace Trio
                 {
                     ulong s = Rng.Mix(seed, (ulong)(n * 100000 + i));
                     var names = Enumerable.Range(0, n).Select(p => pool[(i + p) % pool.Length]).ToArray();
-                    var r = TrioRunner.Create(new TrioConfig { Players = n, Seed = s, RecordEvents = false }, names);
+                    var r = TrioRunner.Create(new TrioConfig { Players = n, Seed = s, RecordEvents = false, CradleSet = cradleSet ?? "" }, names);
                     r.RunToEnd();
                     var g = r.Game;
                     sb.Append(s).Append(',').Append(n).Append(',').Append(string.Join("|", names)).Append(',').Append(g.ResultText).Append(',')

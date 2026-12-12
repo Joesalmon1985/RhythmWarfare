@@ -59,6 +59,9 @@ namespace Trio
         public string CombinedSet = "";
         /// <summary>Cradle settings, "Name=value;Name=value" (CradleConfig fields, e.g. "StartCoins=3").</summary>
         public string CradleSet = "";
+        /// <summary>Cradle's leaders module (docs/cradle/LEADERS.md), on by default since 12 Dec 2026; a CradleSet entry
+        /// "Leaders=..." overrides it. Saved settings without this field are older matches and read as false.</summary>
+        public bool CradleLeaders = true;
 
         public TrioConfig Clone() => (TrioConfig)MemberwiseClone();
 
@@ -96,6 +99,7 @@ namespace Trio
         public static TrioConfig Parse(string text)
         {
             var c = new TrioConfig();
+            if (!text.Contains("CradleLeaders=")) c.CradleLeaders = false;   // saved before the leaders module
             foreach (var part in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 int eq = part.IndexOf('=');
@@ -162,7 +166,7 @@ namespace Trio
 
         public CR.CradleConfig ToCradle()
         {
-            var c = new CR.CradleConfig { Players = Players, Seed = CAT.Rng.Mix(Seed, 0x7C4DUL), RecordEvents = RecordEvents };
+            var c = new CR.CradleConfig { Players = Players, Seed = CAT.Rng.Mix(Seed, 0x7C4DUL), RecordEvents = RecordEvents, Leaders = CradleLeaders };
             foreach (var kv in (CradleSet ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 int eq = kv.IndexOf('=');

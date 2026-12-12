@@ -107,7 +107,7 @@ public static class TrioCommands
     public static int Hashes(Options o)
     {
         var pool = o.Has("pool") ? o.Get("pool", "").Split(',') : null;
-        var text = TrioSession.DeterminismReport(o.Int("games", 5), o.ULong("seed", 20261211), pool);
+        var text = TrioSession.DeterminismReport(o.Int("games", 5), o.ULong("seed", 20261211), pool, o.Get("cradle-set", ""));
         var outPath = o.Get("out", "");
         if (outPath.Length > 0) File.WriteAllText(outPath, text); else Console.Write(text);
         return 0;

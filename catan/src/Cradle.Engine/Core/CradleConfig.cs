@@ -22,6 +22,19 @@ namespace Cradle.Core
         public int ConflictCoins = 1;
         public bool RecordEvents = true;
 
+        // ---- leaders module (docs/cradle/LEADERS.md); on by default since 12 Dec 2026 (owner decision)
+        /// <summary>Leader draft at the start and a leader round at the start of each era.</summary>
+        public bool Leaders = true;
+        /// <summary>Extra starting coins when leaders are in play.</summary>
+        public int LeaderCoins = 3;
+        /// <summary>Leaders each seat drafts.</summary>
+        public int LeadersPerSeat = 4;
+        /// <summary>Coins for selling a leader.</summary>
+        public int LeaderSellCoins = 3;
+
+        /// <summary>The base rules without the leaders module (the rules before 12 Dec 2026).</summary>
+        public CradleConfig WithoutLeaders() { var c = Clone(); c.Leaders = false; return c; }
+
         public int Seats => Players == 2 ? 3 : Players;
 
         public CradleConfig Clone()

@@ -1,0 +1,22 @@
+== cradle-validate --games 10000 (leaders on)
+Cradle random-play validation: 10000 games in 4.3 s
+games 10000 (2p 1667, 3p 1667, 4p 1667, 5p 1667, 6p 1666, 7p 1666; neutral-seat games 1667), actions 1092687, invariant checks 1092687, illegal probe rounds 356976
+builds 465774 (with purchases from neighbours 196756, chain 26698, free ability 2669, discard pile 6265), stages 82692, monuments completed 16674, sells 318249, coin effects 71529
+last-card plays 6367, last cards discarded 133622, guilds copied 1301, science wildcards 7648, science sets 8918
+conflicts: won 103673, lost 103673, tied 72632; shared wins 6
+actions by type: Build 430726, BuildFree 2669, Stage 67493, Sell 315393, DiscardBuild 6182, Skip 248, LeaderPick 134988, Recruit 59281, LeaderStage 14149, LeaderSell 61558
+failures 0
+== trio-validate --games 2000 (leaders on)
+actions 1,424,120, invariant checks 1,424,120, illegal-action probe rounds 284,033, replays verified 2000
+outcomes: individual winner 1457, collective defeat 543, truncated 0
+coverage: Cradle completed 1599, drafting rounds 33,316, all four cures 1559, 5-6 player games 1000
+          industry rolls 207,817, industry cards 114,002, successes lost to an empty bank 6, allocation decisions 39,113
+          science cures 2897, science sets after every cure 1297, games cured by science alone 64
+failures 0
+== trio-validate --games 1000 --match 3 (leaders on)
+outcomes: individual winner 555, collective defeat 445, truncated 0
+coverage: Cradle completed 785, drafting rounds 16,716, all four cures 522, 5-6 player games 500
+          industry rolls 329,882, industry cards 180,916, successes lost to an empty bank 5,604, allocation decisions 61,627
+          science cures 2299, science sets after every cure 120, games cured by science alone 220
+          match rules: CATAN games per match 1: 88, 2: 295, 3: 617
+failures 0

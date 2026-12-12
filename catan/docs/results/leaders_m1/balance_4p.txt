@@ -1,0 +1,30 @@
+== Leaders=true
+Cradle tournament: 3000 games, players 4, seats drawn from random,balanced,industrial,scientific,militaristic,civilian,monument, seed 1, 1.3 s
+games 3000, seats 12000, decisions 292094 (97.4 per game), shared wins 3
+throughput 2295.4 games/s, 223487 decisions/s on 16 thread(s)
+
+By policy (win rate = wins / seats, shared wins split; ratio = win rate / fair share 1/players):
+  policy                  seats   win%  ratio  score |  Mili  Trea  Monu  Civi  Comm  Guil  Scie  Lead
+  balanced                 1786   31.2   1.25   56.1 |   8.1   8.4   5.4  14.6   2.6   6.4   9.8   0.7
+  civilian                 1705   21.4   0.86   53.0 |   4.8   8.4   5.1  23.3   1.4   6.8   2.5   0.6
+  industrial               1661   37.6   1.50   55.9 |   7.1  15.2   5.4  12.6   5.8   7.1   2.3   0.5
+  militaristic             1665   29.5   1.18   54.6 |  10.8  10.3   5.6  12.8   3.3   7.3   3.8   0.8
+  monument                 1730   31.9   1.28   55.7 |   7.7   8.9   7.2  14.4   2.8   7.9   5.3   1.5
+  random                   1721    0.3   0.01   26.7 |  -2.2   9.8   6.0   3.4   0.9   2.6   4.8   1.5
+  scientific               1732   23.3   0.93   57.0 |   1.8   5.8   4.2   5.2   1.1   3.4  35.1   0.4
+
+== Leaders=false
+Cradle tournament: 3000 games, players 4, seats drawn from random,balanced,industrial,scientific,militaristic,civilian,monument, seed 1, 1.2 s
+games 3000, seats 12000, decisions 219579 (73.2 per game), shared wins 4
+throughput 2547.0 games/s, 186426 decisions/s on 16 thread(s)
+
+By policy (win rate = wins / seats, shared wins split; ratio = win rate / fair share 1/players):
+  policy                  seats   win%  ratio  score |  Mili  Trea  Monu  Civi  Comm  Guil  Scie  Lead
+  balanced                 1786   30.2   1.21   48.9 |   7.8   7.4   4.1  14.1   2.5   5.7   7.2   0.0
+  civilian                 1705   23.5   0.94   46.9 |   4.7   7.0   3.7  22.1   1.4   6.2   1.8   0.0
+  industrial               1661   35.6   1.42   48.9 |   6.9  13.0   3.5  11.8   5.8   6.2   1.7   0.0
+  militaristic             1665   32.5   1.30   48.7 |  10.3   8.9   4.7  11.9   3.2   6.8   3.0   0.0
+  monument                 1730   32.5   1.30   49.5 |   7.7   8.2   6.6  13.3   2.7   7.1   4.0   0.0
+  random                   1721    0.2   0.01   21.9 |  -2.7   8.8   5.7   3.2   0.7   2.2   3.9   0.0
+  scientific               1732   20.9   0.84   48.8 |   3.0   5.9   3.3   5.2   1.4   3.5  26.5   0.0
+

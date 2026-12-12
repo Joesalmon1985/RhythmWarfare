@@ -16,7 +16,7 @@ namespace Cradle.Runner
         public bool Won;
         public double WinShare;
         public int Total;
-        public readonly int[] Category = new int[7];
+        public readonly int[] Category = new int[8];
         public readonly int[] ByColour = new int[Colours.Count];
         public readonly int[] ByEra = new int[3];
         public int TradeSpent, TradeIncome, Stages, StageCount, ScienceSets, Victories, Defeats, Sells, ChainBuilds, FreeBuilds, DiscardBuilds, Coins;
@@ -43,14 +43,14 @@ namespace Cradle.Runner
                     ScienceSets = c.ScienceSets, Victories = c.Victories, Defeats = c.Defeats, Sells = c.Sold, ChainBuilds = c.ChainBuilds,
                     FreeBuilds = c.FreeBuilds, DiscardBuilds = c.DiscardBuilds, Coins = c.Coins, Decisions = decisions, Ms = ms,
                 };
-                for (int k = 0; k < 7; k++) rec.Category[k] = sc[k];
+                for (int k = 0; k < 8; k++) rec.Category[k] = sc[k];
                 foreach (int id in c.Built) { rec.ByColour[(int)g.Cat[id].Colour]++; rec.ByEra[g.Cat[id].Era - 1]++; }
                 list.Add(rec);
             }
             return list;
         }
 
-        public const string CsvHeader = "game,seed,players,seat,policy,monument,side,won,win_share,rank,total,military,treasury,monument_pts,civic,commerce,guilds,science," +
+        public const string CsvHeader = "game,seed,players,seat,policy,monument,side,won,win_share,rank,total,military,treasury,monument_pts,civic,commerce,guilds,science,leaders_pts," +
             "raw,crafted,civic_cards,commerce_cards,military_cards,science_cards,guild_cards,era1,era2,era3,trade_spent,trade_income,stages,monument_done," +
             "science_sets,victories,defeats,sells,chain_builds,free_builds,discard_builds,coins,decisions,ms";
 
@@ -69,7 +69,7 @@ namespace Cradle.Runner
     {
         private sealed class Row
         {
-            public string Key; public int Seats; public double Wins, Fair, Score; public double[] Cat = new double[7]; public double[] Col = new double[7];
+            public string Key; public int Seats; public double Wins, Fair, Score; public double[] Cat = new double[8]; public double[] Col = new double[7];
             public double[] Era = new double[3]; public double Spent, Income, Stages, Done, Sets, Vic, Def, Sells, Chains;
         }
 
@@ -80,7 +80,7 @@ namespace Cradle.Runner
                 foreach (var x in g)
                 {
                     r.Wins += x.WinShare; r.Fair += 1.0 / x.Players; r.Score += x.Total;
-                    for (int k = 0; k < 7; k++) { r.Cat[k] += x.Category[k]; r.Col[k] += x.ByColour[k]; }
+                    for (int k = 0; k < 8; k++) r.Cat[k] += x.Category[k]; for (int k = 0; k < 7; k++) r.Col[k] += x.ByColour[k];
                     for (int e = 0; e < 3; e++) r.Era[e] += x.ByEra[e];
                     r.Spent += x.TradeSpent; r.Income += x.TradeIncome; r.Stages += x.Stages; r.Done += x.MonumentDone ? 1 : 0;
                     r.Sets += x.ScienceSets; r.Vic += x.Victories; r.Def += x.Defeats; r.Sells += x.Sells; r.Chains += x.ChainBuilds;

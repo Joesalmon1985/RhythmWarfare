@@ -34,8 +34,18 @@ namespace Cradle.Core
         // ---- abilities from monument stages
         public bool HasFreeBuild, HasLastCard, HasCopyGuild;
 
+        // ---- leaders module: recruited leaders (public) and their lasting abilities
+        public readonly List<int> Leaders = new List<int>(4);
+        public int CheapMask, Toll, ChainCoins, StageCoins, SellPlus, LeaderDiscount;
+        /// <summary>Goods of the owner's choice taken off a card of this colour (leaders' "cheap" ability): 0 or 1.</summary>
+        public int CheapFor(Colour col) => (CheapMask >> (int)col) & 1;
+        public int CheapStage => (CheapMask >> Effects.CheapStageBit) & 1;
+        /// <summary>What recruiting this leader costs this city in coins.</summary>
+        public int LeaderCost(LeaderDef l) => System.Math.Max(0, l.Cost - LeaderDiscount);
+
         // ---- statistics (public, for the laboratory)
         public int TradeSpent, TradeIncome, Sold, CoinsFromSales, CoinsFromEffects, CoinsFromConflicts, ChainBuilds, FreeBuilds, DiscardBuilds;
+        public int LeaderCoinsSpent, CoinsFromLeaders;
         public readonly int[] ByEra = new int[4];
 
         public City(Catalogue cat, int rawPrice, int craftedPrice)
@@ -60,6 +70,9 @@ namespace Cradle.Core
             SellFixed = (int[])o.SellFixed.Clone(); SellChoice = new List<byte>(o.SellChoice);
             Price = (int[])o.Price.Clone();
             HasFreeBuild = o.HasFreeBuild; HasLastCard = o.HasLastCard; HasCopyGuild = o.HasCopyGuild;
+            Leaders = new List<int>(o.Leaders);
+            CheapMask = o.CheapMask; Toll = o.Toll; ChainCoins = o.ChainCoins; StageCoins = o.StageCoins; SellPlus = o.SellPlus; LeaderDiscount = o.LeaderDiscount;
+            LeaderCoinsSpent = o.LeaderCoinsSpent; CoinsFromLeaders = o.CoinsFromLeaders;
             TradeSpent = o.TradeSpent; TradeIncome = o.TradeIncome; Sold = o.Sold; CoinsFromSales = o.CoinsFromSales;
             CoinsFromEffects = o.CoinsFromEffects; CoinsFromConflicts = o.CoinsFromConflicts; ChainBuilds = o.ChainBuilds;
             FreeBuilds = o.FreeBuilds; DiscardBuilds = o.DiscardBuilds; ByEra = (int[])o.ByEra.Clone();
@@ -90,6 +103,15 @@ namespace Cradle.Core
             if (s.E.FreeBuild) HasFreeBuild = true;
             if (s.E.LastCard) HasLastCard = true;
             if (s.E.CopyGuild) HasCopyGuild = true;
+        }
+
+        /// <summary>Adds a recruited leader's lasting effects (leaders module). Coins are not paid here.</summary>
+        public void AddLeader(LeaderDef l)
+        {
+            Leaders.Add(l.Id);
+            AddLasting(l.E, false);
+            CheapMask |= l.E.CheapMask; Toll += l.E.Toll; ChainCoins += l.E.ChainCoins; StageCoins += l.E.StageCoins;
+            SellPlus += l.E.SellPlus; LeaderDiscount += l.E.LeaderDiscount;
         }
 
         private void AddLasting(Effects e, bool tradeable)

@@ -157,7 +157,8 @@ namespace Cradle.AI
             var after = mine.Clone();
             var cities = (City[])obs.Cities.Clone();
             cities[me] = after;
-            CardDef card = a.Card >= 0 && a.Card < cat.Cards.Count ? cat[a.Card] : null;
+            CardDef card = !a.IsLeader && a.Card >= 0 && a.Card < cat.Cards.Count ? cat[a.Card] : null;
+            LeaderDef leader = a.IsLeader && a.Card >= 0 && a.Card < cat.Leaders.Count ? cat.Leaders[a.Card] : null;
             int coinsSpent = 0, coinsGained = 0;
             switch (a.Type)
             {
@@ -177,7 +178,21 @@ namespace Cradle.AI
                     if (a.Type == ActionType.BuildFree) f[FAbility] -= 2.0 * obs.RoundsLeftThisEra / 6.0;
                     break;
                 }
+                case ActionType.LeaderPick:
+                case ActionType.Recruit:
+                {
+                    // A draft pick is valued as if recruited now at its price (the leaders module's one-step view).
+                    coinsSpent += mine.LeaderCost(leader);
+                    after.AddLeader(leader);
+                    coinsGained += Scoring.ImmediateCoins(leader.E, cities, me);
+                    f[FAbility] += LeaderAbility(ctx, leader);
+                    break;
+                }
+                case ActionType.LeaderSell:
+                    coinsGained += obs.Config.LeaderSellCoins;
+                    break;
                 case ActionType.Stage:
+                case ActionType.LeaderStage:
                 {
                     var st = mine.NextStage;
                     coinsSpent += a.PayLeft + a.PayRight;
@@ -215,6 +230,26 @@ namespace Cradle.AI
             double liquidity = 0.3 * Math.Max(0, (8 - mine.Coins) / 8.0) * Math.Min(1, ctx.Future);
             f[FCoins] = (coinsGained - coinsSpent) * (1.0 / obs.Config.CoinsPerPoint + liquidity);
             f[FTrade] = -(a.PayLeft + a.PayRight);
+        }
+
+        /// <summary>Rough future value (points) of a leader's lasting abilities and end-scoring growth, which the
+        /// one-step score change cannot see.</summary>
+        private static double LeaderAbility(Context ctx, LeaderDef l)
+        {
+            var obs = ctx.Obs; var mine = obs.MyCity; var e = l.E;
+            double fut = Math.Max(0, ctx.Future), v = 0;
+            for (int col = 0; col < Colours.Count; col++)
+                if ((e.CheapMask & (1 << col)) != 0)
+                    v += col == (int)Colour.Guild ? (obs.Era <= 3 ? 1.5 : 0) : col == (int)Colour.Commerce ? 0.8 * fut : 1.2 * fut;
+            if ((e.CheapMask & (1 << Effects.CheapStageBit)) != 0) v += 1.0 * (mine.StageCount - mine.Stages);
+            int sellable = 0; for (int r = 0; r < Res.Count; r++) sellable += mine.SellFixed[r]; sellable += mine.SellChoice.Count;
+            v += e.Toll * 0.5 * fut * Math.Min(1.0, (1 + sellable) / 3.0);
+            v += e.ChainCoins * 0.5 * fut;
+            v += e.StageCoins * 0.45 * (mine.StageCount - mine.Stages);
+            v += e.SellPlus * 0.5 * fut;
+            v += e.LeaderDiscount * 0.4 * Math.Max(0, obs.LeaderReserve.Count - 1);
+            foreach (var k in e.EndPer) v += 0.6 * k.Per * fut / Math.Max(1, k.Divisor);
+            return v;
         }
 
         private static void Production(Context ctx, Effects e, double[] f)

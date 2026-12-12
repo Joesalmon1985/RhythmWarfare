@@ -13,9 +13,11 @@ namespace Cradle.Training
     {
         public static int Names => Catalogue.Standard.NameCount;
         public static int Count => 5 * Names + 1;
+        /// <summary>Leaders-module actions share the Skip id (the shipped network's layout predates leaders, so they are told
+        /// apart by their action features only).</summary>
         public static int Id(CAction a)
         {
-            if (a.Type == ActionType.Skip) return 5 * Names;
+            if (a.Type == ActionType.Skip || a.IsLeader) return 5 * Names;
             return (int)a.Type * Names + Catalogue.Standard[a.Card].NameId;
         }
     }
@@ -94,7 +96,7 @@ namespace Cradle.Training
             o += 14;
             Add(o + obs.Era - 1, 1); o += 3;
             Add(o + Math.Min(6, obs.Round - 1), 1); o += 7;
-            Add(o + (int)obs.Phase, 1); o += 3;
+            Add(o + (obs.Phase == Phase.LeaderDraft || obs.Phase == Phase.LeaderPlay ? (int)Phase.Choose : (int)obs.Phase), 1); o += 3;
             Add(o + Math.Min(5, obs.Players - 2), 1); o += 6;
             Add(o, obs.DiscardCount / 30f); o += 1;
             Add(o, 1); o += 1;   // bias
@@ -122,9 +124,9 @@ namespace Cradle.Training
                 Phi[f] = 1;
                 for (int i = 0; i < _advisors.Length; i++) if (best[i] == k) Phi[f + 1 + i] = 1;
                 for (int j = 0; j < CradleHeuristic.Count; j++) Phi[f + 7 + j] = (float)Math.Max(-3, Math.Min(3, _f[k][j] / 5));
-                Phi[f + 20 + (int)a.Type] = 1;
+                Phi[f + 20 + TypeSlot(a.Type)] = 1;
                 Phi[f + 26] = a.PayLeft / 3f; Phi[f + 27] = a.PayRight / 3f; Phi[f + 28] = (a.PayLeft + a.PayRight) / 5f;
-                if (a.Card >= 0)
+                if (a.Card >= 0 && !a.IsLeader)
                 {
                     var d = obs.Cat[a.Card];
                     Phi[f + 29 + (int)d.Colour] = 1;
@@ -133,6 +135,18 @@ namespace Cradle.Training
                     Phi[f + 38] = d.E.Shields / 3f;
                     Phi[f + 39] = d.Era / 3f;
                 }
+            }
+        }
+
+        /// <summary>Action-type feature slot: leader actions use the slot of the card action they resemble.</summary>
+        public static int TypeSlot(ActionType t)
+        {
+            switch (t)
+            {
+                case ActionType.LeaderPick: case ActionType.Recruit: return (int)ActionType.Build;
+                case ActionType.LeaderStage: return (int)ActionType.Stage;
+                case ActionType.LeaderSell: return (int)ActionType.Sell;
+                default: return (int)t;
             }
         }
 

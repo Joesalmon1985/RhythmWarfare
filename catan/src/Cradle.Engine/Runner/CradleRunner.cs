@@ -130,6 +130,7 @@ namespace Cradle.Runner
         public static CradleConfig Read(string text)
         {
             var c = new CradleConfig();
+            if (!text.Contains("Leaders=")) c.Leaders = false;   // saved before the leaders module (12 Dec 2026)
             foreach (var part in text.Split(' '))
             {
                 int eq = part.IndexOf('=');

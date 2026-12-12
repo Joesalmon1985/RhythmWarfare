@@ -41,9 +41,9 @@ namespace Cradle.Runner
                 for (int n = 0; n < cat.NameCount; n++) if (c.HasName[n] != names.Contains(n)) return $"seat {s} name flag {cat.Names[n]} wrong";
                 for (int col = 0; col < Colours.Count; col++)
                     if (c.ColourCount[col] != c.Built.Count(id => (int)cat[id].Colour == col)) return $"seat {s} colour count {col} wrong";
-                int shields = c.Built.Sum(id => cat[id].E.Shields) + c.StageDefs.Take(c.Stages).Sum(st => st.E.Shields);
+                int shields = c.Built.Sum(id => cat[id].E.Shields) + c.StageDefs.Take(c.Stages).Sum(st => st.E.Shields) + c.Leaders.Sum(id => cat.Leaders[id].E.Shields);
                 if (shields != c.Shields) return $"seat {s} shields {c.Shields}, cards give {shields}";
-                if (c.Stages > c.StageCount || g.StageCards[s].Count != c.Stages) return $"seat {s} stages {c.Stages}, tucked cards {g.StageCards[s].Count}";
+                if (c.Stages > c.StageCount || g.StageCards[s].Count + g.LeaderStageCards[s].Count != c.Stages) return $"seat {s} stages {c.Stages}, tucked cards {g.StageCards[s].Count}+{g.LeaderStageCards[s].Count}";
                 if (c.Victories + c.Defeats > 2 * (g.IsOver ? 3 : g.Era - 1)) return $"seat {s} has too many conflict tokens";
                 if (!g.IsOver && g.Phase == Phase.Choose)
                 {
@@ -53,8 +53,35 @@ namespace Cradle.Runner
                 }
                 for (int r = 0; r < 2 * Res.Count; r++) if (c.Price[r] < 1) return $"seat {s} price below 1";
             }
+            // Leaders module: every leader is in exactly one place; abilities match the recruited leaders.
+            var lw = new HashSet<int>();
+            int dealt = 0;
+            bool LPut(int id) => lw.Add(id);
+            for (int s = 0; s < g.N; s++)
+            {
+                foreach (var list in new[] { g.LeaderHands[s], g.LeaderReserve[s], g.LeaderStageCards[s], g.Cities[s].Leaders })
+                    foreach (int id in list) { dealt++; if (!LPut(id)) return $"leader {id} is in two places"; }
+            }
+            foreach (int id in g.LeaderDiscard) { dealt++; if (!LPut(id)) return $"leader {id} is in two places"; }
+            foreach (int id in g.LeaderDeck) if (lw.Contains(id)) return $"undealt leader {id} also in play";
+            if (g.Config.Leaders)
+            {
+                if (dealt != g.Config.LeadersPerSeat * g.N) return $"{dealt} leaders in play, expected {g.Config.LeadersPerSeat * g.N}";
+                if (dealt + g.LeaderDeck.Count != cat.Leaders.Count) return "leaders lost or duplicated";
+                for (int s = 0; s < g.N; s++)
+                {
+                    var c = g.Cities[s];
+                    int cheap = 0, toll = 0, disc = 0;
+                    foreach (int id in c.Leaders) { var e = cat.Leaders[id].E; cheap |= e.CheapMask; toll += e.Toll; disc += e.LeaderDiscount; }
+                    if (cheap != c.CheapMask || toll != c.Toll || disc != c.LeaderDiscount) return $"seat {s} leader abilities do not match its leaders";
+                    if (g.Phase != Phase.LeaderDraft && g.LeaderPick <= g.Config.LeadersPerSeat) return "draft not finished outside the draft";
+                    if (g.Phase == Phase.LeaderDraft && g.LeaderReserve[s].Count != g.LeaderPick - 1) return $"seat {s} kept {g.LeaderReserve[s].Count} leaders at pick {g.LeaderPick}";
+                }
+            }
+            else if (dealt != 0) return "leaders in a game without the leaders module";
             if (g.IsOver)
             {
+                if (g.LeaderReserve.Any(r => r.Count > 0) || g.LeaderHands.Any(r => r.Count > 0)) return "unplayed leaders left at the end";
                 if (g.Winners.Length == 0) return "game over without a winner";
                 if (g.Winners.Any(w => g.IsNeutral(w))) return "the neutral seat won";
                 if (g.Hands.Any(h => h.Count > 0)) return "cards left in hands at the end";

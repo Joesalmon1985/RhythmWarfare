@@ -1,7 +1,7 @@
 # Cradle – rules-compliance checklist
 
 Every rule in [RULES.md](RULES.md) and every effect type of the catalogue, with the code that implements it and the
-test that checks it. Tests: `tests/Cradle.Tests` (54 tests, `dotnet test tests/Cradle.Tests -c Release`). Engine
+test that checks it. Tests: `tests/Cradle.Tests` (68 tests, `dotnet test tests/Cradle.Tests -c Release`). Engine
 files are under `src/Cradle.Engine/`. Campaign checks: 10,000 random-play games and 10,000 AI-played games with
 invariants after every action, illegal-move probes and replay checks (`docs/results/cradle_m4/`, 0 failures).
 
@@ -58,3 +58,23 @@ invariants after every action, illegal-move probes and replay checks (`docs/resu
 | §12 two players: a neutral third city that takes a seeded random card, never decides and never wins | `NeutralChoice` | `Two_players_share_the_table_with_a_neutral_seat_that_never_decides_or_wins` |
 | Illegal actions refused with the state unchanged | `CradleGame.Apply` | `Illegal_actions_are_refused_without_changing_the_state`; 267k probe rounds per campaign |
 | Determinism: same seed and actions give the same game, also across processes and runtimes | `Rng`, `StateHash` | `Same_seed_and_policies_give_the_same_game`, `State_hash_is_the_same_in_every_process`, `Replay_and_rewind_reproduce_the_game`; Unity self-test determinism list |
+
+## Leaders module ([LEADERS.md](LEADERS.md), on by default since 12 Dec 2026)
+
+Tests: `tests/Cradle.Tests/LeaderTests.cs` (14), `tests/Trio.Tests` (`With_leaders_the_first_drafting_phase_...`).
+Campaign: `docs/results/leaders_m1/validate.txt` (10,000 random-play Cradle games, 2,000 + 1,000 match-rule trio matches, 0 failures).
+
+| # | Rule | Code | Test(s) |
+|---|---|---|---|
+| L1 | 30 original leaders with costs and effects; leader-only effects never on cards or stages; card names unchanged | `Catalogue.AddLeader`, `ParseEffects` (`cheap`, `toll`, `chaincoins`, `stagecoins`, `sellplus`, `leaderdisc`, THING `leaders`), `Validate` | `Catalogue_has_enough_original_leaders_with_valid_effects` |
+| L2 | Setup: 4 leaders dealt per seat from the seed, 3 extra coins, era I hands dealt, draft begins | `CradleGame.Setup`, constructor | `Setup_deals_four_leaders_each_and_three_extra_coins_then_the_draft_starts` |
+| L3 | Draft: keep one per pick, simultaneous; rest passed right; last one kept automatically; then the leader round | `ResolveDraft` | `The_draft_keeps_one_leader_per_pick_passes_the_rest_right_...` |
+| L4 | Draft and leader choices hidden until all have chosen | `Pending`, `AfterCommit`, `CradleObservation` | `Draft_and_leader_choices_stay_hidden_until_every_seat_has_chosen` |
+| L5 | Leader round at the start of each era: recruit (coins to the bank), stage, or sell for 3; payments before income; one play per seat per era; fourth leader lost | `BeginLeaderRound`, `ResolveLeaderRound`, `EndGame` | `Recruiting_pays_the_bank_...`, `A_leader_can_build_a_monument_stage_face_down_...`, `Every_era_starts_with_a_leader_round_...` |
+| L6 | Leader discount; unaffordable leaders cannot be recruited | `City.LeaderCost`, `LegalFor` | `A_leader_discount_lowers_later_leader_costs_...` |
+| L7 | `cheap:COLOUR` / `cheap:stage`: one good of the owner's choice off that payment only | `CradleGame.PayOptions` (wild either/or unit added for the payment) | `Cheap_leaders_take_one_good_off_a_colour_and_off_monument_stages` |
+| L8 | `toll`, `chaincoins`, `stagecoins`, `sellplus` pay as described | `Income`, `LeaderBonus`, `ResolveRound` | `Toll_chain_and_sale_abilities_pay_extra_coins`, `A_leader_can_build_a_monument_stage_...` |
+| L9 | Leaders score in their own category; shields, science, coins in theirs | `Scoring.Score` (`ScoreSheet.Leaders`), `City.AddLeader` | `Recruiting_pays_the_bank_...`; invariant "shields" |
+| L10 | Inputs of a seat do not depend on other seats' hidden leaders | `CradleObservation`, `CDecision` | `Inputs_of_a_seat_do_not_depend_on_other_seats_hidden_leaders` |
+| L11 | Every leader in exactly one place; abilities match recruited leaders; nothing left at the end | `CradleInvariants` | campaign (every action) |
+| L12 | Determinism and replays; module off = old rules exactly; old replays read with the module off | `StateHash` (leader state only when on), `CradleConfigText.Read`, `TrioConfig.Parse` | `Leader_games_replay_exactly_...`, `Without_the_module_nothing_changes`, `State_hash_is_the_same_in_every_process` (module off, old constant), `Existing_modes_keep_their_hash_lists`; hash lists with `--cradle-set Leaders=false` identical to `docs/results/skill_m1/hashes_before.txt` |

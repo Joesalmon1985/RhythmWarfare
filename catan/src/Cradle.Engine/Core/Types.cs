@@ -46,6 +46,8 @@ namespace Cradle.Core
         Choose,        // a seat picks this round's card play (build, monument stage, sell); hidden until every seat has chosen
         DiscardBuild,  // a seat that just completed a "build from the discard pile" stage picks a discarded card (or skips)
         GameOver,
+        LeaderDraft,   // leaders module: a seat keeps one leader from the leader hand it holds; the rest are passed on
+        LeaderPlay,    // leaders module, start of each era: a seat recruits, stages or sells one leader from its reserve
     }
 
     public enum ActionType : byte
@@ -56,12 +58,18 @@ namespace Cradle.Core
         Sell,          // Card = card in hand discarded for coins
         DiscardBuild,  // Card = a card in the discard pile, built for free
         Skip,          // decline a discard-pile build
+        LeaderPick,    // leaders module: Card = leader id kept from the draft hand
+        Recruit,       // Card = leader id from the reserve, paid in coins to the bank
+        LeaderStage,   // Card = leader id used (face down) for the next monument stage, PayLeft/PayRight as for Stage
+        LeaderSell,    // Card = leader id discarded for coins
     }
 
     /// <summary>One decision. Small value type.</summary>
     public readonly struct CAction : IEquatable<CAction>
     {
-        public const int TypeCount = (int)ActionType.Skip + 1;
+        public const int TypeCount = (int)ActionType.LeaderSell + 1;
+        /// <summary>Action types of the base game (before the leaders module).</summary>
+        public const int BaseTypeCount = (int)ActionType.Skip + 1;
         public readonly ActionType Type;
         public readonly int Card, PayLeft, PayRight;
 
@@ -69,6 +77,8 @@ namespace Cradle.Core
         { Type = type; Card = card; PayLeft = payLeft; PayRight = payRight; }
 
         public int Trade => PayLeft + PayRight;
+        /// <summary>True for the leaders module's actions: their Card is a leader id (Catalogue.Leaders), not a card id.</summary>
+        public bool IsLeader => Type >= ActionType.LeaderPick;
         public bool Equals(CAction o) => Type == o.Type && Card == o.Card && PayLeft == o.PayLeft && PayRight == o.PayRight;
         public override bool Equals(object obj) => obj is CAction o && Equals(o);
         public override int GetHashCode() => HashCode.Combine(Type, Card, PayLeft, PayRight);
@@ -101,6 +111,12 @@ namespace Cradle.Core
         EraEnded,          // A = era
         GameEnded,         // A = winner (-1 shared, see Winners)
         Truncated,
+        LeaderDealt,       // Player, A = leader (leaders module; the seat's own leader hand)
+        LeaderKept,        // Player, A = leader kept in the draft (hidden from others in observations)
+        LeaderRecruited,   // Player, A = leader, B = coins paid
+        LeaderStaged,      // Player, A = stage number (1-based), B = paid left, C = paid right
+        LeaderSold,        // Player, A = leader, B = coins gained
+        LeaderLost,        // Player, A = leader left unrecruited at the end of the game
     }
 
     public readonly struct CEvent

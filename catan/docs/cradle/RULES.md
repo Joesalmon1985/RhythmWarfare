@@ -1,4 +1,9 @@
-# Cradle – rules (version 1)
+# Cradle – rules (version 2: base rules + leaders module)
+
+**Version 2 (12 Dec 2026):** the **leaders module** ([LEADERS.md](LEADERS.md)) is part of the rules and on by default:
+a draft of 4 leaders per seat before era I, a leader round (recruit, monument stage or sell) at the start of each era,
+3 extra starting coins, and a Leaders score category. Everything below is the base game, which the module extends;
+`Leaders = false` plays version 1 exactly.
 
 Cradle is an original card-drafting civilisation game for 2–7 players made for this project. It belongs to the
 same genre as well-known drafting games (secret simultaneous picks, hands passed around the table, three eras,
@@ -161,6 +166,9 @@ builds the first card it can pay for with its own production and coins (or by ch
 monument stage with its own production; otherwise it sells a card. A neutral discard-pile build picks a random card.
 
 ## 13. Engine settings
+
+Leaders module settings: `Leaders` (default true), `LeaderCoins` 3, `LeadersPerSeat` 4, `LeaderSellCoins` 3.
+
 
 `CradleConfig` holds every number above (starting coins, prices, sale value, coins per point, conflict tokens,
 conflict coins, monument sides) so variants can be tested with `--set Name=value` in the CLI.

@@ -13,7 +13,7 @@ public class DraftAndBuildTests
         for (int players = 2; players <= 7; players++)
             for (ulong seed = 1; seed <= 10; seed++)
             {
-                var g = new CradleGame(new CradleConfig { Players = players, Seed = seed });
+                var g = new CradleGame(new CradleConfig { Players = players, Seed = seed, Leaders = false });
                 int n = players == 2 ? 3 : players;
                 Assert.That(g.N, Is.EqualTo(n));
                 Assert.That(g.Neutral, Is.EqualTo(players == 2 ? 2 : -1));

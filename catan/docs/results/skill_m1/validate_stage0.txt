@@ -1,0 +1,35 @@
+== validate --games 2000
+  final VP 6.41
+
+  3 players: 500 games, 0 truncated, avg turns 66.1
+  4 players: 500 games, 0 truncated, avg turns 65.1
+  5 players: 500 games, 0 truncated, avg turns 56.2
+  6 players: 500 games, 0 truncated, avg turns 59.1
+== outbreak-validate --games 2000
+Outbreak random-play validation: 2000 games in 0.3 s
+games 2000, actions 112850, invariant checks 112850, illegal probes 21360
+won 0, lost to outbreaks 792, to cubes 548, to the player deck 660, truncated 0
+surges 5870, outbreaks 607239, cures 185, eradications 1, events played 6466, placements prevented 31251, hospitals moved 97
+actions by type: Move 35841, DirectFlight 26425, OpenFlight 1939, HospitalHop 1101, BuildHospital 1421, Treat 18116, Give 318, Take 521, Cure 185, CoordinatorMove 6317, CoordinatorSwap 1229, Pass 11530, PlayEvent 6466, Discard 1441
+failures 0
+== combined-validate --games 2000
+CATAN + Outbreak validation: 2000 games in 16.5 s (pool random,balanced+containment,development+research,altruistic,self-interested,pragmatic,opportunistic,pragmatic/expansionist/balanced, 3-6 players, 4-6 surges, 3- and 4-card cures, with and without disease after the cures)
+actions 1,442,883, invariant checks 1,442,883, illegal-action probe rounds 287,772, replays verified 2000
+outcomes: individual winner 644, collective defeat 1178, truncated 178
+coverage: games reaching all four cures 822, games where someone held 10+ VP before winning was allowed 203, 5-6 player (paired) games 1000
+          medical Knights 2728, CATAN cities as hospitals 10597, standalone hospitals returned 1028, resources lost to infection 114,873
+failures 0
+== cradle-validate --games 2000
+games 2000 (2p 334, 3p 334, 4p 333, 5p 333, 6p 333, 7p 333; neutral-seat games 334), actions 164342, invariant checks 164342, illegal probe rounds 53330
+builds 90882 (with purchases from neighbours 37998, chain 5191, free ability 485, discard pile 1209), stages 15647, monuments completed 2844, sells 63794, coin effects 10704
+last-card plays 1174, last cards discarded 26816, guilds copied 224, science wildcards 1037, science sets 1301
+conflicts: won 20024, lost 20024, tied 15932; shared wins 0
+actions by type: Build 83939, BuildFree 485, Stage 15459, Sell 63215, DiscardBuild 1200, Skip 44
+failures 0
+== trio-validate --games 2000
+actions 1,370,088, invariant checks 1,370,088, illegal-action probe rounds 273,227, replays verified 2000
+outcomes: individual winner 1418, collective defeat 582, truncated 0
+coverage: Cradle completed 1597, drafting rounds 32,906, all four cures 1524, 5-6 player games 1000
+          industry rolls 205,790, industry cards 112,912, successes lost to an empty bank 5, allocation decisions 39,632
+          science cures 2425, science sets after every cure 927, games cured by science alone 25
+failures 0

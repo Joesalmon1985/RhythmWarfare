@@ -176,6 +176,41 @@ Copies per table size (era III includes players + 1 guilds):
 | 147 | Scholars' Circle | Guild | drawn | Ti Gr Gr Dy |  | `end:1*science@LR` |
 | 145 | Wardens' Circle | Guild | drawn | Cl Cl Or Gr |  | `end:1*defeats@LR end:1*victories@S` |
 
+## Leaders (leaders module, docs/cradle/LEADERS.md)
+
+| Id | Name | Coin cost | Effects |
+|---|---|---|---|
+| 0 | Kiln Mother | 3 | `cheap:civic` |
+| 1 | Spear Quartermaster | 3 | `cheap:military` |
+| 2 | Lamp Scholar | 3 | `cheap:science` |
+| 3 | Caravan Broker | 2 | `cheap:commerce` |
+| 4 | Circle Steward | 4 | `cheap:guild` |
+| 5 | Stone Diviner | 3 | `cheap:stage` |
+| 6 | Old Shield-Bearer | 4 | `shield:2` |
+| 7 | Drum Captain | 3 | `shield:1 end:1*victories@S` |
+| 8 | Truce Keeper | 2 | `vp:1 end:1*defeats@S` |
+| 9 | Sky Watcher | 5 | `sci:stars` |
+| 10 | Root Healer | 5 | `sci:healing` |
+| 11 | Gear Wright | 5 | `sci:mechanics` |
+| 12 | Wandering Sage | 7 | `sci:any` |
+| 13 | Purse Keeper | 1 | `coins:4` |
+| 14 | Ford Toll-Keeper | 2 | `toll:1` |
+| 15 | Line Keeper | 3 | `chaincoins:2` |
+| 16 | Altar Priest | 2 | `stagecoins:2` |
+| 17 | Market Crier | 1 | `sellplus:2` |
+| 18 | Talent Seeker | 2 | `leaderdisc:2` |
+| 19 | Hearth Chronicler | 4 | `end:1*civic@S` |
+| 20 | Master of Crafts | 3 | `end:1*crafted@S end:1*raw@S/2` |
+| 21 | Exalted Builder | 4 | `end:2*stages@S` |
+| 22 | Storyteller | 3 | `vp:3` |
+| 23 | Venerable Founder | 6 | `vp:6` |
+| 24 | Envoy of Peoples | 3 | `end:1*leaders@LR` |
+| 25 | Keeper of Colours | 4 | `end:1*colours@S` |
+| 26 | Dye Factor | 3 | `trade:crafted@LR=2` |
+| 27 | Harbour Master | 3 | `trade:raw@LR=1` |
+| 28 | War Singer | 3 | `end:1*military@S` |
+| 29 | Merchant Patron | 3 | `coins:1*commerce@S end:1*commerce@S` |
+
 ## Monuments
 
 | Monument | Starting good | Side | Stage | Cost | Effects |

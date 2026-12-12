@@ -15,7 +15,7 @@ public static class U
         int seats = players == 2 ? 3 : players;
         return new CradleGame(new CradleConfig
         {
-            Players = players, Seed = seed, Sides = side, StartCoins = startCoins,
+            Players = players, Seed = seed, Sides = side, StartCoins = startCoins, Leaders = false,   // base-rule tests (leaders: LeaderTests)
             Monuments = monuments ?? Enumerable.Range(0, seats).ToArray(),
         });
     }

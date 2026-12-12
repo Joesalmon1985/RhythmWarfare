@@ -6,13 +6,16 @@ namespace Cradle.Core
     public sealed class ScoreSheet
     {
         public int Military, Treasury, Monument, Civic, Commerce, Guilds, Science;
+        /// <summary>Leaders module: points of recruited leaders (flat and end effects).</summary>
+        public int Leaders;
         /// <summary>The neighbour's guild copied by the copy-guild monument ability (-1 none).</summary>
         public int CopiedGuild = -1;
-        public int Total => Military + Treasury + Monument + Civic + Commerce + Guilds + Science;
-        public static readonly string[] Categories = { "Military", "Treasury", "Monument", "Civic", "Commerce", "Guilds", "Science" };
-        public int this[int i] => i switch { 0 => Military, 1 => Treasury, 2 => Monument, 3 => Civic, 4 => Commerce, 5 => Guilds, _ => Science };
+        public int Total => Military + Treasury + Monument + Civic + Commerce + Guilds + Science + Leaders;
+        public static readonly string[] Categories = { "Military", "Treasury", "Monument", "Civic", "Commerce", "Guilds", "Science", "Leaders" };
+        public int this[int i] => i switch { 0 => Military, 1 => Treasury, 2 => Monument, 3 => Civic, 4 => Commerce, 5 => Guilds, 6 => Science, _ => Leaders };
         public override string ToString() =>
-            $"military {Military}, treasury {Treasury}, monument {Monument}, civic {Civic}, commerce {Commerce}, guilds {Guilds}, science {Science} = {Total}";
+            $"military {Military}, treasury {Treasury}, monument {Monument}, civic {Civic}, commerce {Commerce}, guilds {Guilds}, science {Science}" +
+            (Leaders != 0 ? $", leaders {Leaders}" : "") + $" = {Total}";
     }
 
     /// <summary>
@@ -63,6 +66,7 @@ namespace Cradle.Core
                 case Thing.Victories: return c.Victories;
                 case Thing.Defeats: return c.Defeats;
                 case Thing.Colours: return c.DistinctColours;
+                case Thing.Leaders: return c.Leaders.Count;
             }
             return 0;
         }
@@ -94,6 +98,12 @@ namespace Cradle.Core
                 int v = d.E.Points;
                 foreach (var k in d.E.EndPer) v += Value(k, cities, seat);
                 AddTo(s, d.Colour, v);
+            }
+            foreach (int id in c.Leaders)
+            {
+                var l = c.Cat.Leaders[id];
+                s.Leaders += l.E.Points;
+                foreach (var k in l.E.EndPer) s.Leaders += Value(k, cities, seat);
             }
             s.Science = BestScience(c.Science, out _);
             if (c.HasCopyGuild) CopyGuild(cities, seat, s);

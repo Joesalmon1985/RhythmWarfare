@@ -455,7 +455,7 @@ public sealed class CradleViewer : MonoBehaviour
         if (g.Phase == Phase.DiscardBuild)
         {
             foreach (var a in legal)
-                if (GUILayout.Button((Advice.HasValue && Advice.Value.Equals(a) ? "★ " : "") + (a.Type == ActionType.Skip ? "skip" : $"{CradleText.Action(a, cat)} — {CradleText.Describe(cat[a.Card].E.Text)}"))) { _clicked = a; break; }
+                if (GUILayout.Button((Advice.HasValue && Advice.Value.Equals(a) ? "★ " : "") + (a.Type == ActionType.Skip ? "skip" : a.IsLeader ? $"{CradleText.Action(a, cat)} — {CradleText.Describe(cat.Leaders[a.Card].E.Text)}" : $"{CradleText.Action(a, cat)} — {CradleText.Describe(cat[a.Card].E.Text)}"))) { _clicked = a; break; }
         }
         else
         {

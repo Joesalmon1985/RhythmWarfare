@@ -24,6 +24,12 @@ namespace Cradle.Core
         public readonly int DiscardCount;
         /// <summary>The discard pile, only while this seat chooses a discard-pile build; otherwise empty.</summary>
         public readonly List<int> DiscardVisible;
+        /// <summary>Leaders module: this seat's own leader hand while drafting, the leaders it kept and has not played,
+        /// and the leader hand it passed on last. Others' leaders are hidden until recruited (then in City.Leaders);
+        /// only the sizes of their reserves are public.</summary>
+        public readonly List<int> LeaderHand, LeaderReserve, LeaderPassed;
+        public readonly int[] LeaderReserveCounts;
+        public readonly bool Leaders;
 
         public CradleObservation(CradleGame g, int me)
         {
@@ -36,6 +42,11 @@ namespace Cradle.Core
             Chosen = (bool[])g.HasPending.Clone();
             DiscardCount = g.Discard.Count;
             DiscardVisible = g.Phase == Phase.DiscardBuild && g.CurrentPlayer == me ? new List<int>(g.Discard) : new List<int>();
+            Leaders = g.Config.Leaders;
+            LeaderHand = new List<int>(g.LeaderHands[me]);
+            LeaderReserve = new List<int>(g.LeaderReserve[me]);
+            LeaderPassed = new List<int>(g.LeaderPassed[me]);
+            LeaderReserveCounts = g.LeaderReserve.Select(r => r.Count).ToArray();
         }
 
         public City MyCity => Cities[Me];

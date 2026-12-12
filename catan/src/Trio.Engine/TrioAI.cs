@@ -232,7 +232,7 @@ namespace Trio
                 CradleHeuristic.Features(ctx, a, f);
                 double v = _cradle.Value(f) + (CradleW.Noise > 0 ? CradleW.Noise * _rng.NextDouble() : 0);
                 double ind = 0, sci = 0, deny = 0;
-                var card = a.Card >= 0 && a.Card < co.Cat.Cards.Count ? co.Cat[a.Card] : null;
+                var card = !a.IsLeader && a.Card >= 0 && a.Card < co.Cat.Cards.Count ? co.Cat[a.Card] : null;
                 bool builds = a.Type == CR.ActionType.Build || a.Type == CR.ActionType.BuildFree || a.Type == CR.ActionType.DiscardBuild;
                 if (builds && card != null)
                 {
@@ -241,7 +241,9 @@ namespace Trio
                     if (cfg.Industry) ind = W.Industry * W.CardPoints * (eAfter - eBefore) * turns;
                     sci = sciScale * ScienceProgress(mine.Science, card.E.Science, out _);
                 }
-                else if (a.Type == CR.ActionType.Stage && mine.NextStage != null)
+                else if ((a.Type == CR.ActionType.Recruit || a.Type == CR.ActionType.LeaderPick) && a.Card >= 0 && a.Card < co.Cat.Leaders.Count)
+                    sci = sciScale * ScienceProgress(mine.Science, co.Cat.Leaders[a.Card].E.Science, out _);
+                else if ((a.Type == CR.ActionType.Stage || a.Type == CR.ActionType.LeaderStage) && mine.NextStage != null)
                 {
                     var st = mine.NextStage;
                     if (cfg.IndustryMonument && cfg.Industry)

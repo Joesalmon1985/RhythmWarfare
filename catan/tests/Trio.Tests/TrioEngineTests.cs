@@ -19,7 +19,7 @@ namespace Trio.Tests
         [Test]
         public void A_primary_turn_is_catan_then_outbreak_then_one_drafting_round_for_every_seat()
         {
-            var g = AfterSetup(4, 3);
+            var g = AfterSetup(4, 3, new TrioConfig { CradleLeaders = false });   // base Cradle rules (leaders: next test)
             for (int t = 0; t < 4; t++)
             {
                 int p = g.Catan.Player1, turn = g.Catan.Turn;
@@ -43,6 +43,24 @@ namespace Trio.Tests
                 Assert.That(g.Catan.Player1, Is.EqualTo((p + 1) % 4));
                 Assert.That(TrioInvariants.Check(g), Is.Empty);
             }
+        }
+
+        [Test]
+        public void With_leaders_the_first_drafting_phase_holds_the_leader_draft_the_leader_round_and_round_one()
+        {
+            var g = AfterSetup(4, 3);
+            Assert.That(g.Cradle.Config.Leaders, Is.True, "Cradle's leaders module is on by default in the match");
+            RunWhile(g, TStage.Combined);
+            Assert.That(g.Stage, Is.EqualTo(TStage.Cradle));
+            Assert.That(g.Cradle.Phase, Is.EqualTo(CR.Phase.LeaderDraft));
+            var phases = new List<CR.Phase>();
+            while (g.Stage == TStage.Cradle) { phases.Add(g.Cradle.Phase); StepSimple(g); }
+            Assert.That(phases.Count(x => x == CR.Phase.LeaderDraft), Is.EqualTo(3 * 4), "three draft picks per seat (the fourth is automatic)");
+            Assert.That(phases.Count(x => x == CR.Phase.LeaderPlay), Is.EqualTo(4), "one leader play per seat");
+            Assert.That(phases.Count(x => x == CR.Phase.Choose), Is.EqualTo(4), "and round 1");
+            Assert.That(g.Cradle.Era, Is.EqualTo(1)); Assert.That(g.Cradle.Round, Is.EqualTo(2));
+            Assert.That(g.DraftRoundsPlayed, Is.EqualTo(1), "all of it is one drafting phase of the match");
+            Assert.That(TrioInvariants.Check(g), Is.Empty);
         }
 
         [Test]
@@ -78,9 +96,9 @@ namespace Trio.Tests
         [Test]
         public void Drafting_choices_stay_hidden_until_every_seat_has_chosen()
         {
-            var a = AfterSetup(4, 7);
+            var a = AfterSetup(4, 7, new TrioConfig { CradleLeaders = false });
             RunWhile(a, TStage.Combined);
-            var b = AfterSetup(4, 7);
+            var b = AfterSetup(4, 7, new TrioConfig { CradleLeaders = false });
             RunWhile(b, TStage.Combined);
             Assert.That(a.StateHash(), Is.EqualTo(b.StateHash()));
             int first = a.CurrentPlayer;
@@ -247,7 +265,7 @@ namespace Trio.Tests
             // First game per player count of the reports made before Trio existed (combined-hashes / cradle-hashes, seed 20261210).
             var combined = CombinedSession.DeterminismReport(1, 20261210).Split('\n').Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',').Last()).ToArray();
             Assert.That(combined, Is.EqualTo(new[] { "b1e861f019c3337b", "04faea2a63a7f70a", "26860d36165023d2", "7581b5f6331d1a2e" }));
-            var cradle = Cradle.Runner.CradleLab.DeterminismReport(1, 20261210).Split('\n').Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',').Last()).ToArray();
+            var cradle = Cradle.Runner.CradleLab.DeterminismReport(1, 20261210, null, "Leaders=false").Split('\n').Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',').Last()).ToArray();
             Assert.That(cradle, Is.EqualTo(new[] { "4bdb368f51fc1d7f", "8e2978efc42bab37", "5a14d8a99800fd44", "11d30110d216dc0c", "5abb5494dff599a7", "d424edbf1caf5b82" }));
         }
 

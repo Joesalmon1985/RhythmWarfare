@@ -14,6 +14,10 @@ namespace Cradle.Core
     /// THING: a colour (raw crafted civic commerce military science guild), stages, victories, defeats, colours.
     /// SCOPE: S you, L left neighbour, R right neighbour (any combination). /d: one per d things.
     /// Monument lines: <code>M | name | starting good | side | cost : effects ; cost : effects ; ...</code>
+    /// Leader lines (leaders module): <code>L | name | coin cost | effects</code>, with the card effects above plus
+    ///   cheap:COLOUR|stage (one good less on cards of that colour / monument stages) · toll:n (coins in a round in which
+    ///   neighbours bought your goods) · chaincoins:n · stagecoins:n · sellplus:n · leaderdisc:n (later leaders cost less);
+    ///   THING may also be "leaders" (recruited leaders).
     /// </summary>
     public static class CatalogueData
     {
@@ -185,6 +189,37 @@ M | Star Archive    | In | A | Cl Ti : vp:3 ; Gr Gr Dy : sci:any ; Or Or Dy Br :
 M | Star Archive    | In | B | Ti Gr : coins:3 vp:1 ; Cl Cl Or Dy : sci:any vp:1 ; Or Or Ti In : vp:6
 M | Saffron Pavilion | Dy | A | Gr Gr : vp:3 ; Ti Ti Or : lastcard ; Cl Cl Gr Gr : vp:7
 M | Saffron Pavilion | Dy | B | Cl Or : vp:2 coins:2 ; Ti Ti Gr : copyguild ; Or Or Cl Br : vp:5
+# ---------------------------------------------------------------- Leaders (leaders module, docs/cradle/LEADERS.md): L | name | coin cost | effects
+L | Kiln Mother          | 3 | cheap:civic
+L | Spear Quartermaster  | 3 | cheap:military
+L | Lamp Scholar         | 3 | cheap:science
+L | Caravan Broker       | 2 | cheap:commerce
+L | Circle Steward       | 4 | cheap:guild
+L | Stone Diviner        | 3 | cheap:stage
+L | Old Shield-Bearer    | 4 | shield:2
+L | Drum Captain         | 3 | shield:1 end:1*victories@S
+L | Truce Keeper         | 2 | vp:1 end:1*defeats@S
+L | Sky Watcher          | 5 | sci:stars
+L | Root Healer          | 5 | sci:healing
+L | Gear Wright          | 5 | sci:mechanics
+L | Wandering Sage       | 7 | sci:any
+L | Purse Keeper         | 1 | coins:4
+L | Ford Toll-Keeper     | 2 | toll:1
+L | Line Keeper          | 3 | chaincoins:2
+L | Altar Priest         | 2 | stagecoins:2
+L | Market Crier         | 1 | sellplus:2
+L | Talent Seeker        | 2 | leaderdisc:2
+L | Hearth Chronicler    | 4 | end:1*civic@S
+L | Master of Crafts     | 3 | end:1*crafted@S end:1*raw@S/2
+L | Exalted Builder      | 4 | end:2*stages@S
+L | Storyteller          | 3 | vp:3
+L | Venerable Founder    | 6 | vp:6
+L | Envoy of Peoples     | 3 | end:1*leaders@LR
+L | Keeper of Colours    | 4 | end:1*colours@S
+L | Dye Factor           | 3 | trade:crafted@LR=2
+L | Harbour Master       | 3 | trade:raw@LR=1
+L | War Singer           | 3 | end:1*military@S
+L | Merchant Patron      | 3 | coins:1*commerce@S end:1*commerce@S
 ";
     }
 }

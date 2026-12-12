@@ -113,7 +113,7 @@ public class CatalogueTests
     public void Json_export_lists_every_card_and_monument()
     {
         string json = Cat.ToJson();
-        Assert.That(json.Split("\"id\":").Length - 1, Is.EqualTo(Cat.Cards.Count + Cat.Monuments.Count));
+        Assert.That(json.Split("\"id\":").Length - 1, Is.EqualTo(Cat.Cards.Count + Cat.Monuments.Count + Cat.Leaders.Count));
         foreach (var c in Cat.Cards.Take(5)) Assert.That(json, Does.Contain(c.Name.Replace("'", "'")));
         Assert.That(Cat.ToMarkdown(), Does.Contain("Saffron Pavilion"));
     }

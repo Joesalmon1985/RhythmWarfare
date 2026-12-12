@@ -57,7 +57,7 @@ public class ValidationTests
         var o = new CradleObservation(g, 2);
         Assert.That(o.Hand, Is.EqualTo(g.Hands[2]));
         o.Cities[0].Coins = 99; o.Hand.Clear();
-        Assert.That(g.Cities[0].Coins, Is.EqualTo(4), "copies");
+        Assert.That(g.Cities[0].Coins, Is.EqualTo(4 + 3), "copies (4 coins + 3 with leaders)");
         Assert.That(g.Hands[2].Count, Is.EqualTo(7));
         Assert.That(o.DiscardVisible, Is.Empty);
     }
@@ -67,7 +67,7 @@ public class ValidationTests
     {
         // A game played by the engine-only random chooser; the constant was recorded once. A process-seeded hash
         // (such as HashCode.Combine) would make this differ from run to run and break saved replays.
-        var g = new CradleGame(new CradleConfig { Players = 4, Seed = 2026 });
+        var g = new CradleGame(new CradleConfig { Players = 4, Seed = 2026, Leaders = false });   // base rules: constant from before the leaders module
         var rng = new Catan.Core.Rng(11);
         var legal = new List<CAction>();
         for (int i = 0; i < 30; i++) { g.GetLegalActions(legal); g.Apply(legal[rng.Next(legal.Count)]); }

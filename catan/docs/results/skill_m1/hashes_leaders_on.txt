@@ -1,0 +1,174 @@
+== cradle-hashes (leaders on)
+seed,players,policies,winners,scores,actions,hash
+4508181533909438259,2,balanced|industrial,1,47|57|18,48,ab3a0d8af3fee9c2
+16252580381782127584,2,industrial|scientific,1,73|74|22,48,930c81743142b382
+4904216106697115954,2,scientific|militaristic,1,41|66|48,48,67ce1ad8bf8dfd46
+6466733238246020600,2,militaristic|civilian,1,49|62|27,48,15be38ed13a34049
+18001273546878069585,2,civilian|monument,0,55|50|49,48,342232e3af87c5f6
+17668092293382513546,2,monument|random,0,57|43|32,48,1f11f87ff0ec350e
+9147667169182115538,2,random|balanced,1,36|62|36,50,5ddb8ff09f444ec8
+11239780486766054149,2,balanced|industrial,0,67|63|31,48,a62ab9190a1ccc33
+7963379828925413041,2,industrial|scientific,0,56|39|47,49,02bd97db61d0e172
+18107178872530393065,2,scientific|militaristic,1,52|76|22,48,fccf2ba316a6f989
+15241054125540281269,2,militaristic|civilian,0,60|56|33,48,f670b3b40b65de78
+16220300097490327779,2,civilian|monument,1,61|78|18,48,2e5bf4dbffdf0316
+10022939593912172824,2,monument|random,0,59|41|37,48,0a7c237cee4c42f4
+1129059103550156303,2,random|balanced,1,43|62|38,48,edcb5f657feaaa2c
+17431709107461277644,2,balanced|industrial,0,56|54|38,48,0764b73c6a5094b0
+10886170845349904007,2,industrial|scientific,1,44|61|31,48,2dcbc93e0184e7d0
+12873005451510689037,2,scientific|militaristic,0,64|61|34,48,ce9d6f37cdae3924
+9639262537533591924,2,militaristic|civilian,1,54|60|39,48,48fae2e5f572a168
+15844281824696864296,2,civilian|monument,1,52|70|27,48,c1bcbb0e9dfb2a3e
+15377410384445061999,2,monument|random,0,79|23|36,48,d65f50f17002dce2
+7746410975379333869,2,random|balanced,1,32|59|19,48,c4a1171df391a451
+897324621180803464,2,balanced|industrial,1,56|61|26,48,738b9efdce50907d
+6755021580260815492,2,industrial|scientific,0,79|62|27,48,b27eda49df279dfb
+13817162063438150170,2,scientific|militaristic,1,54|70|32,49,bef79c5f4227ea8e
+9473367785663165002,2,militaristic|civilian,0,58|56|35,48,332f22320f48aedd
+2049919209266425040,3,balanced|industrial|scientific,1,54|83|61,73,929a85353f46a595
+3805800606043968203,3,industrial|scientific|militaristic,0,66|50|47,73,853cff56c8db8646
+11905656838502086343,3,scientific|militaristic|civilian,1,50|66|66,73,6b0da7dacc42d886
+15081689579216720894,3,militaristic|civilian|monument,0,56|52|51,72,c2e256ec24f8e075
+6416280578766270612,3,civilian|monument|random,1,59|75|15,73,fe51cca3b63a6144
+17163676039663038176,3,monument|random|balanced,2,63|16|64,74,d2f9e5a00624d097
+14227651999697572047,3,random|balanced|industrial,2,18|67|70,73,ec78a0954f83b8c4
+7006907212707608882,3,balanced|industrial|scientific,0,79|52|46,72,12860ea8ce1c3f3a
+16173089357271124943,3,industrial|scientific|militaristic,0,66|46|59,72,9e2f99be872a4823
+10394934112311587145,3,scientific|militaristic|civilian,0,78|64|59,72,50e7a27eb704b2a0
+8470761922204320535,3,militaristic|civilian|monument,0,62|49|39,73,c55110ab10e615c6
+4695900850421556561,3,civilian|monument|random,1,65|65|12,76,849478595c8502cf
+13756777114755064699,3,monument|random|balanced,0,61|31|61,74,efda168cdf192417
+1632864055322503763,3,random|balanced|industrial,1,28|66|58,73,0874e7adc43f76c2
+8541485499571147766,3,balanced|industrial|scientific,1,43|57|42,72,cd5ee1e315fb860c
+5232720246231343483,3,industrial|scientific|militaristic,0,52|44|44,74,e9746c923e23f4e3
+8099721320428419289,3,scientific|militaristic|civilian,1,64|71|65,74,61e4caf716ae54ea
+16346038872811834683,3,militaristic|civilian|monument,2,57|51|58,72,4ce0653d9642c359
+10432749928205419756,3,civilian|monument|random,0,65|48|34,76,250a11be88993284
+13718337103473792977,3,monument|random|balanced,0,65|33|49,72,062b33144e0a92fb
+8555203090010208379,3,random|balanced|industrial,2,13|54|80,74,b30a7e4df19c9b5c
+2264170953737131993,3,balanced|industrial|scientific,0,48|47|41,72,f991979b7eea1d17
+12567043169164687868,3,industrial|scientific|militaristic,2,57|70|78,74,eba377119010a5f8
+11216405932103818067,3,scientific|militaristic|civilian,1,63|68|53,72,608f27218f45002b
+1838965050558762312,3,militaristic|civilian|monument,0,56|40|54,74,e405684a7c652941
+1295502248402906010,4,balanced|industrial|scientific|militaristic,1,61|62|31|46,96,1deb07a74cd5f683
+10042953575064914884,4,industrial|scientific|militaristic|civilian,1,53|77|52|51,98,d2ffa143a3d0d5f1
+14943065250508414637,4,scientific|militaristic|civilian|monument,0,56|52|55|50,96,b621e7a78e065001
+11359611588352181565,4,militaristic|civilian|monument|random,2,52|55|65|32,98,1b695da2ba3deea1
+9819164413271795544,4,civilian|monument|random|balanced,3,70|58|21|72,99,dae7ba1d7c1f3487
+6116767066883555841,4,monument|random|balanced|industrial,3,45|31|51|64,97,be2d0636c5e16520
+11407006984487636114,4,random|balanced|industrial|scientific,2,11|58|59|56,96,7a4ef3e1e6a387cf
+9499750743833870936,4,balanced|industrial|scientific|militaristic,1,39|60|54|57,96,66c27a6518771f9f
+7263096371439089867,4,industrial|scientific|militaristic|civilian,1,51|54|51|42,100,abf291dc2d805244
+2197792381191032011,4,scientific|militaristic|civilian|monument,1,53|60|51|58,100,37fd358cf826339a
+7256292215135535252,4,militaristic|civilian|monument|random,1,63|66|54|37,98,c09f16231c69408d
+8175756387801944353,4,civilian|monument|random|balanced,1,41|62|33|45,99,337bafe02e75ebaf
+1693575465463721991,4,monument|random|balanced|industrial,0,62|17|58|57,98,f998913b77c43a27
+17300265559883771582,4,random|balanced|industrial|scientific,3,13|59|66|74,97,1d67dbd129e33f25
+7179928961355478072,4,balanced|industrial|scientific|militaristic,3,59|53|54|68,96,ebbbdcfd8e7bf56a
+12011617051432604606,4,industrial|scientific|militaristic|civilian,3,48|54|53|60,97,fa70f4a2f59a40ea
+14902230489812398543,4,scientific|militaristic|civilian|monument,3,55|50|51|65,98,31d7b0244c54eeb6
+5696045171241874020,4,militaristic|civilian|monument|random,0,64|51|54|22,96,51a66ceb3ffd25b0
+1311707410617767027,4,civilian|monument|random|balanced,1,52|60|30|52,97,6cf5a7540b76a8dc
+7431816384072497025,4,monument|random|balanced|industrial,2,50|25|59|48,100,26c18eabe249fef7
+8127716449086589342,4,random|balanced|industrial|scientific,2,20|59|62|60,98,08c65262376c3563
+17171087116298450989,4,balanced|industrial|scientific|militaristic,3,58|48|46|61,97,ad1c59b0b2a010e2
+9866901912191465226,4,industrial|scientific|militaristic|civilian,0,62|53|55|35,98,e930f2b0f896c782
+6533712357322011299,4,scientific|militaristic|civilian|monument,0,70|43|59|57,100,0a736de3ec12e077
+4536501090510298483,4,militaristic|civilian|monument|random,2,43|66|70|23,98,4cfadc03152aeb8c
+18071786990508058124,5,balanced|industrial|scientific|militaristic|civilian,0,66|57|52|60|30,120,6435cf1729ef9661
+3537445796459139562,5,industrial|scientific|militaristic|civilian|monument,0,69|64|60|41|66,125,e9577fd92846b963
+12819045919043018383,5,scientific|militaristic|civilian|monument|random,3,59|49|48|73|25,123,fc58e0ff63a3aaed
+15028514780072462987,5,militaristic|civilian|monument|random|balanced,1,41|70|50|14|44,120,f65437e6fb936c7d
+1369547168999926629,5,civilian|monument|random|balanced|industrial,3,56|62|32|77|62,124,1fe4f1f7a7a1ce09
+5059202126065621547,5,monument|random|balanced|industrial|scientific,3,59|25|65|70|58,122,34afe4222346a376
+2552523999481792879,5,random|balanced|industrial|scientific|militaristic,3,28|49|58|62|61,121,7fb7cef0ad4f3c06
+5000488745606107843,5,balanced|industrial|scientific|militaristic|civilian,2,51|45|65|60|38,121,f39dd8a4c2cb5de8
+12235585724006569101,5,industrial|scientific|militaristic|civilian|monument,0,66|42|53|48|37,121,d37684f640556d10
+9098592213244728160,5,scientific|militaristic|civilian|monument|random,0,66|44|49|46|20,122,733b32ecf1f53edf
+12795039710191755491,5,militaristic|civilian|monument|random|balanced,4,51|61|67|27|67,121,5dc2d47dccb01abe
+17613937271553026605,5,civilian|monument|random|balanced|industrial,1,47|76|30|53|57,120,05f16d99ab4d3b87
+7275328391775739499,5,monument|random|balanced|industrial|scientific,0,64|15|54|61|56,122,f356fd54d03a85ce
+12452300257891611053,5,random|balanced|industrial|scientific|militaristic,1,25|66|40|55|57,121,af1653bb985680e2
+14285948255798987944,5,balanced|industrial|scientific|militaristic|civilian,2,57|55|70|44|61,124,8ecd7aa8a8efe162
+11199227789518335802,5,industrial|scientific|militaristic|civilian|monument,0,70|42|40|55|42,120,392e46daf1c06293
+296804184250720968,5,scientific|militaristic|civilian|monument|random,0,68|50|48|63|30,120,2a6025e023cd0a8f
+15818238478025952185,5,militaristic|civilian|monument|random|balanced,4,57|54|59|35|71,124,06c64b71c1962ea3
+6790763293833345538,5,civilian|monument|random|balanced|industrial,3,38|69|26|76|57,121,98c4f38eb33c6ac5
+14392777248206703119,5,monument|random|balanced|industrial|scientific,0,82|13|62|54|54,122,f792051566e8468c
+8635595105238534169,5,random|balanced|industrial|scientific|militaristic,3,18|47|38|59|45,120,309573e3fb6e739c
+1479707739359890631,5,balanced|industrial|scientific|militaristic|civilian,3,59|55|55|63|49,122,08114787d5107ce2
+5812212940301852992,5,industrial|scientific|militaristic|civilian|monument,0,61|35|58|48|43,121,1156a2e2f60bcbc0
+4884782394758358061,5,scientific|militaristic|civilian|monument|random,1,60|65|35|58|22,124,a04e5eb4998e8298
+10109025564072019552,5,militaristic|civilian|monument|random|balanced,2,60|55|70|33|42,127,a0a9f56d46b7c8cf
+15871383793258725229,6,balanced|industrial|scientific|militaristic|civilian|monument,5,57|58|65|67|46|70,147,415514db63d87bd5
+12117420842238513111,6,industrial|scientific|militaristic|civilian|monument|random,0,68|68|43|52|52|34,147,f5fe04e7aae5bad3
+14412578449065695113,6,scientific|militaristic|civilian|monument|random|balanced,3,51|64|49|84|25|58,145,a7abbd8406fdf148
+3739419101170292285,6,militaristic|civilian|monument|random|balanced|industrial,2,45|50|69|40|57|53,149,327d0f3438455abb
+13522986867553977881,6,civilian|monument|random|balanced|industrial|scientific,4,47|50|31|63|73|64,145,14efa9aa8dcee7b6
+5970153853309691646,6,monument|random|balanced|industrial|scientific|militaristic,5,50|28|52|54|57|75,144,1a067bd5ecd554de
+14203459082002348295,6,random|balanced|industrial|scientific|militaristic|civilian,4,19|60|53|61|73|54,146,86aa1fb902091ec1
+5232795692853997395,6,balanced|industrial|scientific|militaristic|civilian|monument,3,44|54|55|74|62|55,145,418499796340cda0
+11117256429184544542,6,industrial|scientific|militaristic|civilian|monument|random,0,71|64|44|60|70|24,149,1beaf1614c68e4f2
+13986883833274259412,6,scientific|militaristic|civilian|monument|random|balanced,0,61|49|53|57|26|55,147,f4494f085cfed0f1
+17869223332197161267,6,militaristic|civilian|monument|random|balanced|industrial,2,35|49|93|26|53|54,148,1c4a5e426609982a
+15764557303921366424,6,civilian|monument|random|balanced|industrial|scientific,1,51|71|29|67|54|61,146,a145c24643072316
+17146373108138143213,6,monument|random|balanced|industrial|scientific|militaristic,2,64|12|71|53|56|56,148,c553cb253e91665c
+15195488569015995537,6,random|balanced|industrial|scientific|militaristic|civilian,3,22|59|47|63|52|47,147,3fad5b55f4fba09e
+9732682772781772106,6,balanced|industrial|scientific|militaristic|civilian|monument,1,46|92|56|44|46|55,145,ed2cb95209a48117
+18243079423461770314,6,industrial|scientific|militaristic|civilian|monument|random,1,50|64|61|42|58|23,146,96563582028c1ce2
+10499266178800802123,6,scientific|militaristic|civilian|monument|random|balanced,5,65|53|54|62|29|89,145,e6fa036ed157f76d
+12932740770570355246,6,militaristic|civilian|monument|random|balanced|industrial,0,61|34|60|28|54|34,147,bb1c325b80827bb1
+5871861286944672260,6,civilian|monument|random|balanced|industrial|scientific,1,42|62|38|50|55|41,147,65b089fac42ebcd4
+15857701990938800398,6,monument|random|balanced|industrial|scientific|militaristic,2,65|14|67|47|50|53,145,668afdf0b0ac1489
+9439499909432141942,6,random|balanced|industrial|scientific|militaristic|civilian,4,18|53|49|40|62|52,144,90efc664c021071c
+8629470157992821352,6,balanced|industrial|scientific|militaristic|civilian|monument,1,58|72|44|52|58|50,145,a4bb5c6652cf3739
+9106166215813061687,6,industrial|scientific|militaristic|civilian|monument|random,0,87|46|53|53|57|38,144,af99413f92be620a
+827230701820149260,6,scientific|militaristic|civilian|monument|random|balanced,3,46|45|53|79|16|55,144,eaacbe1172f55332
+16440178830220782369,6,militaristic|civilian|monument|random|balanced|industrial,2,39|55|70|24|58|56,145,dc2a3ea6c35f7a59
+8561235410860642167,7,balanced|industrial|scientific|militaristic|civilian|monument|random,1,55|69|46|68|54|53|25,171,2685a939f05ab893
+9316494567307455843,7,industrial|scientific|militaristic|civilian|monument|random|balanced,4,50|51|57|49|77|19|53,169,7cf6c80b3bf7874d
+8833230886646692930,7,scientific|militaristic|civilian|monument|random|balanced|industrial,6,66|47|53|51|18|69|78,169,a6f79751e963016e
+1413396176499399414,7,militaristic|civilian|monument|random|balanced|industrial|scientific,4,48|59|53|21|64|49|61,170,e5482ecc89f6072f
+11826066827054789779,7,civilian|monument|random|balanced|industrial|scientific|militaristic,3,60|47|27|82|51|39|47,170,2dc78f5c205b1fd0
+9408602720093633418,7,monument|random|balanced|industrial|scientific|militaristic|civilian,3,71|19|59|73|50|56|40,168,30918133a3e3e552
+8102271825780557954,7,random|balanced|industrial|scientific|militaristic|civilian|monument,6,19|65|44|63|70|43|71,170,56480b7a58743e9c
+411851816034055593,7,balanced|industrial|scientific|militaristic|civilian|monument|random,1,64|78|59|55|56|54|28,171,3e6860e93a0222df
+14507598979823688350,7,industrial|scientific|militaristic|civilian|monument|random|balanced,0,74|61|60|57|65|28|51,171,3ae1923c803eaf02
+4101356958984128365,7,scientific|militaristic|civilian|monument|random|balanced|industrial,3,51|58|45|69|25|54|66,169,5002d364580c4d6a
+9259260446199164242,7,militaristic|civilian|monument|random|balanced|industrial|scientific,5,63|46|52|19|37|77|39,169,9e293214124a3124
+15153498005762286372,7,civilian|monument|random|balanced|industrial|scientific|militaristic,6,56|64|16|44|53|59|64,169,9c34e06bff6862f4
+1397491422094668756,7,monument|random|balanced|industrial|scientific|militaristic|civilian,3,51|34|36|86|69|62|45,169,1f49e8e475995db2
+15287457672772889314,7,random|balanced|industrial|scientific|militaristic|civilian|monument,6,22|54|45|46|47|57|79,173,1c33b8e1c4acc910
+3972284774431349214,7,balanced|industrial|scientific|militaristic|civilian|monument|random,0,63|51|45|48|44|54|25,169,9acb7f9b7e2ae7d2
+17428259760339257230,7,industrial|scientific|militaristic|civilian|monument|random|balanced,2,53|43|60|42|56|27|50,173,814fed0d7d8bd258
+10219485187230504039,7,scientific|militaristic|civilian|monument|random|balanced|industrial,3,43|64|57|71|19|55|60,171,a1e7722f4ba1b6ae
+10092397072334964411,7,militaristic|civilian|monument|random|balanced|industrial|scientific,0,66|41|57|33|63|59|46,172,cbeec0b1470288bf
+9517574216797441379,7,civilian|monument|random|balanced|industrial|scientific|militaristic,1,44|74|16|42|50|62|58,172,6b9318292d66610e
+8112141926197756601,7,monument|random|balanced|industrial|scientific|militaristic|civilian,2,50|31|73|61|57|57|26,169,66126e8ccac5d7e6
+11921855192943389892,7,random|balanced|industrial|scientific|militaristic|civilian|monument,6,36|61|49|50|51|58|71,168,0f8a3859443137ab
+4327327716673094349,7,balanced|industrial|scientific|militaristic|civilian|monument|random,0,72|63|59|52|54|63|18,170,9408f0f59b9adcf6
+12558280605873158066,7,industrial|scientific|militaristic|civilian|monument|random|balanced,2,57|61|99|45|55|30|51,170,9876f40e54db90bc
+665671613830323420,7,scientific|militaristic|civilian|monument|random|balanced|industrial,5,60|61|54|53|20|64|58,172,228cf804364e4df0
+5938753357899789671,7,militaristic|civilian|monument|random|balanced|industrial|scientific,1,63|68|37|24|54|63|41,171,0005b426f258ce5d
+== trio-hashes (leaders on)
+seed,players,policies,result,catan_turns,actions,hash
+3677361439839379599,3,pragmatic|altruistic|self-interested,P1 wins,40,549,3da72feeb4d75c51
+8758851194972045538,3,altruistic|self-interested|opportunistic,P3 wins,32,651,2946648ae4379424
+7469741875459884819,3,self-interested|opportunistic|plain:pragmatic|balanced,P2 wins,44,914,e7f073588b7bcc77
+9250231909296685633,3,opportunistic|plain:pragmatic|balanced|random,everyone loses (Outbreaks),10,179,01d49df6f27a6188
+14115565421235554485,3,plain:pragmatic|balanced|random|pragmatic,everyone loses (Cubes),4,68,60cbeb6975477dd0
+3534733886449181123,4,pragmatic|altruistic|self-interested|opportunistic,P3 wins,44,801,1c958f24276891bd
+10282084621186957089,4,altruistic|self-interested|opportunistic|plain:pragmatic|balanced,P2 wins,37,618,c42f93a5c9b5eca4
+13378692240309004820,4,self-interested|opportunistic|plain:pragmatic|balanced|random,everyone loses (Cubes),17,296,34a3e0976b55b2a0
+8472953689181536056,4,opportunistic|plain:pragmatic|balanced|random|pragmatic,everyone loses (Outbreaks),33,528,ad0608006c0774a7
+18375697494753421072,4,plain:pragmatic|balanced|random|pragmatic|altruistic,P3 wins,27,443,0cae1e58dffb1009
+5544846266034735318,5,pragmatic|altruistic|self-interested|opportunistic|plain:pragmatic|balanced,P3 wins,39,745,cd48acb149f942e8
+13421459277756464387,5,altruistic|self-interested|opportunistic|plain:pragmatic|balanced|random,P2 wins,39,803,7dab7301216f4ec3
+8989600932480126209,5,self-interested|opportunistic|plain:pragmatic|balanced|random|pragmatic,P5 wins,46,770,007e222220e7322a
+9039549298011887395,5,opportunistic|plain:pragmatic|balanced|random|pragmatic|altruistic,P2 wins,46,948,b64f62513a33df03
+6526510895731558323,5,plain:pragmatic|balanced|random|pragmatic|altruistic|self-interested,P3 wins,45,930,5305788b7d57b72a
+7276797331043343405,6,pragmatic|altruistic|self-interested|opportunistic|plain:pragmatic|balanced|random,P4 wins,46,1004,fc24db472fd39d04
+8795479414454545393,6,altruistic|self-interested|opportunistic|plain:pragmatic|balanced|random|pragmatic,P1 wins,36,819,675d35a1303d45ed
+5142602231474614984,6,self-interested|opportunistic|plain:pragmatic|balanced|random|pragmatic|altruistic,P1 wins,33,632,28c01f6346b027a0
+9700744672113975215,6,opportunistic|plain:pragmatic|balanced|random|pragmatic|altruistic|self-interested,P5 wins,40,957,86993839454f4a40
+5068729776408519901,6,plain:pragmatic|balanced|random|pragmatic|altruistic|self-interested|opportunistic,everyone loses (PlayerDeck),23,672,d27b6aae085cfc3a

@@ -21,7 +21,7 @@ namespace Cradle.Core
     }
 
     /// <summary>What a counted effect counts.</summary>
-    public enum Thing { Colour, Stages, Victories, Defeats, Colours }
+    public enum Thing { Colour, Stages, Victories, Defeats, Colours, Leaders }
 
     /// <summary>"Per points (or coins) for every Divisor things in the scoped cities."</summary>
     public readonly struct Count
@@ -54,7 +54,24 @@ namespace Cradle.Core
         public readonly List<Count> EndPer = new List<Count>();
         public readonly List<TradeRule> Trades = new List<TradeRule>();
         public bool FreeBuild, DiscardBuild, LastCard, CopyGuild;
+        // ---- leaders module only (docs/cradle/LEADERS.md)
+        /// <summary>Bit i = cards of colour i cost one good less (one good of the owner's choice); bit 7 = monument stages.</summary>
+        public int CheapMask;
+        /// <summary>Extra coins from the bank in each round in which neighbours bought goods from the owner.</summary>
+        public int Toll;
+        /// <summary>Coins whenever the owner builds a card by chain / a monument stage; extra coins per card sold; leader discount.</summary>
+        public int ChainCoins, StageCoins, SellPlus, LeaderDiscount;
+        public const int CheapStageBit = 7;
+        public bool HasLeaderOnly => CheapMask != 0 || Toll != 0 || ChainCoins != 0 || StageCoins != 0 || SellPlus != 0 || LeaderDiscount != 0;
         public string Text = "";
+    }
+
+    /// <summary>A leader card (leaders module): recruited for coins at the start of an era; its effects last.</summary>
+    public sealed class LeaderDef
+    {
+        public int Id, Cost;
+        public string Name;
+        public Effects E = new Effects();
     }
 
     public sealed class CardDef
@@ -94,6 +111,9 @@ namespace Cradle.Core
         public readonly List<CardDef> Cards = new List<CardDef>();
         public readonly List<string> Names = new List<string>();
         public readonly List<MonumentDef> Monuments = new List<MonumentDef>();
+        /// <summary>Leaders module: the leader cards (ids are indexes here, separate from card ids and names, so the
+        /// card name list and every network input size stay as they were).</summary>
+        public readonly List<LeaderDef> Leaders = new List<LeaderDef>();
         private readonly Dictionary<string, int> _nameIds = new Dictionary<string, int>();
 
         public int NameCount => Names.Count;
@@ -117,6 +137,7 @@ namespace Cradle.Core
                 try
                 {
                     if (f[0] == "M") cat.AddMonumentSide(f);
+                    else if (f[0] == "L") cat.AddLeader(f);
                     else cat.AddCard(f);
                 }
                 catch (Exception e) when (!(e is InvalidOperationException))
@@ -143,6 +164,13 @@ namespace Cradle.Core
             if (!_nameIds.TryGetValue(c.Name, out int nid)) { nid = Names.Count; Names.Add(c.Name); _nameIds[c.Name] = nid; }
             c.NameId = nid;
             Cards.Add(c);
+        }
+
+        private void AddLeader(string[] f)
+        {
+            if (f.Length != 4) throw new FormatException("expected 4 fields");
+            if (Leaders.Any(x => x.Name == f[1])) throw new FormatException("two leaders named " + f[1]);
+            Leaders.Add(new LeaderDef { Id = Leaders.Count, Name = f[1], Cost = int.Parse(f[2], CultureInfo.InvariantCulture), E = ParseEffects(f[3]) });
         }
 
         private void AddMonumentSide(string[] f)
@@ -193,7 +221,7 @@ namespace Cradle.Core
             int col = Array.IndexOf(Colours.Codes, thing);
             Thing what = col >= 0 ? Thing.Colour
                 : thing == "stages" ? Thing.Stages : thing == "victories" ? Thing.Victories : thing == "defeats" ? Thing.Defeats
-                : thing == "colours" ? Thing.Colours : throw new FormatException("unknown thing " + thing);
+                : thing == "colours" ? Thing.Colours : thing == "leaders" ? Thing.Leaders : throw new FormatException("unknown thing " + thing);
             return new Count(per, what, col >= 0 ? (Colour)col : Colour.Raw, ParseScope(scope), div);
         }
 
@@ -238,6 +266,18 @@ namespace Cradle.Core
                     case "discardbuild": e.DiscardBuild = true; break;
                     case "lastcard": e.LastCard = true; break;
                     case "copyguild": e.CopyGuild = true; break;
+                    case "cheap":
+                    {
+                        int col = val == "stage" ? Effects.CheapStageBit : Array.IndexOf(Colours.Codes, val);
+                        if (col < 0) throw new FormatException("cheap " + val);
+                        e.CheapMask |= 1 << col;
+                        break;
+                    }
+                    case "toll": e.Toll += int.Parse(val, CultureInfo.InvariantCulture); break;
+                    case "chaincoins": e.ChainCoins += int.Parse(val, CultureInfo.InvariantCulture); break;
+                    case "stagecoins": e.StageCoins += int.Parse(val, CultureInfo.InvariantCulture); break;
+                    case "sellplus": e.SellPlus += int.Parse(val, CultureInfo.InvariantCulture); break;
+                    case "leaderdisc": e.LeaderDiscount += int.Parse(val, CultureInfo.InvariantCulture); break;
                     default: throw new FormatException("unknown effect " + t);
                 }
             }
@@ -283,6 +323,17 @@ namespace Cradle.Core
                 if (c.Colour == Colour.Science && c.E.Science < 0) errs.Add($"{c.Name}: science card without a symbol");
                 if (c.Colour == Colour.Military && c.E.Shields <= 0) errs.Add($"{c.Name}: military card without shields");
                 if (c.E.FreeBuild || c.E.DiscardBuild || c.E.LastCard || c.E.CopyGuild) errs.Add($"{c.Name}: monument-only effect on a card");
+                if (c.E.HasLeaderOnly) errs.Add($"{c.Name}: leader-only effect on a card");
+            }
+            foreach (var m in Monuments) foreach (var side in m.Sides) if (side != null) foreach (var st in side)
+                if (st.E.HasLeaderOnly) errs.Add($"{m.Name}: leader-only effect on a monument stage");
+            if (Leaders.Count < 4 * 7) errs.Add($"{Leaders.Count} leaders, 7 seats need {4 * 7}");
+            foreach (var l in Leaders)
+            {
+                if (l.Cost < 0 || l.Cost > 9) errs.Add($"{l.Name}: cost {l.Cost}");
+                if (l.E.FreeBuild || l.E.DiscardBuild || l.E.LastCard || l.E.CopyGuild) errs.Add($"{l.Name}: monument-only effect on a leader");
+                if (l.E.Produces.Count > 0) errs.Add($"{l.Name}: leaders do not produce goods");
+                if (Names.Contains(l.Name)) errs.Add($"{l.Name}: leader shares a card name");
             }
             if (Monuments.Count != 7) errs.Add($"{Monuments.Count} monuments, expected 7");
             foreach (var m in Monuments)
@@ -319,6 +370,13 @@ namespace Cradle.Core
                           $"\"coinCost\": {c.CoinCost}, \"cost\": {Arr(Enumerable.Range(0, Res.Count).SelectMany(r => Enumerable.Repeat(Q(Res.Codes[r]), c.Cost[r])))}, " +
                           $"\"chainsFrom\": {Arr(c.ChainFrom.Select(Q))}, \"effects\": {EffJson(c.E)}}}");
                 sb.Append(i + 1 < Cards.Count ? ",\n" : "\n");
+            }
+            sb.Append("  ],\n  \"leaders\": [\n");
+            for (int i = 0; i < Leaders.Count; i++)
+            {
+                var l = Leaders[i];
+                sb.Append($"    {{\"id\": {l.Id}, \"name\": {Q(l.Name)}, \"coinCost\": {l.Cost}, \"effects\": {Q(l.E.Text)}}}");
+                sb.Append(i + 1 < Leaders.Count ? ",\n" : "\n");
             }
             sb.Append("  ],\n  \"monuments\": [\n");
             for (int i = 0; i < Monuments.Count; i++)
@@ -361,6 +419,12 @@ namespace Cradle.Core
                 foreach (var c in Cards.Where(x => x.Era == era).OrderBy(x => x.Colour).ThenBy(x => x.Name).ThenBy(x => x.MinPlayers))
                     sb.AppendLine($"| {c.Id} | {c.Name} | {Colours.Names[(int)c.Colour]} | {(c.IsGuild ? "drawn" : c.MinPlayers.ToString())} | {c.CostText} | {(c.ChainFrom.Length > 0 ? string.Join(", ", c.ChainFrom) : "")} | `{c.E.Text}` |");
             }
+            sb.AppendLine();
+            sb.AppendLine("## Leaders (leaders module, docs/cradle/LEADERS.md)");
+            sb.AppendLine();
+            sb.AppendLine("| Id | Name | Coin cost | Effects |");
+            sb.AppendLine("|---|---|---|---|");
+            foreach (var l in Leaders) sb.AppendLine($"| {l.Id} | {l.Name} | {l.Cost} | `{l.E.Text}` |");
             sb.AppendLine();
             sb.AppendLine("## Monuments");
             sb.AppendLine();
