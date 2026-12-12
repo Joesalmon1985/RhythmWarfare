@@ -51,6 +51,7 @@ training round (S up to 2 hours, M half a day, L more than a day).
   victim's hand size.
 * **Today.** H part: pips x points weight, never my own hex; steals from the highest points, ignoring what the hand
   holds. N unknown.
+* **Today, measured (12 Dec, [skill_m1](../results/skill_m1/SUMMARY.md)).** N regret 0.007 ± 0.003 win probability per robber move (rollouts, balanced continuation, 1,000 selection positions, 4 players); development 0.008, N without votes 0.009. Small; not trained.
 * **Measure / train.** REG on MINE(robber move, 2+ candidate hexes with opponents). STAT: share of robber moves on
   the leader. RBC. OBS (small): the victim's count of the resource my goal lacks.
 
@@ -59,6 +60,7 @@ training round (S up to 2 hours, M half a day, L more than a day).
   before my next turn [BP][JW] (E). An RL agent learned this unaided [HC].
 * **Inputs.** Own hand given; rolls until my next turn derivable (player count).
 * **Today.** H no (ends the turn "saving" at any hand size). N unknown.
+* **Today, measured (12 Dec, [skill_m1](../results/skill_m1/SUMMARY.md)).** N regret 0.022 ± 0.003 at the first turn end above 7 cards with a build legal; development 0.028, N without votes 0.020. Trained by RBC: no regret change, and every fine-tune lost whole games.
 * **Measure / train.** STAT: cards lost to 7s per game; turns ended above 7 with a legal build. REG on MINE(end of
   turn, hand above 7, a build or trade legal). RBC.
 
@@ -85,6 +87,7 @@ training round (S up to 2 hours, M half a day, L more than a day).
 * **Inputs.** Board given; "spots likely to remain" derivable.
 * **Today.** H part: each settlement scored alone; road toward the best spot within 3 edges, no contest check. N
   unknown.
+* **Today, measured (12 Dec, [skill_m1](../results/skill_m1/SUMMARY.md)).** N regret 0.040 ± 0.004 per setup decision, the largest of the CATAN skills measured; development 0.047, N without votes 0.045. RBC lowered it to 0.036 but lost whole games (worst at 3 players).
 * **Measure / train.** REG on PHASE(setup): candidates = top 8 corners, rollouts are whole games so use many seeds.
   RBC. The largest single CATAN decision; rollouts with heuristic continuations are cheap.
 
@@ -120,6 +123,7 @@ training round (S up to 2 hours, M half a day, L more than a day).
   roll when the robber sits on me [B2][RG] (E for the deck maths).
 * **Inputs.** Deck size and played cards given. **Today.** H part (Knight only to take the Army or free a hex with 3+
   pips). N unknown.
+* **Today, measured (12 Dec, [skill_m1](../results/skill_m1/SUMMARY.md)).** N regret 0.012 ± 0.003 when a Knight is playable before rolling; N without votes 0.003. RBC lowered it to 0.004-0.006, but every fine-tuned network lost whole games.
 * **Measure / train.** REG on MINE(Knight playable before the roll) and MINE(card or build affordable). RBC.
 
 ### CAT-14 Largest Army race · I · medium · S
@@ -145,6 +149,7 @@ training round (S up to 2 hours, M half a day, L more than a day).
 * **Do.** Accept when it helps me more than the proposer; refuse the leader; check whether the trade lets them win
   this turn [CB][BP] (C).
 * **Inputs.** Given. **Today.** H part (value margin; refuses a proposer at 8+ points). N unknown.
+* **Today, measured (12 Dec, [skill_m1](../results/skill_m1/SUMMARY.md)).** N regret 0.001 ± 0.002 on trade answers: already competent against this teacher. Not trained.
 * **Measure / train.** REG on PHASE(trade response): two candidates, so cheap and clean. RBC.
 
 ### CAT-18 Trade offers · I · medium · L
@@ -163,6 +168,7 @@ training round (S up to 2 hours, M half a day, L more than a day).
 * **Do.** Each turn check whether builds, supply trades, a Knight for the Army, a road for Longest Road and hidden
   points reach 10 now [BP][CVP] (C).
 * **Inputs.** Given. **Today.** H no (one build at a time). N unknown.
+* **Today, measured (12 Dec, [skill_m1](../results/skill_m1/SUMMARY.md)).** N regret 0.023 ± 0.003 at the first main decision of a turn with 7+ points; development 0.030. RBC: no change. The exact probe (wins missed) was not run.
 * **Measure / train.** EXACT: a small in-turn search finds positions with a forced win; count those missed. RBC on
   the search's line. Cheap, objective, decisive when it applies.
 
@@ -288,6 +294,7 @@ Numbers below are Outbreak's (cures of 4 cards standalone, 3 in CATAN + Outbreak
   fast, survive-only rarely won, the mix won 29% against 8% [RHEA1] (E).
 * **Inputs.** Given. **Today.** H part (three fixed weightings: containment 48%, balanced 39%, research 22%). N can
   arbitrate between the three votes; unknown.
+* **Today, measured (12 Dec, [skill_m1](../results/skill_m1/SUMMARY.md)).** Choosing the turn's plan among containment, balanced, research and the network by rollouts lifts a 4-player team from 21.0% (containment) and 23.8% (network) to 29.7% wins. Fine-tuning the network on 1,094 rollout labels (274 turns) changed nothing measurable.
 * **Measure / train.** REG at PHASE(first action of a turn) with the three advisors' choices as candidates: "which
   style is right now". RBC. The clearest route to a network above its teacher.
 

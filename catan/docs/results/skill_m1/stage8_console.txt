@@ -1,0 +1,70 @@
+scenario-regret: 6955 positions from out/skill/catan_bench_2026121303.tsv, 64 rollouts per candidate, stream 2026121312, continuation balanced, up to 6 candidates + each policy's choice
+rollouts 1,753,536 in 79s = 22080 rollouts/s on 16 threads
+Regret = Q(best) - Q(policy's choice) in win probability of the deciding seat, best picked on the first half of the rollouts and both measured on the second half (unbiased, can be negative); ñ 1 standard error; agree = share choosing the first-half best
+| skill | positions | nn:catan_nn.bin regret | agree | nn:catan_rbc_c_e1.bin regret | agree | nnnv:catan_nn.bin regret | agree | development regret | agree |
+|---|---|---|---|---|---|---|---|---|---|
+| CAT-03 | 1000 | 0.0090 ñ 0.0024 | 0.37 | 0.0088 ñ 0.0024 | 0.37 | 0.0088 ñ 0.0024 | 0.32 | 0.0081 ñ 0.0024 | 0.36 |
+| CAT-04 | 1325 | 0.0149 ñ 0.0025 | 0.46 | 0.0165 ñ 0.0025 | 0.47 | 0.0149 ñ 0.0026 | 0.38 | 0.0175 ñ 0.0026 | 0.42 |
+| CAT-08 | 1000 | 0.0380 ñ 0.0037 | 0.38 | 0.0349 ñ 0.0036 | 0.37 | 0.0388 ñ 0.0037 | 0.35 | 0.0493 ñ 0.0041 | 0.36 |
+| CAT-13 | 1000 | 0.0118 ñ 0.0026 | 0.44 | 0.0068 ñ 0.0025 | 0.43 | 0.0048 ñ 0.0023 | 0.41 | 0.0154 ñ 0.0026 | 0.47 |
+| CAT-17 | 1000 | -0.0042 ñ 0.0015 | 0.39 | -0.0042 ñ 0.0015 | 0.39 | -0.0040 ñ 0.0015 | 0.35 | -0.0023 ñ 0.0015 | 0.46 |
+| CAT-20 | 1000 | 0.0188 ñ 0.0031 | 0.39 | 0.0193 ñ 0.0031 | 0.40 | 0.0166 ñ 0.0032 | 0.26 | 0.0219 ñ 0.0032 | 0.38 |
+| ordinary | 955 | 0.0124 ñ 0.0026 | 0.37 | 0.0116 ñ 0.0025 | 0.37 | 0.0101 ñ 0.0024 | 0.29 | 0.0134 ñ 0.0026 | 0.40 |
+
+skill-table catan, mode mixed, seed 2026121323, 10000 games per player count, players 3,4,5,6; value = ratio (win share x players), ñ 1 standard error
+| policy | 3p | 4p | 5p | 6p | all | decisions/s | deviation from every advisor |
+|---|---|---|---|---|---|---|---|
+| nn:catan_nn.bin | 1.65 ñ 0.01 | 2.04 ñ 0.02 | 2.02 ñ 0.02 | 2.23 ñ 0.03 | 1.99 ñ 0.01 | 62884 | 28.5% of 4,766,836 |
+| nn:catan_rbc_c_e1.bin | 1.50 ñ 0.02 | 1.95 ñ 0.02 | 1.92 ñ 0.02 | 2.16 ñ 0.03 | 1.88 ñ 0.01 | 63946 | 28.3% of 4,769,241 |
+| nnnv:catan_nn.bin | 0.87 ñ 0.01 | 0.94 ñ 0.02 | 0.53 ñ 0.02 | 0.50 ñ 0.02 | 0.71 ñ 0.01 | 63451 | - |
+| development | 1.22 ñ 0.01 | 1.31 ñ 0.02 | 1.16 ñ 0.02 | 1.17 ñ 0.02 | 1.22 ñ 0.01 | - | - |
+Paired differences against nn:catan_nn.bin (same games and seats):
+  nn:catan_rbc_c_e1.bin - nn:catan_nn.bin: -0.103 ñ 0.012 (90% interval -0.124 to -0.083)
+  nnnv:catan_nn.bin - nn:catan_nn.bin: -1.276 ñ 0.013 (90% interval -1.297 to -1.255)
+  development - nn:catan_nn.bin: -0.768 ñ 0.014 (90% interval -0.791 to -0.744)
+skill-table catan, mode vs:balanced, seed 2026121323, 2000 games per player count, players 3,4,5,6; value = ratio (win share x players), ñ 1 standard error
+| policy | 3p | 4p | 5p | 6p | all | decisions/s | deviation from every advisor |
+|---|---|---|---|---|---|---|---|
+| nn:catan_nn.bin vs:balanced | 1.61 ñ 0.03 | 2.17 ñ 0.04 | 1.97 ñ 0.05 | 2.38 ñ 0.07 | 2.03 ñ 0.03 | 64863 | 27.5% of 924,533 |
+| nn:catan_rbc_c_e1.bin vs:balanced | 1.45 ñ 0.03 | 2.06 ñ 0.04 | 1.81 ñ 0.05 | 2.31 ñ 0.07 | 1.91 ñ 0.03 | 61980 | 27.5% of 925,446 |
+Paired differences against nn:catan_nn.bin vs:balanced (same games and seats):
+  nn:catan_rbc_c_e1.bin vs:balanced - nn:catan_nn.bin vs:balanced: -0.123 ñ 0.027 (90% interval -0.167 to -0.078)
+skill-table catan, mode vs:development, seed 2026121323, 2000 games per player count, players 3,4,5,6; value = ratio (win share x players), ñ 1 standard error
+| policy | 3p | 4p | 5p | 6p | all | decisions/s | deviation from every advisor |
+|---|---|---|---|---|---|---|---|
+| nn:catan_nn.bin vs:development | 1.33 ñ 0.03 | 1.72 ñ 0.04 | 1.83 ñ 0.05 | 2.09 ñ 0.06 | 1.74 ñ 0.03 | 61178 | 33.8% of 952,743 |
+| nn:catan_rbc_c_e1.bin vs:development | 1.13 ñ 0.03 | 1.50 ñ 0.04 | 1.77 ñ 0.05 | 1.98 ñ 0.06 | 1.60 ñ 0.02 | 58898 | 33.8% of 952,072 |
+Paired differences against nn:catan_nn.bin vs:development (same games and seats):
+  nn:catan_rbc_c_e1.bin vs:development - nn:catan_nn.bin vs:development: -0.149 ñ 0.028 (90% interval -0.195 to -0.103)
+skill-table catan, mode vs:expansionist, seed 2026121323, 2000 games per player count, players 3,4,5,6; value = ratio (win share x players), ñ 1 standard error
+| policy | 3p | 4p | 5p | 6p | all | decisions/s | deviation from every advisor |
+|---|---|---|---|---|---|---|---|
+| nn:catan_nn.bin vs:expansionist | 1.98 ñ 0.03 | 2.64 ñ 0.04 | 2.28 ñ 0.06 | 2.92 ñ 0.07 | 2.45 ñ 0.03 | 60002 | 25.8% of 927,582 |
+| nn:catan_rbc_c_e1.bin vs:expansionist | 1.82 ñ 0.03 | 2.61 ñ 0.04 | 2.28 ñ 0.06 | 2.87 ñ 0.07 | 2.39 ñ 0.03 | 61385 | 25.6% of 924,989 |
+Paired differences against nn:catan_nn.bin vs:expansionist (same games and seats):
+  nn:catan_rbc_c_e1.bin vs:expansionist - nn:catan_nn.bin vs:expansionist: -0.059 ñ 0.027 (90% interval -0.103 to -0.015)
+skill-table catan, mode vs:nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin, seed 2026121323, 2000 games per player count, players 3,4,5,6; value = ratio (win share x players), ñ 1 standard error
+| policy | 3p | 4p | 5p | 6p | all | decisions/s | deviation from every advisor |
+|---|---|---|---|---|---|---|---|
+| nn:catan_rbc_c_e1.bin vs:nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin | 0.89 ñ 0.03 | 0.90 ñ 0.04 | 0.99 ñ 0.04 | 0.95 ñ 0.05 | 0.93 ñ 0.02 | 60968 | 31.1% of 5,070,767 |
+| nn:catan_nn.bin vs:nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin | 0.98 ñ 0.03 | 1.02 ñ 0.04 | 1.07 ñ 0.05 | 1.04 ñ 0.05 | 1.03 ñ 0.02 | 63013 | 31.3% of 5,017,487 |
+Paired differences against nn:catan_rbc_c_e1.bin vs:nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin (same games and seats):
+  nn:catan_nn.bin vs:nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin - nn:catan_rbc_c_e1.bin vs:nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin: +0.096 ñ 0.024 (90% interval +0.057 to +0.135)
+skill-table outbreak, mode team, seed 2026121323, 4000 games per player count, players 2,3,4,5,6; value = team win %, ñ 1 standard error
+| policy | 2p | 3p | 4p | 5p | 6p | all | decisions/s | deviation from every advisor |
+|---|---|---|---|---|---|---|---|---|
+| nn:outbreak_nn.bin | 73.1 ñ 0.7 | 50.7 ñ 0.8 | 21.1 ñ 0.6 | 7.2 ñ 0.4 | 2.3 ñ 0.2 | 30.8 ñ 0.3 | 14326 | 0.5% of 3,564,045 |
+| nnnv:outbreak_nn.bin | 0.1 ñ 0.0 | 0.0 ñ 0.0 | 0.0 ñ 0.0 | 0.0 ñ 0.0 | 0.0 ñ 0.0 | 0.0 ñ 0.0 | 10204 | - |
+| containment | 71.0 ñ 0.7 | 49.2 ñ 0.8 | 20.6 ñ 0.6 | 7.5 ñ 0.4 | 2.2 ñ 0.2 | 30.1 ñ 0.3 | - | - |
+Paired differences against nn:outbreak_nn.bin (same games and seats):
+  nnnv:outbreak_nn.bin - nn:outbreak_nn.bin: -30.8 pts ñ 0.3 pts (90% interval -31.4 pts to -30.3 pts)
+  containment - nn:outbreak_nn.bin: -0.7 pts ñ 0.2 pts (90% interval -1.1 pts to -0.3 pts)
+skill-table cradle, mode mixed, seed 2026121323, 10000 games per player count, players 3,4,5,6,7; value = ratio (win share x players), ñ 1 standard error
+| policy | 3p | 4p | 5p | 6p | 7p | all | decisions/s | deviation from every advisor |
+|---|---|---|---|---|---|---|---|---|
+| nn:cradle_nn.bin | 2.40 ñ 0.01 | 2.63 ñ 0.02 | 2.83 ñ 0.02 | 2.95 ñ 0.03 | 3.18 ñ 0.03 | 2.80 ñ 0.01 | 50492 | 40.9% of 1,221,782 |
+| nnnv:cradle_nn.bin | 2.45 ñ 0.01 | 2.70 ñ 0.02 | 2.90 ñ 0.02 | 2.97 ñ 0.03 | 3.10 ñ 0.03 | 2.82 ñ 0.01 | 51592 | - |
+| industrial | 1.23 ñ 0.01 | 1.25 ñ 0.02 | 1.20 ñ 0.02 | 1.25 ñ 0.02 | 1.23 ñ 0.03 | 1.23 ñ 0.01 | - | - |
+Paired differences against nn:cradle_nn.bin (same games and seats):
+  nnnv:cradle_nn.bin - nn:cradle_nn.bin: +0.024 ñ 0.011 (90% interval +0.006 to +0.041)
+  industrial - nn:cradle_nn.bin: -1.569 ñ 0.014 (90% interval -1.591 to -1.547)

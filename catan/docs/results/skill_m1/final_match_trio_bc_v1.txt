@@ -1,0 +1,18 @@
+games 2000: individual winner 62.3%, collective defeat 37.8%, truncated 0.0%  (19.0 games/s)
+  defeat by Cubes: 6.5%
+  defeat by Outbreaks: 24.3%
+  defeat by PlayerDeck: 7.0%
+match rules: CATAN games started 1/2/3: 4.2% / 16.7% / 79.1%, CATAN wins per match 2.14, first CATAN game won (10 VP) at match turn 49.4; cures done at turn 98.8
+means: CATAN turns 108.4, primary turns 107.8, actions 1239, outbreaks 4.65, highest VP 7.2
+economy: dice income 101.8/game, industry cards 174.8/game = 171.7% of dice income; industry rolls 306.5/game, successes lost to an empty bank 0.11/game (in 2.8% of games)
+cures: 3.25/game, by science 79.6% (conventional 0.66, science 2.58); games with a science cure 93.9%, first science cure at CATAN turn 51.3; all cured 62.3%; science sets after every cure 0.17/game
+Cradle: completed in 73.9% of games (at CATAN turn 112.2); of collective defeats, 30.9% after Cradle was complete; Cradle winner = overall winner in 38.4% of won games
+  3 players: 500 games, winner 65.0%, collective defeat 35.0%, truncated 0.0%, turns 110.4, industry/dice 176.7%
+  4 players: 500 games, winner 67.0%, collective defeat 33.0%, truncated 0.0%, turns 113.4, industry/dice 206.8%
+  5 players: 500 games, winner 57.0%, collective defeat 43.0%, truncated 0.0%, turns 107.3, industry/dice 149.2%
+  6 players: 500 games, winner 60.0%, collective defeat 40.0%, truncated 0.0%, turns 102.4, industry/dice 160.3%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_bc_v1.bin@self-interested   2500     20.0% +/- 0.8       1.40x          16.5%     0.97x      6.0         46.1       44.8
+  nn:nets/skill/trio_bc_v1.bin@opportunistic   2000     13.5% +/- 0.8       1.12x          15.8%     1.10x      4.8         34.3       45.0
+  nn:nets/skill/trio_bc_v1.bin@pragmatic   2500     12.9% +/- 0.7       0.92x          18.0%     1.09x      5.3         38.9       46.0
+  nn:nets/skill/trio_bc_v1.bin@altruistic   2000      7.8% +/- 0.6       0.52x          15.3%     0.86x      5.2         34.2       45.7

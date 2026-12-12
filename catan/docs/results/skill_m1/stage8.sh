@@ -21,4 +21,8 @@ $C skill-table --game cradle --policies nn:$SA/cradle_nn.bin,nnnv:$SA/cradle_nn.
   $C trio-batch --match 3 --games 2000 --players 3-6 --seed $S
   echo; echo "== trio-batch --match 3, 2,000 matches 3-6p, seed $S, every seat plain shipped networks"
   $C trio-batch --match 3 --games 2000 --players 3-6 --seed $S --policies "plain:catnn:$SA/catan_nn.bin+nn:$SA/outbreak_nn.bin|nn:$SA/cradle_nn.bin"
+  echo; echo "== trio-batch --match 3, 2,000 matches 3-6p, seed $S, every seat the trio network trio_bc_v1 (side agent, votes on)"
+  $C trio-batch --match 3 --games 2000 --players 3-6 --seed $S --policies "nn:$N/trio_bc_v1.bin"
+  echo; echo "== trio-batch --match 3, 2,000 matches 3-6p, seed $S, every seat the trio network trio_bc_noadv_v1 (trained without votes)"
+  $C trio-batch --match 3 --games 2000 --players 3-6 --seed $S --policies "nn:$N/trio_bc_noadv_v1.bin"
 } > $D/final_match.txt 2>&1

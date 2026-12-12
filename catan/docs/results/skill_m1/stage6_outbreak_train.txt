@@ -1,0 +1,11 @@
+outbreak-skill-train: 400 label games (3,4,5 players), seed 2026121301, stream 2026121311, 64 rollouts per plan, 3136s
+  turns 8,268; kept (best beats second at 90%) 274 = 3.3%; best plan in kept turns: containment 4.4%, balanced 22.6%, research 67.9%, nn:outbreak_nn.bin 5.1%; kept turns whose best plan is not the network's 260
+  1,094 labelled decisions, 75,940 retention decisions (the network's own)
+  variant a: vote dropout 0.25, lr 3E-05, retention 4:1, 3 epochs
+  epoch 1: labelled cross-entropy 4.996 agreement 41.6% | retention cross-entropy 0.477 agreement 89.3% -> nets/skill/outbreak_rbc_a_e1.bin [3137s]
+  epoch 2: labelled cross-entropy 4.416 agreement 42.0% | retention cross-entropy 0.426 agreement 89.8% -> nets/skill/outbreak_rbc_a_e2.bin [3137s]
+  epoch 3: labelled cross-entropy 3.925 agreement 42.3% | retention cross-entropy 0.397 agreement 89.4% -> nets/skill/outbreak_rbc_a_e3.bin [3137s]
+  variant b: vote dropout 0.50, lr 3E-05, retention 4:1, 3 epochs
+  epoch 1: labelled cross-entropy 4.741 agreement 35.2% | retention cross-entropy 0.950 agreement 77.3% -> nets/skill/outbreak_rbc_b_e1.bin [3138s]
+  epoch 2: labelled cross-entropy 4.174 agreement 36.0% | retention cross-entropy 0.854 agreement 79.8% -> nets/skill/outbreak_rbc_b_e2.bin [3138s]
+  epoch 3: labelled cross-entropy 3.726 agreement 36.8% | retention cross-entropy 0.715 agreement 81.4% -> nets/skill/outbreak_rbc_b_e3.bin [3138s]

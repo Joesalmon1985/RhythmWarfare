@@ -1,0 +1,18 @@
+games 2000: individual winner 62.3%, collective defeat 37.8%, truncated 0.0%  (17.6 games/s)
+  defeat by Cubes: 6.5%
+  defeat by Outbreaks: 22.8%
+  defeat by PlayerDeck: 8.5%
+match rules: CATAN games started 1/2/3: 5.8% / 23.4% / 70.9%, CATAN wins per match 2.01, first CATAN game won (10 VP) at match turn 52.9; cures done at turn 99.9
+means: CATAN turns 110.1, primary turns 109.5, actions 1404, outbreaks 4.61, highest VP 6.8
+economy: dice income 98.5/game, industry cards 177.4/game = 180.1% of dice income; industry rolls 311.3/game, successes lost to an empty bank 0.03/game (in 1.6% of games)
+cures: 3.25/game, by science 78.8% (conventional 0.69, science 2.57); games with a science cure 94.3%, first science cure at CATAN turn 51.9; all cured 62.3%; science sets after every cure 0.17/game
+Cradle: completed in 75.9% of games (at CATAN turn 112.2); of collective defeats, 36.0% after Cradle was complete; Cradle winner = overall winner in 37.6% of won games
+  3 players: 500 games, winner 60.6%, collective defeat 39.4%, truncated 0.0%, turns 110.5, industry/dice 197.1%
+  4 players: 500 games, winner 64.0%, collective defeat 36.0%, truncated 0.0%, turns 115.2, industry/dice 225.4%
+  5 players: 500 games, winner 58.8%, collective defeat 41.2%, truncated 0.0%, turns 110.7, industry/dice 161.7%
+  6 players: 500 games, winner 65.6%, collective defeat 34.4%, truncated 0.0%, turns 104.0, industry/dice 147.8%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_bc_noadv_v1.bin@self-interested   2500     18.1% +/- 0.8       1.28x          17.2%     0.99x      5.5         46.5       45.6
+  nn:nets/skill/trio_bc_noadv_v1.bin@opportunistic   2000     14.0% +/- 0.8       1.13x          16.6%     1.11x      4.6         35.2       46.1
+  nn:nets/skill/trio_bc_noadv_v1.bin@pragmatic   2500     13.8% +/- 0.7       0.99x          19.0%     1.12x      5.0         39.4       46.5
+  nn:nets/skill/trio_bc_noadv_v1.bin@altruistic   2000      8.4% +/- 0.6       0.57x          14.2%     0.78x      4.9         34.8       45.3
