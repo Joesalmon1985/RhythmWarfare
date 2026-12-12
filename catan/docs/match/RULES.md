@@ -6,7 +6,28 @@ Switch: `TrioConfig.CatanGames` (default 1 = the original three-game rules, unch
 `TrioConfig.WithMatchRules(n)` sets `CatanGames = n` and a Cradle round every 6th primary turn.
 In the CLI, add `--match 3` to `trio-batch` or `trio-validate`; `trio-validate --combined "..."` adds CATAN + Outbreak settings.
 
-## Match rules version 3 (default since 12 Dec 2026, owner request)
+## Match rules version 4 (default since 12 Dec 2026): version 3 tuned against the trained team
+
+Version 3's two links (below) with harder Outbreak numbers, set so that the **trained trio network team survives about
+half its matches** (owner decision). Version 3 stays available (`MatchRules=3`) and is the version its saved matches
+replay with.
+
+| players | infection track | surges | cards per cure | outbreak limit | cubes per strain | hand limit |
+|---|---|---|---|---|---|---|
+| 3 | 5,5,5,6,6,7,7 | 8 | 6 | 6 | 16 | 6 |
+| 4 | 5,5,5,6,6,7,7 | 8 | 6 | 6 | 15 | 6 |
+| 5 | 6,6,6,7,7,8,8 | 8 | 6 | 6 | 16 | 7 |
+| 6 | 6,6,6,7,7,8,8 | 8 | 6 | 6 | 15 | 7 |
+
+A fifth disease was not needed. Under these numbers an Outbreak game can be lost during setup (the initial
+infections run a strain out); the match then ends at once as a collective defeat.
+
+Calibration (`docs/results/match_m3/grid_net.txt`, `v4_ppo2_check.txt`; fresh-seed result in
+`docs/results/trio_v3/final_team.txt`, seed 2026122003, 2,000 matches per player count), every seat the final network:
+collective defeat **49.0% / 47.7% / 43.8% / 55.7%** at 3-6 players. Under the same rules the tendency AIs and the
+behaviour-cloned network lose 99-100% of matches: the version 4 numbers are only survivable with trained play.
+
+## Match rules version 3 (12 Dec 2026, owner request)
 
 Two new links between the games, and harder Outbreak numbers to match them:
 

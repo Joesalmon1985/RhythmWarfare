@@ -1,0 +1,49 @@
+== phase 3 (league) network trio_v4_ppo3f, match rules v4, fresh seeds 2026122003 (team) / 2026122004 (head to head)
+-- team, 3 players, 2,000 matches
+games 2000: individual winner 46.9%, collective defeat 53.1%, truncated 0.0%  (22.0 games/s)
+match rules: CATAN games started 1/2/3: 30.4% / 39.4% / 30.2%, CATAN wins per match 1.31, first CATAN game won (10 VP) at match turn 70.4; cures done at turn 101.9
+-- team, 4 players, 2,000 matches
+games 2000: individual winner 50.1%, collective defeat 49.9%, truncated 0.0%  (21.3 games/s)
+match rules: CATAN games started 1/2/3: 41.4% / 50.4% / 8.3%, CATAN wins per match 0.97, first CATAN game won (10 VP) at match turn 78.1; cures done at turn 91.3
+-- team, 5 players, 2,000 matches
+games 2000: individual winner 55.6%, collective defeat 44.5%, truncated 0.0%  (14.8 games/s)
+match rules: CATAN games started 1/2/3: 32.8% / 55.1% / 12.2%, CATAN wins per match 1.12, first CATAN game won (10 VP) at match turn 75.3; cures done at turn 88.3
+-- team, 6 players, 2,000 matches
+games 2000: individual winner 45.2%, collective defeat 54.9%, truncated 0.0%  (14.7 games/s)
+match rules: CATAN games started 1/2/3: 49.5% / 46.1% / 4.4%, CATAN wins per match 0.81, first CATAN game won (10 VP) at match turn 79.9; cures done at turn 82.8
+-- ppo3f vs ppo2 alternating seats, 4 players, 2,000 matches
+games 2000: individual winner 52.0%, collective defeat 48.1%, truncated 0.0%  (21.2 games/s)
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v4_ppo2.bin@self-interested   1334     15.1% +/- 1.0       1.16x          15.1%     1.09x      4.2         35.7       38.6
+  nn:nets/skill/trio_v4_ppo3f.bin@self-interested   1334     13.7% +/- 0.9       1.05x          14.6%     1.06x      4.3         36.3       38.5
+  nn:nets/skill/trio_v4_ppo2.bin@pragmatic   1334     13.5% +/- 0.9       1.06x          13.4%     0.99x      4.0         30.7       37.6
+  nn:nets/skill/trio_v4_ppo2.bin@altruistic   1332     12.8% +/- 0.9       0.97x          13.7%     0.97x      4.1         28.8       37.8
+  nn:nets/skill/trio_v4_ppo3f.bin@pragmatic   1333     12.2% +/- 0.9       0.94x          13.5%     0.97x      4.1         31.8       37.6
+  nn:nets/skill/trio_v4_ppo3f.bin@altruistic   1333     10.6% +/- 0.8       0.82x          13.1%     0.94x      4.0         29.1       37.5
+-- ppo3f vs trio_v3_ppo1 alternating seats, 4 players, 2,000 matches
+games 2000: individual winner 47.6%, collective defeat 52.4%, truncated 0.0%  (22.2 games/s)
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v3_ppo1.bin@self-interested   1334     20.5% +/- 1.1       1.72x          15.8%     1.19x      4.7         33.1       37.5
+  nn:nets/skill/trio_v3_ppo1.bin@pragmatic   1334     13.2% +/- 0.9       1.12x          14.5%     1.13x      4.4         27.7       36.2
+  nn:nets/skill/trio_v3_ppo1.bin@altruistic   1332     11.5% +/- 0.9       0.96x          13.1%     1.01x      4.1         24.2       36.1
+  nn:nets/skill/trio_v4_ppo3f.bin@self-interested   1334     10.4% +/- 0.8       0.89x           9.3%     0.71x      4.4         35.2       35.4
+  nn:nets/skill/trio_v4_ppo3f.bin@altruistic   1333      8.0% +/- 0.7       0.67x          11.9%     0.91x      4.1         29.0       35.6
+  nn:nets/skill/trio_v4_ppo3f.bin@pragmatic   1333      7.8% +/- 0.7       0.65x          13.9%     1.07x      4.2         31.3       35.6
+-- ppo3f vs ppo2 alternating seats, 6 players, 2,000 matches
+games 2000: individual winner 47.6%, collective defeat 52.4%, truncated 0.0%  (13.4 games/s)
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v4_ppo3f.bin@pragmatic   2000      9.4% +/- 0.7       1.18x           9.0%     1.12x      4.0         19.8       34.3
+  nn:nets/skill/trio_v4_ppo3f.bin@self-interested   2000      8.2% +/- 0.6       1.03x           8.1%     1.02x      4.0         21.3       34.2
+  nn:nets/skill/trio_v4_ppo3f.bin@altruistic   2000      8.0% +/- 0.6       1.01x           7.7%     0.96x      3.9         18.2       34.1
+  nn:nets/skill/trio_v4_ppo2.bin@altruistic   2000      7.6% +/- 0.6       0.96x           8.2%     1.03x      3.9         17.3       34.0
+  nn:nets/skill/trio_v4_ppo2.bin@self-interested   2000      7.6% +/- 0.6       0.95x           9.2%     1.15x      4.0         21.6       34.4
+  nn:nets/skill/trio_v4_ppo2.bin@pragmatic   2000      7.0% +/- 0.6       0.88x           5.8%     0.72x      3.9         18.4       33.5
+-- ppo3f vs trio_v3_ppo1 alternating seats, 6 players, 2,000 matches
+games 2000: individual winner 43.0%, collective defeat 57.1%, truncated 0.0%  (14.5 games/s)
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_v3_ppo1.bin@self-interested   2000     12.7% +/- 0.7       1.77x           8.6%     1.18x      4.2         19.9       32.2
+  nn:nets/skill/trio_v3_ppo1.bin@pragmatic   2000      9.1% +/- 0.6       1.27x           6.7%     0.93x      4.1         16.8       31.2
+  nn:nets/skill/trio_v3_ppo1.bin@altruistic   2000      7.0% +/- 0.6       0.98x           7.3%     1.01x      3.9         15.1       32.1
+  nn:nets/skill/trio_v4_ppo3f.bin@pragmatic   2000      5.1% +/- 0.5       0.71x           7.7%     1.06x      3.9         19.0       31.8
+  nn:nets/skill/trio_v4_ppo3f.bin@self-interested   2000      5.0% +/- 0.5       0.69x           5.7%     0.78x      4.0         20.2       31.1
+  nn:nets/skill/trio_v4_ppo3f.bin@altruistic   2000      4.2% +/- 0.4       0.59x           7.5%     1.04x      3.8         17.5       32.0
