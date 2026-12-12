@@ -472,6 +472,7 @@ public sealed class TrioViewer : MonoBehaviour
         if (GUILayout.Button("CATAN + Outbreak", GUILayout.Width(160 * ui))) GameSwitch.Show(GameSwitch.Combined);
         if (GUILayout.Button("Cradle", GUILayout.Width(100 * ui))) GameSwitch.Show(GameSwitch.Cradle);
         if (GUILayout.Button("3D world", GUILayout.Width(110 * ui))) GameSwitch.Show(GameSwitch.World);
+        if (GUILayout.Button("Watch (3D island)", GUILayout.Width(160 * ui))) GameSwitch.Show(GameSwitch.Watch);
         GUILayout.EndHorizontal();
         GUILayout.Label("Three games at one table. Each turn you play CATAN; between turns everyone drafts a Cradle card at the same time, " +
                         "and the healers take Outbreak turns. The links: your Cradle production rolls for extra CATAN cards each turn (industry), " +
