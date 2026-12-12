@@ -1,0 +1,10 @@
+scenario-mine: 3000 games, seed 2026121301, 4p, pool nn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin,balanced,development,expansionist, 8.1s
+  CAT-03: found 56491 (18.83 per game), kept 3000 as primary tag
+  CAT-04: found 51879 (17.29 per game), kept 3000 as primary tag
+  CAT-08: found 48000 (16.00 per game), kept 3000 as primary tag
+  CAT-13: found 34542 (11.51 per game), kept 3000 as primary tag
+  CAT-17: found 303373 (101.12 per game), kept 3000 as primary tag
+  CAT-20: found 29428 (9.81 per game), kept 3000 as primary tag
+  wrote 18000 scenarios to out/skill/catan_train_all.tsv
+  CAT-20: found 59241 (9.87 per game), kept 9000 as primary tag
+  wrote 54000 scenarios to out/skill/catan_train_all2.tsv

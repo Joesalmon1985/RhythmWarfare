@@ -1,0 +1,6 @@
+skill-train: 6398 labelled decisions (CAT-04 1159, CAT-08 1904, CAT-13 1770, CAT-20 1565), 0 skipped
+  47714 retention decisions from 400 games (frozen network), vote dropout 0.25, 3s
+  epoch 1: labelled cross-entropy 3.895 agreement 51.4% | retention cross-entropy 0.751 agreement 84.4% -> nets/skill/catan_rbc_a_e1.bin [4s]
+  epoch 2: labelled cross-entropy 2.686 agreement 53.1% | retention cross-entropy 0.903 agreement 76.3% -> nets/skill/catan_rbc_a_e2.bin [5s]
+  epoch 3: labelled cross-entropy 2.215 agreement 53.0% | retention cross-entropy 0.918 agreement 76.0% -> nets/skill/catan_rbc_a_e3.bin [6s]
+  epoch 4: labelled cross-entropy 1.970 agreement 53.6% | retention cross-entropy 0.931 agreement 76.0% -> nets/skill/catan_rbc_a_e4.bin [8s]

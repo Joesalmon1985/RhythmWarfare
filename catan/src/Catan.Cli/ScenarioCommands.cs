@@ -125,13 +125,19 @@ public static class ScenarioCommands
             var q = CatanScen.Evaluate(s, acts, src, R, stream, cont, threads);
             rollouts += (long)acts.Count * R;
             int best = q.Best();
+            // Unbiased regret: the best candidate is picked on the first half of the rollout seeds and the regret is
+            // measured on the second half (picking and scoring on the same rollouts overstates regret).
+            int h = R / 2;
+            int bestA = 0;
+            for (int c = 1; c < acts.Count; c++) if (q.Wins[c].Take(h).Sum() > q.Wins[bestA].Take(h).Sum()) bestA = c;
+            double QB(int c) => q.Wins[c].Skip(h).Average();
             foreach (var t in s.Tags.Split('|'))
                 foreach (var p in pols)
                 {
                     int c = acts.IndexOf(choice[p]);
                     if (!regret[p].ContainsKey(t)) { regret[p][t] = new List<double>(); agree[p][t] = new List<double>(); }
-                    regret[p][t].Add(q.Q(best) - q.Q(c));
-                    agree[p][t].Add(q.Q(c) >= q.Q(best) - 1e-12 ? 1 : 0);
+                    regret[p][t].Add(QB(bestA) - QB(c));
+                    agree[p][t].Add(c == bestA ? 1 : 0);
                 }
             if (labels.Length > 0)
             {
@@ -151,7 +157,7 @@ public static class ScenarioCommands
         sb.AppendLine($"rollouts {rollouts:N0} in {sw.Elapsed.TotalSeconds:0}s = {rollouts / Math.Max(1, sw.Elapsed.TotalSeconds):0} rollouts/s on {threads} threads");
         if (labels.Length > 0) sb.AppendLine($"labels: {kept} of {pick.Count} kept (best beats second, paired, 90%) -> {labels}");
         var tags = regret[pols[0]].Keys.OrderBy(k => k).ToList();
-        sb.AppendLine("Regret = Q(best candidate) - Q(policy's choice), win probability of the deciding seat; ± 1 standard error; agree = share whose choice has the best win rate (ties count)");
+        sb.AppendLine("Regret = Q(best) - Q(policy's choice) in win probability of the deciding seat, best picked on the first half of the rollouts and both measured on the second half (unbiased, can be negative); ± 1 standard error; agree = share choosing the first-half best");
         sb.AppendLine("| skill | positions | " + string.Join(" | ", pols.Select(p => SkillTable.Label(p) + " regret | agree")) + " |");
         sb.AppendLine("|---|---|" + string.Concat(pols.Select(_ => "---|---|")));
         foreach (var t in tags)
@@ -175,6 +181,8 @@ public static class ScenarioCommands
         int threads = o.Int("threads", Environment.ProcessorCount), first = o.Int("first", 0);
         ulong seed = o.ULong("seed", 2026121322), stream = o.ULong("stream", 2026121312);
         string net = o.Get("net", ""), cont = o.Get("cont", "balanced");
+        double z = double.Parse(o.Get("switch-z", "0"), CultureInfo.InvariantCulture);
+        if (cont.StartsWith("nn:")) NeuralPolicy.LoadShared(cont.Substring(3));
         var tags = o.Get("tags", string.Join(",", CatanScen.Skills)).Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         var shared = NeuralPolicy.LoadShared(net);
         var res = new GateGame[pairs];
@@ -188,8 +196,8 @@ public static class ScenarioCommands
             for (int j = 1; j < players; j++) pols[(seat + j) % players] = Opp[(i + j) % Opp.Length];
             var t0 = Stopwatch.StartNew();
             var r = new GateGame();
-            var (wb, vb, _, _, _) = PlayGate(players, gs, seat, pols, shared, false, null, cont, maxCand, R, stream);
-            var (wa, va, tg, ch, dc) = PlayGate(players, gs, seat, pols, shared, true, tags, cont, maxCand, R, stream);
+            var (wb, vb, _, _, _) = PlayGate(players, gs, seat, pols, shared, false, null, cont, maxCand, R, stream, z);
+            var (wa, va, tg, ch, dc) = PlayGate(players, gs, seat, pols, shared, true, tags, cont, maxCand, R, stream, z);
             r.WinA = wa; r.WinB = wb; r.VpA = va; r.VpB = vb; r.Tagged = tg; r.Changed = ch; r.Decisions = dc; r.Seconds = t0.Elapsed.TotalSeconds;
             res[k] = r;
             int d = Interlocked.Increment(ref done);
@@ -198,7 +206,7 @@ public static class ScenarioCommands
         var diff = res.Select(x => x.WinA - x.WinB).ToList();
         double m = SkillTable.Mean(diff), se = SkillTable.Se(diff);
         var sb = new StringBuilder();
-        sb.AppendLine($"skill-gate catan: {pairs} pairs (games {first}..{first + pairs - 1}), {players}p, seed {seed}, rollout stream {stream}, continuation {cont}, up to {maxCand} candidates x {R} rollouts");
+        sb.AppendLine($"skill-gate catan: {pairs} pairs (games {first}..{first + pairs - 1}), {players}p, seed {seed}, rollout stream {stream}, continuation {cont}, up to {maxCand} candidates x {R} rollouts, switch {(z > 0 ? "only when best beats the network's choice at z=" + F(z, "0.00") : "to the best estimate")}");
         sb.AppendLine($"  tags used: {string.Join(",", tags.OrderBy(x => x))}; base = {SkillTable.Label("nn:" + net)} in one seat (rotating), others from {string.Join("/", Opp)}");
         sb.AppendLine($"  rollout player win rate {F(res.Average(x => x.WinA))} ± {F(SkillTable.Se(res.Select(x => x.WinA).ToList()))}; base {F(res.Average(x => x.WinB))} ± {F(SkillTable.Se(res.Select(x => x.WinB).ToList()))}");
         sb.AppendLine($"  paired difference {F(m)} ± {F(se)} (90% interval {F(m - 1.645 * se)} to {F(m + 1.645 * se)}) -> {(m - 1.645 * se > 0 ? "GO" : m > 0 ? "UNCLEAR" : "NO-GO")}");
@@ -212,7 +220,7 @@ public static class ScenarioCommands
     /// <summary>One gate game. The network seat either plays the network everywhere (rollout=false) or, at decisions whose
     /// detector tags intersect <paramref name="tags"/>, the best candidate by rollout value.</summary>
     static (double win, double vp, int tagged, int changed, int decisions) PlayGate(int players, ulong gs, int seat, string[] pols, PolicyNetwork shared,
-        bool rollout, HashSet<string>? tags, string cont, int maxCand, int R, ulong stream)
+        bool rollout, HashSet<string>? tags, string cont, int maxCand, int R, ulong stream, double z)
     {
         var g = new Game(CatanScen.Config(players, gs));
         var seats = new IPolicy[players];
@@ -249,7 +257,10 @@ public static class ScenarioCommands
                     if (acts.Count >= 2)
                     {
                         var q = CatanScen.Evaluate(s, acts, src, R, stream, cont, 1);
-                        var b = acts[q.Best()];
+                        int bi = q.Best();
+                        // With z > 0 the network's choice (index 0) is kept unless the best beats it by a paired test.
+                        if (bi != 0 && z > 0) { var (dm, dse) = q.Diff(bi, 0); if (dm - z * dse <= 0) bi = 0; }
+                        var b = acts[bi];
                         if (!b.Equals(a)) { changed++; a = b; }
                     }
                 }
