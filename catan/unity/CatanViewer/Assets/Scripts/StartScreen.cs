@@ -24,7 +24,8 @@ public static class StartScreen
         if (GUILayout.Button("3D world", GUILayout.Width(140 * ui))) GameSwitch.Show(GameSwitch.World);
         if (GUILayout.Button("Cradle", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Cradle);
         if (GUILayout.Button("All three", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Trio);
-        if (GUILayout.Button("Watch (3D)", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Watch);
+        if (GUILayout.Button("Watch (3D)", GUILayout.Width(120 * ui))) { WatchViewer.OpenAsFaction = false; GameSwitch.Show(GameSwitch.Watch); }
+        if (GUILayout.Button("Play in the world", GUILayout.Width(150 * ui))) { WatchViewer.OpenAsFaction = true; GameSwitch.Show(GameSwitch.Watch); }
         GUILayout.EndHorizontal();
         GUILayout.Label("Choose how to use the viewer.", st.Label);
         GUILayout.Space(10 * ui);

@@ -245,6 +245,33 @@ namespace Trio
             return Game.IsLegal(a) ? a : (TAction?)null;
         }
 
+        /// <summary>
+        /// The adviser's best <paramref name="k"/> options for the deciding seat with their probability, best first (a
+        /// trio network ranks every legal option; a heuristic gives its one pick at 100%). Trade proposals, which the
+        /// viewers do not offer a person, are left out.
+        /// </summary>
+        public List<(TAction Action, double P)> Rank(string policy, int k, out string explanation)
+        {
+            explanation = null;
+            var list = new List<(TAction, double)>();
+            if (Game.IsOver) return list;
+            int p = Game.CurrentPlayer;
+            var pol = TrioPolicyFactory.Create(policy);
+            pol.Reset(p, Game.N, TrioRunner.SeatSeed(Config.Seed, p));
+            var legal = Legal().ToList();
+            var a = pol.Choose(new TrioObservation(Game, p), legal, out explanation);
+            if (pol is NeuralTrioPolicy nn && nn.LastRanking.Count > 0)
+            {
+                foreach (var (act, pr) in nn.LastRanking)
+                {
+                    if (list.Count >= k) break;
+                    if (legal.Contains(act) && !(act.Kind == TKind.Combined && act.C.Kind == CKind.Catan && act.C.C.Type == CAT.ActionType.ProposeTrade)) list.Add((act, pr));
+                }
+            }
+            else if (legal.Contains(a)) list.Add((a, 1.0));
+            return list;
+        }
+
         /// <summary>One line per AI match (3-6 players, gamesPerCount each): seed, players, result, turns, actions and
         /// final state hash, for comparing runtimes (Unity's Mono, .NET).</summary>
         public static string DeterminismReport(int gamesPerCount, ulong seed, string[] pool = null, string cradleSet = "")

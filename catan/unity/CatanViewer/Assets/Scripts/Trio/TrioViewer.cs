@@ -60,6 +60,8 @@ public sealed class TrioViewer : MonoBehaviour
     public int SelectedDistrict = -1, SelectedCard = -1;
     public TAction? Advice;
     public string AdviceText;
+    /// <summary>The adviser's top three (best first) with probabilities, when the adviser is the trained network.</summary>
+    public List<(TAction Action, double P)> AdviceRank = new List<(TAction, double)>();
     private TAction? _clicked;          // a person's click, applied in the next Update (the GUI layout must not change mid-pass)
     private Overlay? _autoFrom;         // the overlay to return to after a Cradle decision switched to the Cradle overlay
     private float _carry;
@@ -191,7 +193,7 @@ public sealed class TrioViewer : MonoBehaviour
         if (Session.HasHuman)
             while (target > 0 && !Session.IsHuman(Session.Actors[target])) target--;
         Session.Rewind(target);
-        Paused = true; Advice = null; AdviceText = null; SelectedCard = -1;
+        Paused = true; Advice = null; AdviceText = null; AdviceRank.Clear(); SelectedCard = -1;
     }
 
     /// <summary>What a click on an action button does: the action is applied in the next Update.</summary>
@@ -202,7 +204,7 @@ public sealed class TrioViewer : MonoBehaviour
     {
         bool ok = Session != null && Session.ApplyHuman(a);
         if (!ok) Status = "That action is not legal now.";
-        else { Advice = null; AdviceText = null; Status = ""; SelectedCard = -1; }
+        else { Advice = null; AdviceText = null; AdviceRank.Clear(); Status = ""; SelectedCard = -1; }
         return ok;
     }
 
@@ -212,11 +214,17 @@ public sealed class TrioViewer : MonoBehaviour
         try
         {
             string who = HasNetwork ? "The trained AI" : "The pragmatic AI";
-            var a = Session.Suggest(HasNetwork ? PolicyFor(Trained, 0) : "pragmatic", out string why);
-            bool offered = a.HasValue && Session.Legal().Contains(a.Value);
-            Advice = offered ? a : null;
-            AdviceText = offered ? $"{who} suggests: {Session.ActionText(a.Value)}" + (why != null ? $"  ({Format(why)})" : "")
-                                 : $"{who} would propose a trade to another player, which this screen does not offer; choose yourself.";
+            AdviceRank = Session.Rank(HasNetwork ? PolicyFor(Trained, Session.Game.CurrentPlayer) : "pragmatic", 3, out string why);
+            bool offered = AdviceRank.Count > 0;
+            Advice = offered ? AdviceRank[0].Action : (TAction?)null;
+            if (!offered) AdviceText = $"{who} would propose a trade to another player, which this screen does not offer; choose yourself.";
+            else if (AdviceRank.Count == 1) AdviceText = $"{who} suggests: {Session.ActionText(AdviceRank[0].Action)}" + (why != null ? $"  ({Format(why)})" : "");
+            else
+            {
+                AdviceText = $"{who} would pick: " + string.Join("   ", AdviceRank.Select((x, i) => $"{(i == 0 ? "★" : "★" + (i + 1))} {Session.ActionText(x.Action)} ({x.P * 100:0}%)"));
+                int at = why?.IndexOf("survival estimate") ?? -1;
+                if (at >= 0) AdviceText += "   ·  " + why.Substring(at).TrimEnd(']', ' ');
+            }
         }
         catch (Exception e) { AdviceText = "No suggestion: " + e.Message; }
     }
@@ -472,7 +480,8 @@ public sealed class TrioViewer : MonoBehaviour
         if (GUILayout.Button("CATAN + Outbreak", GUILayout.Width(160 * ui))) GameSwitch.Show(GameSwitch.Combined);
         if (GUILayout.Button("Cradle", GUILayout.Width(100 * ui))) GameSwitch.Show(GameSwitch.Cradle);
         if (GUILayout.Button("3D world", GUILayout.Width(110 * ui))) GameSwitch.Show(GameSwitch.World);
-        if (GUILayout.Button("Watch (3D island)", GUILayout.Width(160 * ui))) GameSwitch.Show(GameSwitch.Watch);
+        if (GUILayout.Button("Watch (3D island)", GUILayout.Width(160 * ui))) { WatchViewer.OpenAsFaction = false; GameSwitch.Show(GameSwitch.Watch); }
+        if (GUILayout.Button("Play in the world", GUILayout.Width(150 * ui))) { WatchViewer.OpenAsFaction = true; GameSwitch.Show(GameSwitch.Watch); }
         GUILayout.EndHorizontal();
         GUILayout.Label("Three games at one table. Each turn you play CATAN; between turns everyone drafts a Cradle card at the same time, " +
                         "and the healers take Outbreak turns. The links: your Cradle production rolls for extra CATAN cards each turn (industry), " +
@@ -845,7 +854,9 @@ public sealed class TrioViewer : MonoBehaviour
 
     private void Button(string label, TAction a, float width)
     {
+        int rank = AdviceRank.FindIndex(x => x.Action.Equals(a));
         if (Advice.HasValue && Advice.Value.Equals(a)) label = "★ " + label;
+        else if (rank > 0) label = $"★{rank + 1} " + label;
         if (GUILayout.Button(label, GUILayout.Width(width))) Click(a);
     }
 

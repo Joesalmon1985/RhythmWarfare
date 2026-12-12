@@ -14,10 +14,16 @@ using UnityEngine;
 /// chooses what to show; a free camera and a follow camera are a key away. Public information only, with a reveal
 /// toggle. All rules stay in the engine: this class steps a TrioSession and draws what the world library derives.
 ///
-/// Keys: Space pause, + / - speed, Right step, Left back, Home start, End finish, Tab director, F free camera,
-/// 1-6 follow a player, R reveal, P players panel, S save replay, H help, Esc menu.
+/// A faction in the world (play mode 4, <see cref="TrioGuide"/>): one seat is yours; the adviser (the trained network)
+/// plays its routine decisions, and now and then, when a decision matters, the world waits while you choose: the options
+/// stand as numbered beams of light where they would happen, with the adviser's pick in gold.
+///
+/// Keys: Space pause, + / - speed, Right step, Left back, Home start, End finish (a faction: on to the next question),
+/// Tab director, F free camera, 1-6 follow a player (a faction with a question open: 1-3 answer, Enter the adviser's
+/// pick), R reveal, P players panel, S save replay, H help, Esc menu.
 /// Free camera: W A S D move, Q E turn, mouse wheel zoom, right mouse drag look.
-/// Command line: -game watch [-replay file | -live players] [-seed n] [-replays folder] [-selftest folder]
+/// Command line: -game watch [-replay file | -live players | -faction players [-seat n] [-questions rare|some|often]]
+/// [-seed n] [-replays folder] [-selftest folder]
 /// </summary>
 public sealed class WatchViewer : MonoBehaviour
 {
@@ -48,11 +54,21 @@ public sealed class WatchViewer : MonoBehaviour
     private Vector2 _scroll;
     private Vector3 _lastMouse;
     private readonly Queue<string> _ticker = new Queue<string>();
+    // a faction in the world
+    private TrioGuide _guide;
+    private WatchChoice _choice;
+    private int _seat, _factionPlayers = 4;
+    private GuideFrequency _questions = GuideFrequency.Some;
+    private float _focusUntil;
+    private Vector3 _focus;
+    private float _focusDist;
+    /// <summary>Set before switching to the watch viewer to open the faction section first (start screens).</summary>
+    public static bool OpenAsFaction;
 
     private void Start()
     {
         var args = Environment.GetCommandLineArgs();
-        string replay = null; int live = 0;
+        string replay = null; int live = 0, faction = 0;
         for (int i = 0; i + 1 < args.Length; i++)
         {
             if (args[i] == "-replay") replay = args[i + 1];
@@ -60,14 +76,24 @@ public sealed class WatchViewer : MonoBehaviour
             if (args[i] == "-seed" && ulong.TryParse(args[i + 1], out var s)) { _seed = s; _seedText = args[i + 1]; }
             if (args[i] == "-replays") _replayDir = args[i + 1];
             if (args[i] == "-selftest") _testDir = args[i + 1];
+            if (args[i] == "-faction" && int.TryParse(args[i + 1], out var fp)) faction = Mathf.Clamp(fp, 3, 6);
+            if (args[i] == "-seat" && int.TryParse(args[i + 1], out var sp)) _seat = Mathf.Max(0, sp - 1);
+            if (args[i] == "-questions" && Enum.TryParse(args[i + 1], true, out GuideFrequency qf)) _questions = qf;
         }
         if (_replayDir == null) _replayDir = DefaultReplayDir();
         SetupScene();
         _st = new ViewerStyles();
         FindReplays();
-        if (_testDir != null) { Directory.CreateDirectory(_testDir); Application.runInBackground = true; StartCoroutine(SelfTest(replay, live)); return; }
+        if (_testDir != null)
+        {
+            Directory.CreateDirectory(_testDir); Application.runInBackground = true;
+            if (faction > 0) { _factionPlayers = faction; StartCoroutine(FactionSelfTest()); }
+            else StartCoroutine(SelfTest(replay, live));
+            return;
+        }
         if (replay != null) LoadReplay(replay);
         else if (live > 0) { _livePlayers = live; StartLive(); }
+        else if (faction > 0) { _factionPlayers = faction; StartFaction(); }
     }
 
     /// <summary>out/replays when run from the built player (out/player) or the editor; StreamingAssets/replays otherwise.</summary>
@@ -123,7 +149,8 @@ public sealed class WatchViewer : MonoBehaviour
         if (_terrain != null) Destroy(_terrain.Root.gameObject);
         if (_objects != null) Destroy(_objects.Root.gameObject);
         if (_moments != null) Destroy(_moments.Root.gameObject);
-        _terrain = null; _objects = null; _moments = null;
+        if (_choice != null) { _choice.Clear(); Destroy(_choice.Root.gameObject); }
+        _terrain = null; _objects = null; _moments = null; _choice = null; _guide = null;
     }
 
     // ------------------------------------------------------------------ sources
@@ -146,6 +173,53 @@ public sealed class WatchViewer : MonoBehaviour
         _saved = false;
     }
 
+    /// <summary>Play mode 4: seat <see cref="_seat"/> is yours, the others are AI seats; the adviser plays your routine decisions.</summary>
+    private void StartFaction()
+    {
+        int n = _factionPlayers; _seat = Mathf.Clamp(_seat, 0, n - 1);
+        var policies = Enumerable.Range(0, n).Select(p => p == _seat ? TrioSession.Human : TrioViewer.HasNetwork ? TrioViewer.PolicyFor(TrioViewer.Trained, p) : TrioViewer.Tendencies[p % 4]).ToArray();
+        var cfg = new TrioConfig { Players = n, Seed = _seed }.WithMatchRules(3);
+        Begin(new TrioSession(cfg, policies), $"you lead P{_seat + 1} among {n} factions, seed {_seed}");
+        string adviser = TrioViewer.HasNetwork ? TrioViewer.PolicyFor(TrioViewer.Trained, _seat) : "pragmatic";
+        _guide = new TrioGuide(_session, _seat, adviser) { Frequency = _questions };
+        _mode = CamMode.Free; _speed = 4; _saved = false;
+        Tick($"You lead P{_seat + 1}. {(TrioViewer.HasNetwork ? "The trained AI" : "The pragmatic AI")} handles routine decisions; you are asked when it matters.");
+    }
+
+    /// <summary>One step of the match: an AI seat's decision, a replay action, or (a faction) the adviser's routine
+    /// decision for you. False when a question waits for you, a person must act, or the match is over.</summary>
+    private bool Advance1()
+    {
+        if (_guide != null && _session.WaitingForHuman)
+        {
+            if (_guide.Pending != null) return false;
+            if (_guide.Advance()) return true;
+            if (_guide.Pending != null) ShowChoice();
+            return false;
+        }
+        return _session.Step();
+    }
+
+    private void ShowChoice()
+    {
+        var c = _guide.Pending; var g = _session.Game;
+        var places = c.Options.Select(o => WorldChoices.Place(_story, g, _seat, o.Action)).ToList();
+        _choice.Show(c, places, _seat);
+        var (centre, spread) = WorldChoices.Frame(places);
+        _focus = WatchTerrain.V(centre, _terrain.HeightAt(centre));
+        _focusDist = Mathf.Clamp((float)spread * 2.8f + 70f, 70f, 1100f);
+        _focusUntil = Time.time + 2.5f;
+        Tick("Your decision: " + c.Question);
+    }
+
+    private void Answer(int option)
+    {
+        if (_guide?.Pending == null) return;
+        if (!_guide.Answer(option)) { _status = "That choice is no longer possible."; return; }
+        _choice.Clear(); _focusUntil = 0;
+        AfterSteps(_story.Step(_session.Game), 1);
+    }
+
     private void Begin(TrioSession session, string source)
     {
         Teardown();
@@ -156,6 +230,7 @@ public sealed class WatchViewer : MonoBehaviour
         _terrain = new WatchTerrain(_plan, transform);
         _objects = new WatchObjects(_terrain, transform);
         _moments = new WatchMoments(_terrain, _objects, transform);
+        _choice = new WatchChoice(_terrain, transform);
         _director = new WorldDirector(_plan);
         RebuildStory();
         _shot = _director.Overview();
@@ -196,7 +271,7 @@ public sealed class WatchViewer : MonoBehaviour
             while (_carry >= 1 && steps < 40 && !_session.IsOver)
             {
                 _carry -= 1; steps++;
-                if (!_session.Step()) { _paused = true; break; }
+                if (!Advance1()) { if (_guide?.Pending == null) _paused = true; break; }
                 all.AddRange(_story.Step(_session.Game));
             }
             if (steps > 0) AfterSteps(all, steps);
@@ -204,6 +279,7 @@ public sealed class WatchViewer : MonoBehaviour
         }
         if (_session.IsOver && !_session.IsReplay && !_saved) { SaveReplay(); _saved = true; }
         _moments.Update(Time.time);
+        if (_choice != null) _choice.Update(_cam, Time.time);
         MoveCamera();
         if (_flash > 0) { _flash -= Time.deltaTime; _cam.backgroundColor = Color.Lerp(new Color(0.62f, 0.76f, 0.88f), new Color(1f, 0.92f, 0.70f), Mathf.Clamp01(_flash)); }
     }
@@ -225,21 +301,24 @@ public sealed class WatchViewer : MonoBehaviour
     private void StepOnce()
     {
         if (_session.IsOver) return;
-        if (_session.Step()) AfterSteps(_story.Step(_session.Game), 1);
+        if (Advance1()) AfterSteps(_story.Step(_session.Game), 1);
     }
 
     private void Back(int count)
     {
         int n = Math.Max(0, _session.Actions.Count - count);
         _session.Rewind(n);
+        _choice?.Clear();
+        _guide?.Reset();
         RebuildStory();
     }
 
     private void ToEnd()
     {
         int guard = 0;
-        while (!_session.IsOver && guard++ < 200000) if (!_session.Step()) break;
+        while (!_session.IsOver && guard++ < 200000) if (!Advance1()) break;
         RebuildStory();
+        if (_guide?.Pending != null) ShowChoice();
     }
 
     private void SaveReplay()
@@ -286,7 +365,9 @@ public sealed class WatchViewer : MonoBehaviour
     private void MoveCamera()
     {
         float dt = Time.deltaTime;
-        if (_mode == CamMode.Director)
+        bool focus = _guide?.Pending != null && (_mode == CamMode.Director || Time.time < _focusUntil);
+        if (focus) { _targetGoal = _focus; _distGoal = _focusDist; _pitchGoal = 52; }
+        else if (_mode == CamMode.Director)
         {
             _targetGoal = WatchTerrain.V(_shot.Target, _terrain.HeightAt(_shot.Target));
             _distGoal = (float)_shot.Distance; _pitchGoal = (float)_shot.Pitch;
@@ -335,6 +416,13 @@ public sealed class WatchViewer : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Escape)) { _menu = !_menu || _session == null; FindReplays(); }
         if (_session == null || _menu) return;
+        bool asking = _guide?.Pending != null;
+        if (asking)
+        {
+            for (int k = 0; k < _guide.Pending.Options.Count; k++)
+                if (Input.GetKeyDown(KeyCode.Alpha1 + k) || Input.GetKeyDown(KeyCode.Keypad1 + k)) { Answer(k); return; }
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { Answer(0); return; }
+        }
         if (Input.GetKeyDown(KeyCode.Space)) _paused = !_paused;
         if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus)) _speed = Mathf.Min(200, _speed * 2);
         if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) _speed = Mathf.Max(0.25f, _speed / 2);
@@ -344,7 +432,7 @@ public sealed class WatchViewer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.End)) { _paused = true; ToEnd(); }
         if (Input.GetKeyDown(KeyCode.Tab)) _mode = CamMode.Director;
         if (Input.GetKeyDown(KeyCode.F)) _mode = CamMode.Free;
-        for (int p = 0; p < _session.Game.N; p++)
+        for (int p = 0; p < _session.Game.N && !asking; p++)
             if (Input.GetKeyDown(KeyCode.Alpha1 + p)) { _mode = CamMode.Follow; _follow = p; _distGoal = 120; _pitchGoal = 40; }
         if (Input.GetKeyDown(KeyCode.R)) { _reveal = !_reveal; SyncView(); }
         if (Input.GetKeyDown(KeyCode.P)) _panel = !_panel;
@@ -361,9 +449,11 @@ public sealed class WatchViewer : MonoBehaviour
         float ui = _st.Ui;
         if (_menu || _session == null) { Menu(ui); return; }
         var g = _session.Game;
-        GUILayout.BeginArea(new Rect(10 * ui, 10 * ui, 560 * ui, 140 * ui), _st.Box);
-        GUILayout.Label("Watch: the three games on one island", _st.Bold);
+        GUILayout.BeginArea(new Rect(10 * ui, 10 * ui, 560 * ui, (_guide != null ? 162 : 140) * ui), _st.Box);
+        GUILayout.Label(_guide != null ? $"Your faction: P{_seat + 1}" : "Watch: the three games on one island", _st.Bold);
         GUILayout.Label($"{_source}", _st.Small);
+        if (_guide != null)
+            GUILayout.Label($"questions {_guide.Offered} ({_guide.Frequency.ToString().ToLowerInvariant()})  ·  your own answers {_guide.AnsweredOwn}  ·  decisions the adviser made for you {_guide.AutoPlayed}", _st.Small);
         string where = _session.IsReplay ? $"{_session.Actions.Count}/{_session.ReplayLength}" : $"{_session.Actions.Count}";
         GUILayout.Label($"action {where}  ·  speed {_speed:0.##}/s{(_paused ? "  ·  paused" : "")}  ·  camera: {(_mode == CamMode.Follow ? "follow P" + (_follow + 1) : _mode.ToString().ToLowerInvariant())}  ·  {(_reveal ? "REVEALED (hidden cards shown)" : "public view")}", _st.Small);
         GUILayout.Label($"CATAN game {g.CatanGamesStarted}  ·  Cradle era {(g.Cradle.IsOver ? "complete" : g.Cradle.Era.ToString())}  ·  outbreaks {g.Outbreak.Outbreaks}  ·  cures {g.Outbreak.CuredCount}/4" + (g.IsOver ? "  ·  " + g.ResultText : ""), _st.Small);
@@ -378,7 +468,8 @@ public sealed class WatchViewer : MonoBehaviour
         GUILayout.EndHorizontal();
         GUILayout.EndArea();
 
-        if (_shot.Caption != null && _mode == CamMode.Director)
+        if (_guide?.Pending != null) DrawChoice(ui);
+        else if (_shot.Caption != null && _mode == CamMode.Director)
             GUI.Label(new Rect(Screen.width / 2 - 300 * ui, Screen.height - 60 * ui, 600 * ui, 40 * ui), _shot.Caption, _st.Title);
         GUILayout.BeginArea(new Rect(10 * ui, Screen.height - 150 * ui, 560 * ui, 140 * ui));
         foreach (var t in _ticker) GUILayout.Label(t, _st.Small);
@@ -392,17 +483,42 @@ public sealed class WatchViewer : MonoBehaviour
             {
                 var old = GUI.contentColor;
                 GUI.contentColor = Color.Lerp(WatchTerrain.PlayerColour[p], Color.white, 0.35f);
-                GUILayout.Label($"P{p + 1}  {Short(_session.Policies[p])}", _st.Bold);
+                bool mine = _guide != null && p == _seat;
+                GUILayout.Label($"P{p + 1}  {(mine ? "you (the adviser: " + Short(_guide.AdviserName) + ")" : Short(_session.Policies[p]))}", _st.Bold);
                 GUI.contentColor = old;
-                foreach (var line in WorldHud.Lines(g, p, _reveal)) GUILayout.Label(line, _st.Tiny);
+                foreach (var line in WorldHud.Lines(g, p, _reveal || mine)) GUILayout.Label(line, _st.Tiny);
                 GUILayout.Space(4 * ui);
             }
             GUILayout.EndArea();
         }
         if (_help)
             GUI.Label(new Rect(10 * ui, 160 * ui, 560 * ui, 220 * ui),
-                "Space pause · + / − speed · → step · ← back · Home start · End finish\nTab director · F free camera (W A S D, Q E, wheel, right drag) · 1-6 follow a player\nR reveal hidden cards · P players panel · S save replay · Esc menu", _st.Box);
+                "Space pause · + / − speed · → step · ← back · Home start · End finish (a faction: the next question)\nTab director · F free camera (W A S D, Q E, wheel, right drag) · 1-6 follow a player\nA question: 1-3 choose · Enter the adviser's pick\nR reveal hidden cards · P players panel · S save replay · Esc menu", _st.Box);
         if (_status.Length > 0) GUI.Label(new Rect(10 * ui, 380 * ui, 700 * ui, 40 * ui), _status, _st.Small);
+    }
+
+    private void DrawChoice(float ui)
+    {
+        var c = _guide.Pending;
+        float w = 760 * ui, h = (118 + 46 * c.Options.Count) * ui;
+        GUILayout.BeginArea(new Rect((Screen.width - w) / 2, Screen.height - h - 12 * ui, w, h), _st.Box);
+        GUILayout.Label(c.Question, _st.Title);
+        GUILayout.Label("The world waits for you. The options stand as numbered beams of light where they would happen." +
+                        (double.IsNaN(c.Survival) ? "" : $"  The adviser rates the team's survival at {Math.Max(0, Math.Min(1, c.Survival)) * 100:0}%."), _st.Tiny);
+        for (int i = 0; i < c.Options.Count; i++)
+        {
+            var o = c.Options[i];
+            string tag = i == 0 ? "★ adviser's pick" : "";
+            string pct = o.P > 0 ? $"{o.P * 100:0}%" : "";
+            if (GUILayout.Button($"{i + 1}   {o.Text}      {pct}  {tag}", GUILayout.Height(40 * ui))) Answer(i);
+        }
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Let the adviser decide (Enter)")) Answer(0);
+        GUILayout.Label("Questions:", _st.Small, GUILayout.Width(90 * ui));
+        int q = GUILayout.Toolbar((int)_guide.Frequency, new[] { "Rare", "Some", "Often" });
+        if (q != (int)_guide.Frequency) { _guide.Frequency = (GuideFrequency)q; _questions = _guide.Frequency; }
+        GUILayout.EndHorizontal();
+        GUILayout.EndArea();
     }
 
     private static string Short(string policy)
@@ -413,9 +529,9 @@ public sealed class WatchViewer : MonoBehaviour
 
     private void Menu(float ui)
     {
-        float w = 760 * ui, h = 560 * ui;
+        float w = 820 * ui, h = 640 * ui;
         GUILayout.BeginArea(new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h), _st.Box);
-        GUILayout.Label("Watch: CATAN, Outbreak and Cradle on one 3D island", _st.Title);
+        GUILayout.Label(OpenAsFaction ? "Play in the world: CATAN, Outbreak and Cradle on one 3D island" : "Watch: CATAN, Outbreak and Cradle on one 3D island", _st.Title);
         GUILayout.Label("The director follows the most important happenings; F for a free camera, 1-6 to follow a player. Public information only, R to reveal hidden cards.", _st.Small);
         GUILayout.Space(8 * ui);
         GUILayout.Label("Live AI match" + (TrioViewer.HasNetwork ? " (trained network in every seat)" : " (tendency AIs)") + " – saved as a replay when it ends", _st.Bold);
@@ -433,8 +549,27 @@ public sealed class WatchViewer : MonoBehaviour
         }
         GUILayout.EndHorizontal();
         GUILayout.Space(10 * ui);
+        GUILayout.Label("Play a faction in the world: the AI runs your faction and asks you when a decision matters", _st.Bold);
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Factions", _st.Small, GUILayout.Width(70 * ui));
+        if (GUILayout.Button("−", GUILayout.Width(36 * ui))) _factionPlayers = Math.Max(3, _factionPlayers - 1);
+        GUILayout.Label(_factionPlayers.ToString(), _st.Bold, GUILayout.Width(30 * ui));
+        if (GUILayout.Button("+", GUILayout.Width(36 * ui))) _factionPlayers = Math.Min(6, _factionPlayers + 1);
+        _seat = Math.Min(_seat, _factionPlayers - 1);
+        var oldCol = GUI.contentColor; GUI.contentColor = Color.Lerp(WatchTerrain.PlayerColour[_seat], Color.white, 0.3f);
+        if (GUILayout.Button($"You: P{_seat + 1}", GUILayout.Width(90 * ui))) _seat = (_seat + 1) % _factionPlayers;
+        GUI.contentColor = oldCol;
+        GUILayout.Label("Questions", _st.Small, GUILayout.Width(80 * ui));
+        _questions = (GuideFrequency)GUILayout.Toolbar((int)_questions, new[] { "Rare", "Some", "Often" }, GUILayout.Width(210 * ui));
+        if (GUILayout.Button("Play", GUILayout.Height(34 * ui)))
+        {
+            _seed = ulong.TryParse(_seedText, out var s2) ? s2 : (ulong)DateTime.Now.Ticks;
+            StartFaction();
+        }
+        GUILayout.EndHorizontal();
+        GUILayout.Space(10 * ui);
         GUILayout.Label($"Replays in {_replayDir}", _st.Bold);
-        _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(300 * ui));
+        _scroll = GUILayout.BeginScrollView(_scroll, GUILayout.Height(240 * ui));
         foreach (var f in _replays)
             if (GUILayout.Button(f.Substring(Math.Min(f.Length, _replayDir.Length)).TrimStart('/', '\\'), _st.Small)) LoadReplay(f);
         if (_replays.Count == 0) GUILayout.Label("(none found: run out/replays/trio_v4_2026-12-12/make.sh, or start with -replays <folder>)", _st.Small);
@@ -448,6 +583,51 @@ public sealed class WatchViewer : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ self-test
+
+    /// <summary>
+    /// Plays a faction match to the end: at each question the markers must match the options, the first three are
+    /// photographed once the camera arrives, and answers alternate between the adviser's pick and the last option.
+    /// Writes report.txt ending in "FACTION SELFTEST PASS" or "FAIL".
+    /// </summary>
+    private System.Collections.IEnumerator FactionSelfTest()
+    {
+        var report = new StringBuilder();
+        bool ok = true;
+        void Check(bool c, string what) { if (!c) { ok = false; report.AppendLine("FAIL " + what); } }
+        yield return null;
+        StartFaction();
+        report.AppendLine("source: " + _source + "; adviser " + _guide.AdviserName);
+        _paused = true;
+        int shots = 0, questions = 0, guard = 0;
+        ScreenCapture.CaptureScreenshot(Path.Combine(_testDir, $"faction_{shots++:00}_start.png"));
+        yield return new WaitForSeconds(1f);
+        while (!_session.IsOver && guard++ < 200000)
+        {
+            if (Advance1()) { AfterSteps(_story.Step(_session.Game), 1); if (guard % 40 == 0) yield return null; continue; }
+            if (_guide.Pending == null) { Check(_session.IsOver, "stopped with no question at action " + _session.Actions.Count); break; }
+            var c = _guide.Pending;
+            Check(_choice.Count == c.Options.Count, $"question {questions}: {_choice.Count} markers for {c.Options.Count} options");
+            if (shots < 4)
+            {
+                for (int f = 0; f < 120; f++) { _moments.Update(Time.time); _choice.Update(_cam, Time.time); MoveCamera(); yield return null; }
+                ScreenCapture.CaptureScreenshot(Path.Combine(_testDir, $"faction_{shots++:00}_{c.Topic}.png"));
+                yield return new WaitForSeconds(0.5f);
+            }
+            report.AppendLine($"question {questions} at action {_session.Actions.Count}: {c.Topic} – {string.Join(" | ", c.Options.Select(o => $"{o.Text} {o.P * 100:0}%"))}");
+            Answer(questions % 2 == 0 ? 0 : c.Options.Count - 1);
+            Check(_choice.Count == 0, "markers stay after an answer");
+            questions++;
+        }
+        Check(_session.Game.IsOver, "the match did not end");
+        Check(questions > 0, "no question was asked");
+        var expect = TrioPieces.From(_session.Game, _plan, _story.History);
+        Check(expect.Count == _objects.Count, $"view shows {_objects.Count} objects, the world {expect.Count}");
+        report.AppendLine($"actions {_session.Actions.Count}, questions {questions}, own answers {_guide.AnsweredOwn}, adviser's decisions {_guide.AutoPlayed}; {_session.Game.ResultText}");
+        report.AppendLine(ok ? "FACTION SELFTEST PASS" : "FACTION SELFTEST FAIL");
+        File.WriteAllText(Path.Combine(_testDir, "report.txt"), report.ToString());
+        yield return new WaitForSeconds(1f);
+        Application.Quit(ok ? 0 : 1);
+    }
 
     /// <summary>
     /// Plays a replay (or a live match) to the end, checking at sampled steps that the view shows exactly the objects

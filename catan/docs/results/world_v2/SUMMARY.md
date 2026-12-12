@@ -22,7 +22,20 @@ Acceptance over every replay: `ACCEPTANCE.md` (this folder).
    - `"C:/Users/joesa/UnityEditors/6000.3.28f1/Editor/Unity.exe" -batchmode -quit -projectPath unity/CatanViewer -executeMethod CatanBuild.BuildWindows -logFile out/build.log`
    - `out/player/CatanVsAI.exe -game watch -selftest out/watch_test` (writes report.txt and screenshots)
    - `out/player/CatanVsAI.exe -game trio -selftest out/trio_test` (play mode)
-4. **Push.** Eleven commits since the pushed 7be260f (8740afd up to this summary) sit on local `match-v3`. Push, and/or open a PR?
+   - `out/player/CatanVsAI.exe -game watch -faction 4 -selftest out/faction_test` (play in the world)
+4. **Push.** match-v3 was pushed up to 3d3b069 on 12 December; the four-modes commit after it is local.
+
+## Four modes (added 12 December, `docs/MODES.md`)
+
+1. **Simulation:** the command line (`catan trio-batch`, `trio-train-ppo`, ...). This already existed; it was checked
+   again with 8 matches played by the trained network.
+2. **Play (abstract):** `-game trio`. This already existed. Suggest now shows the trained AI's top three moves with
+   its confidence.
+3. **Watch (3D):** `-game watch`, as below.
+4. **Play in the world (3D):** `-game watch -faction 4`, or "Play in the world" on the start screens. The trained AI
+   runs your faction and asks you when a decision matters, by default about 13 times a match (rare about 4, often
+   about 17). The options are marked in the world. Tested on the engine side (`GuideTests`, `GUIDE.md`) and
+   compile-checked in Unity. Modes 2-4 have not been run in Unity because the licence is invalid.
 
 ## What was made
 
@@ -47,7 +60,7 @@ Acceptance over every replay: `ACCEPTANCE.md` (this folder).
 
 ## Checks
 
-* Tests: Catan 137, Outbreak 63, Combined 32, Cradle 68, Trio 57, World 66 (the 28 earlier ones plus 38 new): all pass.
+* Tests: Catan 137, Outbreak 63, Combined 32, Cradle 68, Trio 57, World 71: all pass.
 * Game hash lists identical (`docs/results/skill_m1/check_hashes.sh`). The shipped networks are unchanged
   (a601ab54 / a65397ab / 251ed23c / f09bd6d7).
 * `docs/world/geography.png`: the island from above (1 px = 1 m) after 1,500 actions of a 4-player match.

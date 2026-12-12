@@ -145,3 +145,14 @@ Over the 18 earlier and 16 v4 replays: every replay reaches its recorded final s
 rule; demons equal cubes; every Cradle card shown; resets keep what persists; the public view names no hidden card;
 the world rebuilt at the midpoint from the history equals the world reached step by step; the goods ledger never
 needs a correction. The geography: 97 of 97 links walkable, no touches, no stray ground.
+
+## Play mode 4: a faction in the world (`TrioGuide`, `WorldChoices`, `WatchChoice`)
+
+One seat is the person's; the adviser (trained network) plays its routine decisions and puts the decisions that
+matter to the person, rarely, sometimes or often (docs/MODES.md lists which). While a question is open the match
+waits; each option is a numbered beam of light at the place it concerns (a village site, a road's middle, a hex's
+fields, a district, or the capital for Cradle decisions), the adviser's pick in gold, and the camera flies there (the
+free camera hands control back after a moment; the director stays). The faction's own cards are shown; the others'
+stay public. Tests (`GuideTests`): the adviser's pick every time reproduces the network's match exactly; the three
+frequencies are ordered; questions come from all three games; every option has a place on the island; a rewind to the
+start replays the same match.

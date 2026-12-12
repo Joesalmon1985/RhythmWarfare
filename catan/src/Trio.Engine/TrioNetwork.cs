@@ -505,6 +505,10 @@ namespace Trio
         public List<DecisionSample> Recorder;
         /// <summary>Decisions scored by the network (statistics).</summary>
         public long Decisions;
+        /// <summary>The last <see cref="Choose"/>'s options with the network's probability, best first (empty when the
+        /// choice was forced), and its survival estimate: advice and the guided seat read these.</summary>
+        public readonly List<(TAction Action, float P)> LastRanking = new List<(TAction, float)>();
+        public float LastValue;
         private readonly string _name;
         private readonly TrioDecision _d = new TrioDecision();
         private readonly PolicyNetwork.Activations _act;
@@ -535,6 +539,7 @@ namespace Trio
 
         public TAction Choose(TrioObservation obs, IReadOnlyList<TAction> legal, out string explanation)
         {
+            LastRanking.Clear(); LastValue = float.NaN;
             bool catan = obs.Stage == TStage.Combined && obs.Combined.Stage == CStage.Catan;
             if (legal.Count == 1 && !(catan && obs.Combined.Catan.CanProposeTrade)) { explanation = null; return legal[0]; }
             int key = obs.MatchTurn * 2 + (catan && obs.Combined.Catan.InPairedPhase ? 1 : 0);
@@ -545,6 +550,9 @@ namespace Trio
             if (n == 1) { explanation = null; return _d.LegalActions[0]; }
             float v = Net.Forward(_d.Idx, _d.Val, _d.Nnz, _d.Legal, n, _d.Phi, _probs, _act);
             Decisions++;
+            LastValue = v;
+            for (int k = 0; k < n; k++) LastRanking.Add((_d.LegalActions[k], _probs[k]));
+            LastRanking.Sort((x, y) => y.P.CompareTo(x.P));
             if (Sample)
             {
                 double u = _rng.NextDouble(), acc = 0; pick = n - 1;
