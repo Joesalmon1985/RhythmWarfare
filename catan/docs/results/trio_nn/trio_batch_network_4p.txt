@@ -1,0 +1,19 @@
+games 500: individual winner 66.8%, collective defeat 33.2%, truncated 0.0%  (3.6 games/s)
+  defeat by Cubes: 7.0%
+  defeat by Outbreaks: 16.6%
+  defeat by PlayerDeck: 9.6%
+match rules: CATAN games started 1/2/3: 3.6% / 14.8% / 81.6%, CATAN wins per match 2.15, first CATAN game won (10 VP) at match turn 52.3; cures done at turn 100.6
+means: CATAN turns 113.0, primary turns 112.4, actions 1148, outbreaks 4.00, highest VP 6.5
+economy: dice income 81.9/game, industry cards 179.6/game = 219.3% of dice income; industry rolls 313.2/game, successes lost to an empty bank 0.04/game (in 2.2% of games)
+cures: 3.36/game, by science 79.7% (conventional 0.68, science 2.68); games with a science cure 94.6%, first science cure at CATAN turn 51.1; all cured 66.8%; science sets after every cure 0.12/game
+Cradle: completed in 83.0% of games (at CATAN turn 111.7); of collective defeats, 48.8% after Cradle was complete; Cradle winner = overall winner in 40.7% of won games
+  4 players: 500 games, winner 66.8%, collective defeat 33.2%, truncated 0.0%, turns 113.0, industry/dice 219.3%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  nn:nets/skill/trio_bc_v1.bin@opportunistic    500     21.8% +/- 1.8       1.31x          24.8%     1.20x      5.4         49.4       49.8
+  nn:nets/skill/trio_bc_v1.bin@self-interested    500     21.6% +/- 1.8       1.29x          19.4%     0.93x      5.5         51.5       47.8
+  nn:nets/skill/trio_bc_v1.bin@pragmatic    500     14.6% +/- 1.6       0.87x          19.2%     0.93x      5.0         42.5       48.5
+  nn:nets/skill/trio_bc_v1.bin@altruistic    500      8.8% +/- 1.3       0.53x          19.8%     0.95x      4.7         36.2       49.0
+
+real	2m19.894s
+user	0m0.000s
+sys	0m0.000s

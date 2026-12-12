@@ -1,0 +1,4 @@
+# trio-batch --match 3 --players P --games 500 --threads 4 --policies altruistic,self-interested,pragmatic,opportunistic (no --set: leaders module OFF)
+4 players, seed 2026121450: games 500: individual winner 54.4%, collective defeat 45.6%, truncated 0.0%
+6 players, seed 2026121451: games 500: individual winner 46.8%, collective defeat 53.2%, truncated 0.0%
+# same with --set CradleLeaders=True (module on, the default rules): 4p 35.4% defeat, 6p 31.8% (eval_4p.txt, eval_6p.txt)
