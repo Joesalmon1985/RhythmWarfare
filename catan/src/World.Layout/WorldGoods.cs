@@ -36,7 +36,9 @@ namespace CatanOutbreak.World
     /// </summary>
     public sealed class WorldGoods
     {
-        private readonly WorldLayout _w;
+        private readonly P2[] _spot;                    // camp place of each vertex
+        private readonly Func<P2, P2, P2> _unwrap;      // the copy of the second point nearest the first (a wrapping world) or the point itself
+        private double Dist(P2 a, P2 b) => P2.Distance(a, _unwrap(a, b));
         private readonly Board _board;
         private readonly BoardTopology _topo;
         private readonly int _n;
@@ -51,9 +53,12 @@ namespace CatanOutbreak.World
 
         public static readonly int[] SettlementCost = { 1, 1, 1, 1, 0 }, CityCost = { 0, 0, 0, 2, 3 }, RoadCost = { 1, 1, 0, 0, 0 }, DevCost = { 0, 0, 1, 1, 1 };
 
-        public WorldGoods(Board board, int players, WorldLayout w)
+        public WorldGoods(Board board, int players, WorldLayout w) : this(board, players, w.Spot, w.Unwrap) { }
+
+        /// <summary>For any world: <paramref name="spot"/> is each vertex's camp place; <paramref name="unwrap"/> as WorldLayout.Unwrap (null on a flat map).</summary>
+        public WorldGoods(Board board, int players, P2[] spot, Func<P2, P2, P2> unwrap = null)
         {
-            _w = w; _board = board; _topo = board.Topo; _n = players;
+            _spot = spot; _unwrap = unwrap ?? ((a, b) => b); _board = board; _topo = board.Topo; _n = players;
             _stock = new int[players][,];
             _camps = new List<int>[players];
             for (int p = 0; p < players; p++) { _stock[p] = new int[_topo.VertexCount, Res.Count]; _camps[p] = new List<int>(); }
@@ -79,7 +84,7 @@ namespace CatanOutbreak.World
         }
 
         /// <summary>Where a camp's stash pile lies: in front of it, just outside a village's palisade gate (south).</summary>
-        public P2 PileAt(int v) => _w.Spot[v] + new P2(0.8, -6.0);
+        public P2 PileAt(int v) => _spot[v] + new P2(0.8, -6.0);
         /// <summary>The elders' fire: the tribe's first camp, where development cards are bought.</summary>
         public int Elders(int p) => _camps[p].Count > 0 ? _camps[p][0] : -1;
 
@@ -89,6 +94,8 @@ namespace CatanOutbreak.World
             var moves = new List<GoodsMove>();
             var log = g.Catan.Log;
             for (; _seen < log.Count; _seen++) Apply(log[_seen], moves);
+            foreach (var (p, r, n, why) in _pending) if (Elders(p) >= 0) Add(p, Elders(p), r, n, why, moves);
+            _pending.Clear();
             Reconcile(g, moves);
             return moves;
         }
@@ -100,22 +107,22 @@ namespace CatanOutbreak.World
             {
                 case EventType.SettlementBuilt:
                     _owner[e.A] = p; _camps[p].Add(e.A);
-                    if (e.B == 0) Spend(p, SettlementCost, _w.Spot[e.A], "camp", moves);
+                    if (e.B == 0) Spend(p, SettlementCost, _spot[e.A], "camp", moves);
                     break;
                 case EventType.CityBuilt:
                     _village[e.A] = true;
-                    Spend(p, CityCost, _w.Spot[e.A], "village", moves);
+                    Spend(p, CityCost, _spot[e.A], "village", moves);
                     break;
                 case EventType.RoadBuilt:
                     if (e.B == 0)
                     {
-                        var a = _w.Spot[_topo.EdgeA[e.A]];
-                        var b = _w.Unwrap(a, _w.Spot[_topo.EdgeB[e.A]]);
+                        var a = _spot[_topo.EdgeA[e.A]];
+                        var b = _unwrap(a, _spot[_topo.EdgeB[e.A]]);
                         Spend(p, RoadCost, a + (b - a) * 0.5, "trail", moves);
                     }
                     break;
                 case EventType.DevCardBought:
-                    if (Elders(p) >= 0) Spend(p, DevCost, _w.Spot[Elders(p)], "elders' fire", moves);
+                    if (Elders(p) >= 0) Spend(p, DevCost, _spot[Elders(p)], "elders' fire", moves);
                     break;
                 case EventType.DiceRolled:
                     _roll = e.A + e.B; _blocked.Clear();
@@ -152,7 +159,7 @@ namespace CatanOutbreak.World
                     int landing = Landing(p, e.A, e.C);
                     if (landing < 0) break;
                     var cost = new int[Res.Count]; cost[e.A] = e.C;
-                    var to = _w.Spot[landing] + new P2(2.4, 0);       // the canoe (WorldBuilder draws it 2.4 m east of the camp)
+                    var to = _spot[landing] + new P2(2.4, 0);       // the canoe (WorldBuilder draws it 2.4 m east of the camp)
                     Spend(p, cost, to, "traded at the landing", moves);
                     Add(p, landing, e.B, 1, "received at the landing", moves);
                     break;
@@ -184,6 +191,15 @@ namespace CatanOutbreak.World
             if (n > 0 && Elders(p) >= 0) Add(p, Elders(p), r, n, "gathered (unattributed)", moves);
         }
 
+        /// <summary>Goods that reach a hand from outside the CATAN log (in the three-game match: a card from the Cradle
+        /// capital's industry): they appear at the player's first camp during the next <see cref="Update"/>, after that
+        /// step's CATAN events (so a new game's camps exist).</summary>
+        public void Receive(int p, int r, int n, string why) => _pending.Add((p, r, n, why));
+        private readonly List<(int p, int r, int n, string why)> _pending = new List<(int, int, int, string)>();
+
+        /// <summary>Forgets the corrections counted so far (after a silent catch-up, whose order of events is approximate).</summary>
+        public void ClearCorrections() { Corrections = 0; CorrectionNotes.Clear(); }
+
         private void Add(int p, int v, int r, int n, string why, List<GoodsMove> moves)
         {
             if (n <= 0) return;
@@ -196,7 +212,7 @@ namespace CatanOutbreak.World
         {
             for (int r = 0; r < Res.Count; r++)
                 foreach (var (v, k) in Take(p, r, cost[r], to))
-                    moves.Add(new GoodsMove { Kind = GoodsMoveKind.Carry, Player = p, ToPlayer = -1, Resource = r, Count = k, FromVertex = v, ToVertex = -1, From = PileAt(v), To = _w.Unwrap(PileAt(v), to), Why = why });
+                    moves.Add(new GoodsMove { Kind = GoodsMoveKind.Carry, Player = p, ToPlayer = -1, Resource = r, Count = k, FromVertex = v, ToVertex = -1, From = PileAt(v), To = _unwrap(PileAt(v), to), Why = why });
         }
 
         /// <summary>Goods passed from one tribe to another: from the giver's stash nearest the taker to the taker's nearest camp.</summary>
@@ -208,7 +224,7 @@ namespace CatanOutbreak.World
             {
                 int dest = Nearest(_camps[to], PileAt(v));
                 _stock[to][dest, r] += k;
-                moves.Add(new GoodsMove { Kind = GoodsMoveKind.Carry, Player = from, ToPlayer = to, Resource = r, Count = k, FromVertex = v, ToVertex = dest, From = PileAt(v), To = _w.Unwrap(PileAt(v), PileAt(dest)), Why = why });
+                moves.Add(new GoodsMove { Kind = GoodsMoveKind.Carry, Player = from, ToPlayer = to, Resource = r, Count = k, FromVertex = v, ToVertex = dest, From = PileAt(v), To = _unwrap(PileAt(v), PileAt(dest)), Why = why });
             }
         }
 
@@ -217,7 +233,7 @@ namespace CatanOutbreak.World
         {
             var got = new List<(int, int)>();
             if (n <= 0) return got;
-            foreach (int v in _camps[p].OrderBy(v => _w.WrappedDistance(PileAt(v), to)).ThenBy(v => v))
+            foreach (int v in _camps[p].OrderBy(v => Dist(PileAt(v), to)).ThenBy(v => v))
             {
                 int k = Math.Min(n, _stock[p][v, r]);
                 if (k <= 0) continue;
@@ -231,7 +247,7 @@ namespace CatanOutbreak.World
         private int Nearest(List<int> camps, P2 at)
         {
             int best = camps[0]; double d = double.MaxValue;
-            foreach (int v in camps) { double x = _w.WrappedDistance(PileAt(v), at); if (x < d - 1e-9) { d = x; best = v; } }
+            foreach (int v in camps) { double x = Dist(PileAt(v), at); if (x < d - 1e-9) { d = x; best = v; } }
             return best;
         }
 

@@ -138,6 +138,7 @@ namespace CatanOutbreak.World
                 }
             }
             BuildSlots();
+            BuildRoutes();
         }
 
         private static double Norm(double a) { a %= 2 * Math.PI; return a < 0 ? a + 2 * Math.PI : a; }
@@ -207,6 +208,122 @@ namespace CatanOutbreak.World
                     if (Geo.Map[k] != GeoGround.District || Geo.Owner[k] != c) return false;
                 }
             return true;
+        }
+
+        // ------------------------------------------------------------------ roads and walking routes
+
+        /// <summary>The Outbreak links a CATAN edge's road follows, from the district of EdgeA to that of EdgeB: none
+        /// inside one district, the one link between linked districts, otherwise the shortest walk between them (fewest
+        /// links, then shortest) over existing trails, so a road never opens a way that was not there.</summary>
+        public int[][] EdgeLinks { get; private set; }
+        /// <summary>Lane of each (edge, link) where several roads share one trail: offset across the trail in metres.</summary>
+        private readonly Dictionary<(int e, int li), double> _lane = new Dictionary<(int, int), double>();
+        private List<(int to, int li)>[] _adj;
+
+        private void BuildRoutes()
+        {
+            _adj = Enumerable.Range(0, Geo.N).Select(_ => new List<(int, int)>()).ToArray();
+            for (int li = 0; li < Geo.L; li++) { _adj[Geo.LinkA[li]].Add((Geo.LinkB[li], li)); _adj[Geo.LinkB[li]].Add((Geo.LinkA[li], li)); }
+            EdgeLinks = new int[Topo.EdgeCount][];
+            var users = new Dictionary<int, List<int>>();
+            for (int e = 0; e < Topo.EdgeCount; e++)
+            {
+                int a = Map.DistrictOfVertex[Topo.EdgeA[e]], b = Map.DistrictOfVertex[Topo.EdgeB[e]];
+                EdgeLinks[e] = a == b ? new int[0] : Walk(a, b);
+                foreach (int li in EdgeLinks[e]) { if (!users.TryGetValue(li, out var u)) users[li] = u = new List<int>(); u.Add(e); }
+            }
+            double lane = Math.Min(1.6, 2 * Geo.Options.PathHalfWidth / Math.Max(1, users.Values.Max(u => u.Count)));
+            foreach (var kv in users)
+                for (int k = 0; k < kv.Value.Count; k++)
+                    _lane[(kv.Value[k], kv.Key)] = (k - (kv.Value.Count - 1) / 2.0) * lane;
+        }
+
+        /// <summary>Links of the shortest walk from district a to b (fewest links, then the shortest walk).</summary>
+        public int[] Walk(int a, int b)
+        {
+            if (a == b) return new int[0];
+            int n = Geo.N;
+            var best = Enumerable.Repeat((hops: int.MaxValue, len: double.MaxValue), n).ToArray();
+            var via = Enumerable.Repeat(-1, n).ToArray();
+            var done = new bool[n];
+            best[a] = (0, 0);
+            for (int it = 0; it < n; it++)
+            {
+                int u = -1;
+                for (int c = 0; c < n; c++) if (!done[c] && best[c].hops != int.MaxValue && (u < 0 || best[c].hops < best[u].hops || best[c].hops == best[u].hops && best[c].len < best[u].len)) u = c;
+                if (u < 0 || u == b) break;
+                done[u] = true;
+                foreach (var (to, li) in _adj[u])
+                {
+                    var cand = (hops: best[u].hops + 1, len: best[u].len + Geo.WalkLength[li]);
+                    if (cand.hops < best[to].hops || cand.hops == best[to].hops && cand.len < best[to].len - 1e-9) { best[to] = cand; via[to] = li; }
+                }
+            }
+            var links = new List<int>();
+            for (int c = b; c != a; ) { int li = via[c]; links.Add(li); c = Geo.LinkA[li] == c ? Geo.LinkB[li] : Geo.LinkA[li]; }
+            links.Reverse();
+            return links.ToArray();
+        }
+
+        /// <summary>The walking line from district a along the given links (each trail centre to centre), offset across
+        /// the trail by <paramref name="offset"/>(link) metres (to the right of the walking direction).</summary>
+        public List<P2> Along(int a, IReadOnlyList<int> links, Func<int, double> offset = null)
+        {
+            var pts = new List<P2>();
+            int at = a;
+            foreach (int li in links)
+            {
+                var line = Geo.PathLine[li];
+                bool forward = Geo.LinkA[li] == at;
+                double off = offset?.Invoke(li) ?? 0;   // lanes are numbered across the link's own direction (LinkA to LinkB)
+                int m = line.Length;
+                for (int k = 0; k < m; k++)
+                {
+                    int i = forward ? k : m - 1 - k;
+                    var p = line[i];
+                    if (off != 0)
+                    {
+                        var d = line[Math.Min(m - 1, i + 1)] - line[Math.Max(0, i - 1)];
+                        double l = d.Length;
+                        if (l > 1e-9) p = p + new P2(d.Z / l, -d.X / l) * (forward ? off : -off);   // right of the walking direction; walking back flips it
+                    }
+                    if (pts.Count == 0 || P2.Distance(pts[pts.Count - 1], p) > 1e-6) pts.Add(p);
+                }
+                at = forward ? Geo.LinkB[li] : Geo.LinkA[li];
+            }
+            return pts;
+        }
+
+        /// <summary>The road of CATAN edge e: from the site of EdgeA along its trails (in its lane) to the site of EdgeB.</summary>
+        public List<P2> Route(int e)
+        {
+            int va = Topo.EdgeA[e], vb = Topo.EdgeB[e];
+            int a = Map.DistrictOfVertex[va];
+            var pts = new List<P2> { Site[va] };
+            var mid = Along(a, EdgeLinks[e], li => _lane[(e, li)]);
+            // leave out the district centres themselves (the road goes from the site to the trail)
+            if (mid.Count > 2) pts.AddRange(mid.Skip(1).Take(mid.Count - 2));
+            pts.Add(Site[vb]);
+            return pts;
+        }
+
+        /// <summary>A walking line between two vertices' sites over the trails (for caravans and porters).</summary>
+        public List<P2> WalkLine(int fromVertex, int toVertex)
+        {
+            int a = Map.DistrictOfVertex[fromVertex], b = Map.DistrictOfVertex[toVertex];
+            var pts = new List<P2> { Site[fromVertex] };
+            var mid = Along(a, Walk(a, b));
+            if (mid.Count > 2) pts.AddRange(mid.Skip(1).Take(mid.Count - 2));
+            pts.Add(Site[toVertex]);
+            return pts;
+        }
+
+        /// <summary>The district whose centre is nearest a point.</summary>
+        public int NearestDistrict(P2 p)
+        {
+            int best = 0; double d = double.MaxValue;
+            for (int c = 0; c < Geo.N; c++) { double x = P2.Distance(p, Geo.Centre[c]); if (x < d) { d = x; best = c; } }
+            return best;
         }
 
         /// <summary>The building places of vertex v in the patch of hex h in its district (nearest first).</summary>

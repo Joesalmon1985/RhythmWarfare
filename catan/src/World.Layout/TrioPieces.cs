@@ -10,6 +10,8 @@ namespace CatanOutbreak.World
     {
         // CATAN (P3-P4)
         Hall, CityHall, Production,
+        /// <summary>A CATAN road (Variant = edge; State 0 roadworks: an end not yet joined to the owner's network; 1 complete).</summary>
+        Road,
     }
 
     /// <summary>One object of the three-game world. Key names it uniquely and stays the same while the object exists
@@ -68,7 +70,28 @@ namespace CatanOutbreak.World
                         list.Add(new WorldObject($"prod v{v} h{h} {k}", ObjectKind.Production, slots[k].At, slots[k].Yaw, p, res, st));
                 }
             }
+            for (int e = 0; e < topo.EdgeCount; e++)
+            {
+                int p = cat.EdgeOwner[e];
+                if (p < 0) continue;
+                var route = plan.Route(e);
+                list.Add(new WorldObject("road e" + e, ObjectKind.Road, route[route.Count / 2], 0, p, e, RoadComplete(cat, e) ? 1 : 0));
+            }
             return list;
+        }
+
+        /// <summary>A road is complete when both its ends are joined to its owner's network: a building of the owner, or
+        /// another of the owner's roads, at each end. The newest road of a line stays roadworks until the line goes on.</summary>
+        public static bool RoadComplete(Game cat, int e)
+        {
+            int p = cat.EdgeOwner[e];
+            foreach (int v in new[] { cat.Topo.EdgeA[e], cat.Topo.EdgeB[e] })
+            {
+                bool joined = cat.VertexOwner[v] == p;
+                if (!joined) foreach (int f in cat.Topo.VertexEdges[v]) if (f != e && cat.EdgeOwner[f] == p) { joined = true; break; }
+                if (!joined) return false;
+            }
+            return true;
         }
     }
 }
