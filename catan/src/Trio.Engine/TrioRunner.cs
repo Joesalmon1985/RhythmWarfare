@@ -61,6 +61,11 @@ namespace Trio
         public int Bank(int r) => _g.Catan.Bank[r];
         /// <summary>The allocations on offer (industry stage, deciding seat only), else empty.</summary>
         public IReadOnlyList<int> Allocations => _g.Stage == TStage.Industry && _g.CurrentPlayer == Me ? _g.Allocations : (IReadOnlyList<int>)new int[0];
+        // Match rules (public): the match turn, the CATAN games started and won.
+        public bool MatchRules => _g.MatchRules;
+        public int MatchTurn => _g.MatchTurn;
+        public int CatanGamesStarted => _g.CatanGamesStarted;
+        public int CatanWins(int p) => _g.CatanWins[p];
     }
 
     public interface ITrioPolicy
@@ -125,7 +130,8 @@ namespace Trio
         /// <summary>Extra names: the trio heuristic and networks register here.</summary>
         public static Func<string, ITrioPolicy> Extra;
         public static readonly List<string> Known = new List<string> { "random", "plain:<combined>|<cradle> (e.g. plain:pragmatic|balanced)",
-            "<tendency>[/catan/outbreak][:settings][|cradle style][#TrioWeight=v;...] (altruistic, self-interested, pragmatic, opportunistic)" };
+            "<tendency>[/catan/outbreak][:settings][|cradle style][#TrioWeight=v;...] (altruistic, self-interested, pragmatic, opportunistic)",
+            "nn:<file>[@tendency][#noadv][#sample] or trionn:<file>... (trio network, docs/trio/NETWORK.md)" };
 
         public static ITrioPolicy Create(string name)
         {
@@ -138,6 +144,8 @@ namespace Trio
                 string c = bar >= 0 ? body.Substring(0, bar) : body, d = bar >= 0 ? body.Substring(bar + 1) : "balanced";
                 return new PlainTrioPolicy(CombinedPolicyFactory.Create(c), CradlePolicyFactory.Create(d), s);
             }
+            var nn = NeuralTrioPolicy.TryCreate(s);   // the trio network: nn:path or trionn:path [@tendency][#noadv][#sample]
+            if (nn != null) return nn;
             var h = TrioHeuristic.TryCreate(s);
             if (h != null) return h;
             var p = Extra?.Invoke(s);
