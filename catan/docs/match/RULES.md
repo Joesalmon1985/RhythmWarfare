@@ -6,7 +6,31 @@ Switch: `TrioConfig.CatanGames` (default 1 = the original three-game rules, unch
 `TrioConfig.WithMatchRules(n)` sets `CatanGames = n` and a Cradle round every 6th primary turn.
 In the CLI, add `--match 3` to `trio-batch` or `trio-validate`; `trio-validate --combined "..."` adds CATAN + Outbreak settings.
 
-## Pace and difficulty (applied whenever CatanGames > 1)
+## Match rules version 3 (default since 12 Dec 2026, owner request)
+
+Two new links between the games, and harder Outbreak numbers to match them:
+
+* **Shields give the healer actions.** At the start of a player's Outbreak turn, their healer gets **one extra action for
+  every 2 shields** in their Cradle city, **at most 2** (`TrioConfig.ShieldsPerAction`, `MaxShieldActions`).
+* **An outbreak shuts down CATAN production around it.** A city that has an outbreak stays **in outbreak** until it is
+  treated below 3 cubes of that strain. While it is, every CATAN hex touching its district produces nothing for anyone;
+  the goods count as lost to infection (`CombinedConfig.OutbreakBlocksHexes`; the outbreak status is public).
+* **Outbreak numbers:** infection track **3,3,3,4,4,5,5** (3 cards turned over from the start), **7 surges** at every
+  player count, **hand limit 6** at 3-4 players; Outbreak turn every 6th primary turn and 5 cards per cure as before.
+* A fifth disease was not needed (owner: only if the other levers could not reach the target).
+
+The tendency AIs know both rules: the CATAN + Outbreak planner counts a city in outbreak against the production it
+blocks around it, and values a medical Knight that ends one; Cradle drafting values shields for the Outbreak actions
+they unlock over the player's remaining Outbreak turns (weight `ShieldAction`: altruistic 1.5, pragmatic and
+opportunistic 1.0, self-interested 0.5).
+
+Tuning grid (seed 2026121601, 1,000 matches per setting, tendency table; `docs/results/match_m3/grid.txt`): the two
+rules on version 2's numbers made the game much easier (collective defeat 26-32%; shields alone about -20 points; the
+hex shutdown costs about 8% of dice income and barely changes survival). Version 3's numbers bring the tendency table
+to 56.6% / 47.4% / 55.6% / 48.9% at 3-6 players. The final numbers are set after training, so that the trained team
+survives about half its matches (owner decision).
+
+## Pace and difficulty, versions 1-2 (applied whenever CatanGames > 1)
 
 Given CombinedSet entries override these. OutbreakSet entries add up. `TrioConfig.MatchRules` picks the version:
 **2** is the default since 12 Dec 2026 (calibrated with Cradle's leaders module on); **1** is the first calibration

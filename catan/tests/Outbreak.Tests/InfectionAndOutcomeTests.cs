@@ -46,6 +46,24 @@ namespace Outbreak.Tests
         }
 
         [Test]
+        public void A_city_stays_in_outbreak_until_treated_below_three_cubes_of_that_strain()
+        {
+            var g = Quiet(Role.Builder, Role.Coordinator);
+            g.DebugSetCubes(BuenosAires, 0, 3);
+            Assert.That(g.InOutbreak(BuenosAires), Is.False, "three cubes without an outbreak");
+            EndTurnInfecting(g, Sydney, BuenosAires);
+            Assert.That(g.InOutbreak(BuenosAires), Is.True);
+            Assert.That(g.OutbreakStrain[BuenosAires], Is.EqualTo(0));
+            Assert.That(g.InOutbreak(Sydney), Is.False);
+            g.DebugSetLocation(g.Active, BuenosAires);
+            Do(g, Act(ActionType.Treat, 0));
+            Assert.That(g.Cubes[BuenosAires, 0], Is.LessThan(3));
+            Assert.That(g.InOutbreak(BuenosAires), Is.False, "treated below 3");
+            var copy = g.Sandbox(5);
+            Assert.That(copy.InOutbreak(BuenosAires), Is.False);
+        }
+
+        [Test]
         public void Reaching_the_outbreak_limit_loses()
         {
             var g = Quiet(Role.Builder, Role.Coordinator);

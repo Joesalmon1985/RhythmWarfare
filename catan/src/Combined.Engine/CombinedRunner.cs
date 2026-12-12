@@ -43,6 +43,9 @@ namespace CatanOutbreak
         // Public Outbreak facts, cheap to read without building the Outbreak view.
         public int CubesOn(int city) => _g.Outbreak.CubesOn(city);
         public int Cubes(int city, int strain) => _g.Outbreak.Cubes[city, strain];
+        /// <summary>The city is in outbreak (public): with OutbreakBlocksHexes its touching hexes produce nothing.</summary>
+        public bool InOutbreak(int city) => _g.Outbreak.InOutbreak(city);
+        public int OutbreakStrain(int city) => _g.Outbreak.OutbreakStrain[city];
         public bool Infected(int vertex) => _g.Infected(vertex);
         public bool Cured(int strain) => _g.Outbreak.Cured[strain];
         public int CuredCount => _g.Outbreak.CuredCount;

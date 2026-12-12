@@ -38,6 +38,9 @@ namespace CatanOutbreak
         public int CuresToWin = 4;
         public VictoryTiming Timing = VictoryTiming.OwnCatanTurn;
         public bool InfectionBlocksProduction = true;
+        /// <summary>Three-game match (rules v3): a city in outbreak (it outbroke and has not been treated below 3 cubes of
+        /// that strain since) stops every CATAN hex touching its district from producing, for everyone. Default off.</summary>
+        public bool OutbreakBlocksHexes;
         public bool CitiesAreHospitals = true;
         public bool MedicalKnight = true;
         public int MaxTurns = 400;
@@ -187,11 +190,30 @@ namespace CatanOutbreak
             if (Config.CuresToWin <= 0) CuresCompleteTurn = 0;
         }
 
+        /// <summary>True when a district touching the hex is in outbreak (<see cref="CombinedConfig.OutbreakBlocksHexes"/>).</summary>
+        public bool HexInOutbreak(int h)
+        {
+            foreach (int v in Catan.Topo.HexVertices[h]) if (Outbreak.InOutbreak(Map.DistrictOfVertex[v])) return true;
+            return false;
+        }
+
+        /// <summary>Optional hook (three-game match): extra actions for the Outbreak player whose turn starts.</summary>
+        public Func<int, int> OutbreakTurnBonus;
+
+        private void EnterOutbreakTurn()
+        {
+            Stage = CStage.Outbreak;
+            _outbreakTurn = Outbreak.Turn;
+            OutbreakTurns++;
+            if (OutbreakTurnBonus != null) Outbreak.AddTurnActions(OutbreakTurnBonus(Outbreak.Active));
+        }
+
         private Game NewCatan() => new Game(new GameConfig { Players = N, Seed = Rng.Mix(Config.Seed, 0xCA7A4UL), MaxTurns = Config.MaxTurns, RecordEvents = Config.RecordEvents });
 
         private void WireCatan()
         {
             Catan.ProductionBlocked = v => Config.InfectionBlocksProduction && Outbreak.CubesOn(Map.DistrictOfVertex[v]) > 0;
+            Catan.HexProductionBlocked = Config.OutbreakBlocksHexes ? HexInOutbreak : (Func<int, bool>)null;
             Catan.VictoryGate = p => Outbreak.CuredCount >= Config.CuresToWin;
         }
 
@@ -232,9 +254,7 @@ namespace CatanOutbreak
             Winner = -1;
             if (outbreakDue)
             {
-                Stage = CStage.Outbreak;
-                _outbreakTurn = Outbreak.Turn;
-                OutbreakTurns++;
+                EnterOutbreakTurn();
                 _skipCatanEndTurn = true;
             }
             else Stage = CStage.Catan;
@@ -312,9 +332,7 @@ namespace CatanOutbreak
                         if (_primaryEnded % Config.OutbreakEvery == 0)
                         {
                             // An Outbreak turn is due: the next player in Outbreak order takes it before the turn passes on.
-                            Stage = CStage.Outbreak;
-                            _outbreakTurn = Outbreak.Turn;
-                            OutbreakTurns++;
+                            EnterOutbreakTurn();
                         }
                         else
                         {
@@ -327,9 +345,7 @@ namespace CatanOutbreak
                         if (!Catan.IsLegal(a.C)) { RejectedActionCount++; return false; }
                         // The CATAN turn is over; the same player's Outbreak turn comes before the turn passes on.
                         if (Outbreak.Active != Catan.Player1) throw new InvalidOperationException($"Turn order out of step: CATAN {Catan.Player1}, Outbreak {Outbreak.Active}.");
-                        Stage = CStage.Outbreak;
-                        _outbreakTurn = Outbreak.Turn;
-                        OutbreakTurns++;
+                        EnterOutbreakTurn();
                     }
                     else
                     {

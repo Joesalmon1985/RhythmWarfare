@@ -62,10 +62,14 @@ namespace Trio
         /// <summary>Cradle's leaders module (docs/cradle/LEADERS.md), on by default since 12 Dec 2026; a CradleSet entry
         /// "Leaders=..." overrides it. Saved settings without this field are older matches and read as false.</summary>
         public bool CradleLeaders = true;
-        /// <summary>Version of the match rules' CATAN + Outbreak settings (<see cref="MatchCombinedDefaults"/>): 2 (default
-        /// since 12 Dec 2026, calibrated with leaders on); 1 = the first calibration (leaders off). Saved settings without
-        /// this field are older matches and read as 1.</summary>
-        public int MatchRules = 2;
+        /// <summary>Version of the match rules (<see cref="MatchCombinedDefaults"/>): 3 (default: outbreak hexes, shield
+        /// actions, faster infection); 2 = the leaders-on calibration; 1 = the first calibration (leaders off). Saved
+        /// settings without this field are older matches and read as 1.</summary>
+        public int MatchRules = 3;
+        /// <summary>Match rules version 3 and later: a player's Outbreak turn gets one extra action for every
+        /// ShieldsPerAction shields in their Cradle city, at most MaxShieldActions.</summary>
+        public int ShieldsPerAction = 2;
+        public int MaxShieldActions = 2;
 
         public TrioConfig Clone() => (TrioConfig)MemberwiseClone();
 
@@ -91,13 +95,19 @@ namespace Trio
         /// version 1 (leaders off): 3-4 players 6 surges, hand limit 6; 5-6 players 8 surges, 5 actions per Outbreak turn.
         /// CombinedSet entries override these.
         /// </summary>
-        public static string MatchCombinedDefaults(int players, int version = 2) =>
-            "OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;" + (version <= 1
+        public static string MatchCombinedDefaults(int players, int version = 3) =>
+            "OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;" + (version >= 3 ? MatchV3(players) : version <= 1
                 ? (players <= 4 ? "Surges=6;OutbreakSet=HandLimit=6" : "Surges=8;OutbreakSet=ActionsPerTurn=5")
                 : players <= 3 ? "Surges=7;OutbreakSet=HandLimit=6"
                 : players == 4 ? "Surges=7;OutbreakSet=HandLimit=5"
                 : players == 5 ? "Surges=7"
                 : "Surges=8;OutbreakSet=OutbreakLimit=9");
+
+        /// <summary>Match rules version 3 (default since 12 Dec 2026): an outbreak shuts down the hexes around its city until
+        /// it is treated below 3 cubes, Cradle shields give Outbreak actions (TrioGame), the infection track starts at 3
+        /// cards (3,3,3,4,4,5,5), 7 surges, hand limit 6 at 3-4 players.</summary>
+        public static string MatchV3(int players) =>
+            "OutbreakBlocksHexes=true;Surges=7;OutbreakSet=SpreadTrack=3/3/3/4/4/5/5" + (players <= 4 ? ",HandLimit=6" : "");
 
         private static readonly FieldInfo[] Fields = typeof(TrioConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
 

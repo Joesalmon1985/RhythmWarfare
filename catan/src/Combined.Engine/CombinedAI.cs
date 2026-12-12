@@ -104,6 +104,9 @@ namespace CatanOutbreak
         private readonly List<GameAction> _c = new List<GameAction>(128);
         private readonly List<OAction> _o = new List<OAction>(256);
         private readonly double[] _own = new double[OB.Cards.Cities], _other = new double[OB.Cards.Cities];
+        /// <summary>With OutbreakBlocksHexes: weighted production of every building on the hexes touching each district.</summary>
+        private readonly double[] _hex = new double[OB.Cards.Cities];
+        private bool _hexRule;
         private CombinedObservation _obs;
         private int _me, _needCures;
         private bool _withhold;
@@ -204,10 +207,34 @@ namespace CatanOutbreak
         /// <summary>Expected resources a round from each district's buildings, mine and others' (leader weighted apart).</summary>
         private void ComputeDistrictWeights(CombinedObservation obs)
         {
-            Array.Clear(_own, 0, _own.Length); Array.Clear(_other, 0, _other.Length);
+            Array.Clear(_own, 0, _own.Length); Array.Clear(_other, 0, _other.Length); Array.Clear(_hex, 0, _hex.Length);
             var c = obs.Catan;
             int leader = -1, lvp = -1;
             for (int p = 0; p < obs.N; p++) if (p != _me && obs.PublicVictoryPoints(p) > lvp) { lvp = obs.PublicVictoryPoints(p); leader = p; }
+            _hexRule = obs.Config.OutbreakBlocksHexes;
+            if (_hexRule)
+                for (int h = 0; h < c.Topo.HexCount; h++)
+                {
+                    if (Res.Produces(c.Board.HexTerrain[h]) < 0 || h == c.RobberHex) continue;
+                    double w = 0, per = Board.Pips(c.Board.HexNumber[h]) / 36.0 * obs.N;
+                    foreach (int v in c.Topo.HexVertices[h])
+                    {
+                        int owner = c.VertexOwner[v];
+                        if (owner < 0) continue;
+                        w += per * (c.VertexCity[v] ? 2 : 1) * (owner == _me ? T.OwnDistricts : owner == leader ? T.LeaderDistricts : T.OtherDistricts);
+                    }
+                    if (w == 0) continue;
+                    int last = -1;   // a district may touch the hex at two vertices: count it once
+                    foreach (int v in c.Topo.HexVertices[h])
+                    {
+                        int d = obs.Map.DistrictOfVertex[v];
+                        if (d == last) continue;
+                        bool seen = false;
+                        foreach (int u in c.Topo.HexVertices[h]) { if (u == v) break; if (obs.Map.DistrictOfVertex[u] == d) { seen = true; break; } }
+                        if (!seen) _hex[d] += w;
+                        last = d;
+                    }
+                }
             for (int v = 0; v < c.Topo.VertexCount; v++)
             {
                 int owner = c.VertexOwner[v];
@@ -234,6 +261,7 @@ namespace CatanOutbreak
             double v = 0;
             for (int city = 0; city < OB.Cards.Cities; city++)
             {
+                if (_hexRule && _hex[city] > 0 && s.InOutbreak(city)) v -= _hex[city];   // its hexes produce nothing
                 double w = _own[city] + _other[city];
                 if (w == 0) continue;
                 int k = s.CubesOn(city);
@@ -257,6 +285,8 @@ namespace CatanOutbreak
                 double v = 0; string w;
                 // Production unblocked (only if this strain was the district's only disease).
                 if (k == total) v += (_own[a.City] + _other[a.City]) * 1.5;
+                // In outbreak: treating it below 3 cubes reopens the hexes around it.
+                if (_hexRule && obs.OutbreakStrain(a.City) == a.Strain) v += _hex[a.City] * 1.5;
                 // Outbreak danger removed: three cubes can chain; two are one infection away.
                 double threat = k >= 3 ? 4.0 : k == 2 ? 1.5 : 0.4;
                 int chain = 0;

@@ -34,14 +34,17 @@ namespace Trio
         public double RivalScience = 0.0;
         /// <summary>Science cure choice: weight of my own blocked production versus the team's danger.</summary>
         public double OwnCure = 1.0;
+        /// <summary>Match rules v3: Cradle points one extra Outbreak action (from shields) is worth, per own Outbreak turn
+        /// left; scaled up as defeat comes near.</summary>
+        public double ShieldAction = 1.0;
 
         public static TrioWeights Preset(string tendency)
         {
             switch (tendency)
             {
-                case "altruistic": return new TrioWeights { Industry = 0.8, Science = 1.5, ScienceDanger = 2.0, RivalIndustry = 0.0, RivalScience = -0.5, OwnCure = 0.5 };
-                case "self-interested": return new TrioWeights { Industry = 1.4, Science = 0.6, ScienceDanger = 1.0, RivalIndustry = 0.6, RivalScience = 0.3, OwnCure = 2.0 };
-                case "opportunistic": return new TrioWeights { Industry = 1.2, Science = 0.8, ScienceDanger = 1.5, RivalIndustry = 0.5, RivalScience = 0.2, OwnCure = 1.5 };
+                case "altruistic": return new TrioWeights { Industry = 0.8, Science = 1.5, ScienceDanger = 2.0, RivalIndustry = 0.0, RivalScience = -0.5, OwnCure = 0.5, ShieldAction = 1.5 };
+                case "self-interested": return new TrioWeights { Industry = 1.4, Science = 0.6, ScienceDanger = 1.0, RivalIndustry = 0.6, RivalScience = 0.3, OwnCure = 2.0, ShieldAction = 0.5 };
+                case "opportunistic": return new TrioWeights { Industry = 1.2, Science = 0.8, ScienceDanger = 1.5, RivalIndustry = 0.5, RivalScience = 0.2, OwnCure = 1.5, ShieldAction = 1.0 };
                 default: return new TrioWeights();
             }
         }
@@ -224,6 +227,8 @@ namespace Trio
             var nextSym = Industry.Count(co.Cities[next], cfg, obs.Map);
             double nextE = WeightedExpected(nextSym, nextNeed, cfg, out _);
 
+            double shieldScale = ShieldScale(obs, danger);
+
             double bestV = double.NegativeInfinity; int pick = 0;
             string bestWhy = null;
             for (int i = 0; i < legal.Count; i++)
@@ -231,7 +236,7 @@ namespace Trio
                 var a = legal[i].D;
                 CradleHeuristic.Features(ctx, a, f);
                 double v = _cradle.Value(f) + (CradleW.Noise > 0 ? CradleW.Noise * _rng.NextDouble() : 0);
-                double ind = 0, sci = 0, deny = 0;
+                double ind = 0, sci = 0, deny = 0, mil = 0;
                 var card = !a.IsLeader && a.Card >= 0 && a.Card < co.Cat.Cards.Count ? co.Cat[a.Card] : null;
                 bool builds = a.Type == CR.ActionType.Build || a.Type == CR.ActionType.BuildFree || a.Type == CR.ActionType.DiscardBuild;
                 if (builds && card != null)
@@ -240,9 +245,13 @@ namespace Trio
                     double eAfter = WeightedExpected(Industry.Count(after, cfg, obs.Map), need, cfg, out _);
                     if (cfg.Industry) ind = W.Industry * W.CardPoints * (eAfter - eBefore) * turns;
                     sci = sciScale * ScienceProgress(mine.Science, card.E.Science, out _);
+                    mil = shieldScale * ExtraActions(cfg, mine.Shields, card.E.Shields);
                 }
                 else if ((a.Type == CR.ActionType.Recruit || a.Type == CR.ActionType.LeaderPick) && a.Card >= 0 && a.Card < co.Cat.Leaders.Count)
+                {
                     sci = sciScale * ScienceProgress(mine.Science, co.Cat.Leaders[a.Card].E.Science, out _);
+                    if (a.Type == CR.ActionType.Recruit) mil = shieldScale * ExtraActions(cfg, mine.Shields, co.Cat.Leaders[a.Card].E.Shields);
+                }
                 else if ((a.Type == CR.ActionType.Stage || a.Type == CR.ActionType.LeaderStage) && mine.NextStage != null)
                 {
                     var st = mine.NextStage;
@@ -252,6 +261,7 @@ namespace Trio
                         ind = W.Industry * W.CardPoints * (WeightedExpected(Industry.Count(after, cfg, obs.Map), need, cfg, out _) - eBefore) * turns;
                     }
                     sci = sciScale * ScienceProgress(mine.Science, st.E.Science, out _);
+                    mil = shieldScale * ExtraActions(cfg, mine.Shields, st.E.Shields);
                 }
                 // The card leaves the hand the next seat would receive.
                 if (passes && card != null && a.Type != CR.ActionType.DiscardBuild && !co.Cities[next].HasName[card.NameId])
@@ -268,7 +278,7 @@ namespace Trio
                         if (completes) deny += W.RivalScience * 3.0 * (nextLeads ? 1.5 : 1);
                     }
                 }
-                v += ind + sci + deny;
+                v += ind + sci + deny + mil;
                 if (v > bestV)
                 {
                     bestV = v; pick = i;
@@ -276,11 +286,30 @@ namespace Trio
                     if (Math.Abs(ind) >= 0.2) parts.Add($"industry {ind:+0.0;-0.0}");
                     if (Math.Abs(sci) >= 0.2) parts.Add($"science cure {sci:+0.0;-0.0}");
                     if (Math.Abs(deny) >= 0.2) parts.Add($"rival P{next + 1} {deny:+0.0;-0.0}");
+                    if (Math.Abs(mil) >= 0.2) parts.Add($"Outbreak actions {mil:+0.0;-0.0}");
                     bestWhy = parts.Count > 0 ? string.Join(", ", parts) : null;
                 }
             }
             explanation = $"[{_name}] {Cradle.Runner.CradleText.Action(legal[pick].D, co.Cat)}" + (bestWhy != null ? $" ({bestWhy})" : "");
             return legal[pick];
+        }
+
+        /// <summary>Match rules v3: extra Outbreak actions per turn that adding shields to a city brings.</summary>
+        public static int ExtraActions(TrioConfig cfg, int shields, int add)
+        {
+            if (add <= 0 || cfg.CatanGames <= 1 || cfg.MatchRules < 3 || cfg.ShieldsPerAction <= 0) return 0;
+            int Bonus(int s) => Math.Min(cfg.MaxShieldActions, s / cfg.ShieldsPerAction);
+            return Bonus(shields + add) - Bonus(shields);
+        }
+
+        /// <summary>Value of one extra action on each of my remaining Outbreak turns.</summary>
+        private double ShieldScale(TrioObservation obs, double danger)
+        {
+            var cfg = obs.Config;
+            if (cfg.CatanGames <= 1 || cfg.MatchRules < 3 || cfg.ShieldsPerAction <= 0 || Uncured(obs) == 0) return 0;
+            int every = Math.Max(1, obs.Combined.Config.OutbreakEvery);
+            double myOutbreakTurns = Math.Max(0.5, (110.0 - obs.MatchTurn) / (every * obs.N));
+            return W.ShieldAction * (0.5 + danger) * myOutbreakTurns;
         }
 
         private static bool LeadsCatan(TrioObservation obs, int seat)

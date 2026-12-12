@@ -162,11 +162,11 @@ namespace Trio.Tests
         {
             for (int n = 3; n <= 6; n++)
             {
-                var g = new TrioGame(new TrioConfig { Players = n, Seed = 9 }.WithMatchRules());
+                var g = new TrioGame(new TrioConfig { Players = n, Seed = 9, MatchRules = 2 }.WithMatchRules());
                 var cc = g.Combined.Config; var oc = g.Outbreak.Config;
                 Assert.That(g.Config.DraftEvery, Is.EqualTo(TrioConfig.MatchDraftEvery));
                 Assert.That(cc.OutbreakEvery, Is.EqualTo(6)); Assert.That(cc.CureCards, Is.EqualTo(5)); Assert.That(cc.SpreadAfterCures, Is.False);
-                // match rules version 2 (default, calibrated with leaders on)
+                // match rules version 2 (calibrated with leaders on)
                 Assert.That(cc.EffectiveSurges, Is.EqualTo(n <= 5 ? 7 : 8));
                 Assert.That(oc.ActionsPerTurn, Is.EqualTo(4));
                 Assert.That(oc.HandLimit, Is.EqualTo(n == 3 ? 6 : n == 4 ? 5 : 7));
@@ -176,13 +176,59 @@ namespace Trio.Tests
                 Assert.That(g1.Combined.Config.EffectiveSurges, Is.EqualTo(n <= 4 ? 6 : 8));
                 Assert.That(g1.Outbreak.Config.ActionsPerTurn, Is.EqualTo(n <= 4 ? 4 : 5));
                 Assert.That(g1.Outbreak.Config.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
+                // version 3 (default): faster infection track, 7 surges, hand limit 6 at 3-4 players, outbreak hexes
+                var g3 = new TrioGame(new TrioConfig { Players = n, Seed = 9 }.WithMatchRules());
+                Assert.That(g3.Combined.Config.EffectiveSurges, Is.EqualTo(7));
+                Assert.That(g3.Outbreak.Config.SpreadTrack, Is.EqualTo(new[] { 3, 3, 3, 4, 4, 5, 5 }));
+                Assert.That(g3.Outbreak.Config.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
+                Assert.That(g3.Combined.Config.OutbreakBlocksHexes, Is.True);
+                Assert.That(g3.ShieldActions, Is.True);
+                Assert.That(g.ShieldActions, Is.False);
             }
-            var o = new TrioGame(new TrioConfig { Players = 4, Seed = 9, DraftEvery = 2, CombinedSet = "CureCards=4;OutbreakSet=OutbreakLimit=200" }.WithMatchRules());
+            var o = new TrioGame(new TrioConfig { Players = 4, Seed = 9, MatchRules = 2, DraftEvery = 2, CombinedSet = "CureCards=4;OutbreakSet=OutbreakLimit=200" }.WithMatchRules());
             Assert.That(o.Config.DraftEvery, Is.EqualTo(2));
             Assert.That(o.Combined.Config.CureCards, Is.EqualTo(4));
             Assert.That(o.Outbreak.Config.OutbreakLimit, Is.EqualTo(200)); Assert.That(o.Outbreak.Config.HandLimit, Is.EqualTo(5), "Outbreak settings add up");
             var plain = new TrioGame(new TrioConfig { Players = 4, Seed = 9 });
             Assert.That(plain.Combined.Config.OutbreakEvery, Is.EqualTo(1)); Assert.That(plain.Combined.Config.CureCards, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Shields_give_one_Outbreak_action_per_two_capped_at_two_from_version_3()
+        {
+            var g = new TrioGame(new TrioConfig { Players = 4, Seed = 9 }.WithMatchRules());
+            var city = g.Cradle.Cities[1];
+            foreach (var (shields, extra) in new[] { (0, 0), (1, 0), (2, 1), (3, 1), (4, 2), (9, 2) })
+            {
+                city.Shields = shields;
+                Assert.That(g.ShieldBonus(1), Is.EqualTo(extra), $"{shields} shields");
+            }
+            var v2 = new TrioGame(new TrioConfig { Players = 4, Seed = 9, MatchRules = 2 }.WithMatchRules());
+            v2.Cradle.Cities[1].Shields = 6;
+            Assert.That(v2.ShieldBonus(1), Is.EqualTo(0), "version 2 has no shield actions");
+            var plain = new TrioGame(new TrioConfig { Players = 4, Seed = 9 });
+            plain.Cradle.Cities[1].Shields = 6;
+            Assert.That(plain.ShieldBonus(1), Is.EqualTo(0), "only under the match rules");
+        }
+
+        [Test]
+        public void A_shielded_player_starts_the_Outbreak_turn_with_the_extra_actions()
+        {
+            var r = TrioRunner.Create(new TrioConfig { Players = 4, Seed = 21 }.WithMatchRules(), Seats.Take(4).ToArray());
+            var g = r.Game;
+            for (int p = 0; p < 4; p++) g.Cradle.Cities[p].Shields = 4;    // +2 each (Cradle military may add more; capped)
+            int seen = 0;
+            while (!g.IsOver && seen < 3)
+            {
+                bool wasOutbreak = g.Combined.Stage == CStage.Outbreak;
+                r.Step();
+                if (!wasOutbreak && g.Combined.Stage == CStage.Outbreak && g.Outbreak.Phase == Outbreak.Core.Phase.Actions)
+                {
+                    Assert.That(g.Outbreak.ActionsLeft, Is.EqualTo(g.Outbreak.Config.ActionsPerTurn + 2));
+                    seen++;
+                }
+            }
+            Assert.That(seen, Is.EqualTo(3));
         }
 
         [Test]

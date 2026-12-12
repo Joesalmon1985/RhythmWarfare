@@ -115,7 +115,14 @@ namespace Trio
             _industryTurn = 0;
             Combined.Catan.VictoryGate = CatanVictoryAllowed;
             _gathered = new int[Catan.Topo.VertexCount];
+            if (ShieldActions) Combined.OutbreakTurnBonus = ShieldBonus;
         }
+
+        /// <summary>Match rules version 3: Cradle shields give Outbreak actions.</summary>
+        public bool ShieldActions => MatchRules && Config.MatchRules >= 3 && Config.ShieldsPerAction > 0;
+
+        /// <summary>Extra Outbreak actions for player p from their Cradle shields (0 unless <see cref="ShieldActions"/>).</summary>
+        public int ShieldBonus(int p) => ShieldActions ? Math.Min(Config.MaxShieldActions, Cradle.Cities[p].Shields / Config.ShieldsPerAction) : 0;
 
         /// <summary>Match rules: after a CATAN win the next CATAN game starts on the same board. Each player keeps two
         /// settlements, on the two of their own buildings whose camps gathered most in the game just won (ties: more

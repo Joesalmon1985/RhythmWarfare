@@ -26,6 +26,9 @@ namespace Catan.Core
         // --- Hooks for the combined CATAN + Outbreak game. Null in plain CATAN, where they change nothing. ---
         /// <summary>True when the building on this vertex produces nothing (its district is infected).</summary>
         public Func<int, bool> ProductionBlocked;
+        /// <summary>Optional hook (three-game match): a hex for which this returns true produces nothing for anyone; the
+        /// goods are recorded as lost to infection. Null (default): no effect.</summary>
+        public Func<int, bool> HexProductionBlocked;
         /// <summary>False when this player may not win yet even with enough victory points.</summary>
         public Func<int, bool> VictoryGate;
 
@@ -797,11 +800,12 @@ namespace Catan.Core
                 for (int h = 0; h < Topo.HexCount; h++)
                 {
                     if (Board.HexNumber[h] != roll || h == RobberHex || Res.Produces(Board.HexTerrain[h]) != r) continue;
+                    bool hexBlocked = HexProductionBlocked != null && HexProductionBlocked(h);
                     foreach (int v in Topo.HexVertices[h])
                     {
                         int o = VertexOwner[v];
                         if (o < 0) continue;
-                        if (ProductionBlocked != null && ProductionBlocked(v))
+                        if (hexBlocked || (ProductionBlocked != null && ProductionBlocked(v)))
                         {
                             int lost = VertexCity[v] ? 2 : 1;
                             Stats[o].ResourcesLostToInfection += lost;

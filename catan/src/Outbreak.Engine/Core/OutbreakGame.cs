@@ -23,6 +23,10 @@ namespace Outbreak.Core
         public readonly int[] Role, Location;
         public readonly List<int>[] Hand;
         public readonly int[,] Cubes;              // [city, strain]
+        /// <summary>Strain of the city's latest outbreak while the city is still "in outbreak" (it has not been treated
+        /// below 3 cubes of that strain since), else -1. Derived from play; not part of the state hash.</summary>
+        public readonly int[] OutbreakStrain;
+        public bool InOutbreak(int city) => OutbreakStrain[city] >= 0;
         public readonly int[] Supply = new int[Strain.Count];
         public readonly bool[] Cured = new bool[Strain.Count], Eradicated = new bool[Strain.Count];
         public readonly bool[] Hospital;                // any hospital: standalone or (combined game) a CATAN city
@@ -99,6 +103,8 @@ namespace Outbreak.Core
             CityHospital = new bool[cities];
             _replacedStandalone = new bool[cities];
             Quarantined = new bool[cities];
+            OutbreakStrain = new int[cities];
+            for (int c = 0; c < cities; c++) OutbreakStrain[c] = -1;
             for (int s = 0; s < Strain.Count; s++) Supply[s] = Config.CubesPerStrain;
             Setup();
         }
@@ -111,6 +117,7 @@ namespace Outbreak.Core
             Hand = new List<int>[N];
             for (int p = 0; p < N; p++) Hand[p] = new List<int>(g.Hand[p]);
             Cubes = (int[,])g.Cubes.Clone();
+            OutbreakStrain = (int[])g.OutbreakStrain.Clone();
             Array.Copy(g.Supply, Supply, Supply.Length); Array.Copy(g.Cured, Cured, Cured.Length); Array.Copy(g.Eradicated, Eradicated, Eradicated.Length);
             Hospital = (bool[])g.Hospital.Clone(); CityHospital = (bool[])g.CityHospital.Clone(); _replacedStandalone = (bool[])g._replacedStandalone.Clone(); Quarantined = (bool[])g.Quarantined.Clone();
             HospitalsPlaced = g.HospitalsPlaced;
@@ -269,6 +276,7 @@ namespace Outbreak.Core
             {
                 if (outbroke[city]) return;
                 outbroke[city] = true;
+                OutbreakStrain[city] = s;
                 Outbreaks++;
                 Record(OEventType.Outbreak, -1, city, s, Outbreaks);
                 if (Outbreaks >= Config.OutbreakLimit) { Lose(Defeat.Outbreaks); return; }
@@ -284,6 +292,7 @@ namespace Outbreak.Core
         {
             int k = Math.Min(n, Cubes[city, s]);
             Cubes[city, s] -= k; Supply[s] += k;
+            if (OutbreakStrain[city] == s && Cubes[city, s] < 3) OutbreakStrain[city] = -1;
             CheckEradication(s);
         }
 
@@ -760,7 +769,15 @@ namespace Outbreak.Core
         // ---------------------------------------------------------------- test hooks
 
         /// <summary>Tests only: set a city's cubes of a strain directly (adjusting the supply).</summary>
-        public void DebugSetCubes(int city, int s, int n) { Supply[s] += Cubes[city, s] - n; Cubes[city, s] = n; }
+        public void DebugSetCubes(int city, int s, int n) { Supply[s] += Cubes[city, s] - n; Cubes[city, s] = n; if (OutbreakStrain[city] == s && n < 3) OutbreakStrain[city] = -1; }
+
+        /// <summary>Three-game match hook: adds actions to the active player's turn that has just begun (no action taken
+        /// yet). Called by the combined game when an Outbreak turn starts.</summary>
+        public void AddTurnActions(int k)
+        {
+            if (k <= 0 || IsOver || _step != Step.Actions) return;
+            ActionsLeft += k;   // the turn's base actions are at least 1, so the phase is already set for it
+        }
         /// <summary>Tests only: replace a player's hand (cards are taken from wherever they are and returned to the deck bottom).</summary>
         public void DebugSetHand(int p, params int[] cards)
         {
@@ -827,6 +844,8 @@ namespace Outbreak.Core
 
         public void DebugSetHospital(int city, bool on) { if (Hospital[city] != on) { Hospital[city] = on; HospitalsPlaced += on ? 1 : -1; } }
         public void DebugSetOutbreaks(int n) { Outbreaks = n; }
+        /// <summary>Tests: the city holds 3 cubes of strain s and is in outbreak for it.</summary>
+        public void DebugSetOutbreak(int city, int s) { DebugSetCubes(city, s, 3); OutbreakStrain[city] = s; }
         public void DebugSetCured(int s) { Cured[s] = true; CheckEradication(s); }
     }
 }

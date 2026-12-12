@@ -137,6 +137,29 @@ namespace Combined.Tests
         }
 
         [Test]
+        public void A_city_in_outbreak_stops_every_touching_hex_only_with_the_match_setting()
+        {
+            foreach (bool on in new[] { false, true })
+            {
+                var g = AfterSetup(4, 5, new CombinedConfig { OutbreakBlocksHexes = on });
+                int p = g.Catan.Player1;
+                g.Catan.DebugClearBoard();
+                int hex = Enumerable.Range(0, g.Catan.Topo.HexCount).First(h => g.Catan.Board.HexNumber[h] == 6 && h != g.Catan.RobberHex);
+                var vs = g.Catan.Topo.HexVertices[hex];
+                int v = vs[0], other = vs.First(u => g.Map.District(u) != g.Map.District(v));
+                int d = g.Map.District(v), dOther = g.Map.District(other);
+                for (int c = 0; c < OB.Cards.Cities; c++) for (int s = 0; s < 4; s++) g.Outbreak.DebugSetCubes(c, s, 0);
+                g.Catan.DebugPlaceSettlement(p, other);          // clean district, same hex
+                g.Outbreak.DebugSetOutbreak(d, 2);               // the district at v is in outbreak (strain 2, 3 cubes)
+                int r = Res.Produces(g.Catan.Board.HexTerrain[hex]);
+                Roll(g, 3, 3);
+                Assert.That(g.HexInOutbreak(hex), Is.True);
+                Assert.That(g.Catan.Hand[p][r], Is.EqualTo(on ? 0 : 1), on ? "hex shut down" : "rule off");
+                Assert.That(g.Catan.Stats[p].ResourcesLostToInfection, Is.EqualTo(on ? 1 : 0));
+            }
+        }
+
+        [Test]
         public void Production_blocking_can_be_switched_off()
         {
             var g = AfterSetup(4, 5, new CombinedConfig { InfectionBlocksProduction = false });
