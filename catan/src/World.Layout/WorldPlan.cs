@@ -326,6 +326,54 @@ namespace CatanOutbreak.World
             return best;
         }
 
+        // ------------------------------------------------------------------ places in the clearing (Outbreak, Cradle)
+
+        /// <summary>Unit direction along a district's clearing: from its second settlement site to its first (east when
+        /// the district has one site), and the perpendicular to it.</summary>
+        public P2 AxisU(int c)
+        {
+            var vs = Map.Vertices[c];
+            if (vs.Length == 2) { var d = Site[vs[0]] - Site[vs[1]]; double l = d.Length; if (l > 1e-9) return d * (1 / l); }
+            return new P2(1, 0);
+        }
+        public P2 AxisW(int c) { var u = AxisU(c); return new P2(-u.Z, u.X); }
+
+        private P2 Polar(int c, double angleFromW, double r)
+        {
+            var u = AxisU(c); var w = AxisW(c);
+            return Geo.Centre[c] + w * (Math.Cos(angleFromW) * r) + u * (Math.Sin(angleFromW) * r);
+        }
+
+        /// <summary>Where player p's shaman stands in district c: on the far side of the clearing from the sanctuary, spread by seat.</summary>
+        public P2 ShamanSpot(int c, int p, int players)
+        {
+            double spread = players <= 1 ? 0 : (p - (players - 1) / 2.0) * (2.2 / Math.Max(1, players - 1));
+            return Polar(c, Math.PI + spread, 10.5);
+        }
+
+        /// <summary>The standalone sanctuary of district c: on the clearing's side across from its sites.</summary>
+        public P2 SanctuarySpot(int c) => Polar(c, 0, 11.5);
+
+        /// <summary>A city sanctuary (a CATAN city serving as a hospital): built onto the city hall, towards the clearing's sanctuary side.</summary>
+        public P2 CitySanctuarySpot(int v)
+        {
+            int c = Map.DistrictOfVertex[v];
+            return Site[v] + AxisW(c) * 5.5;
+        }
+
+        /// <summary>The k-th demon (0-2) of strain s in district c: each strain holds a quarter of the clearing's rim.</summary>
+        public P2 DemonSpot(int c, int s, int k) => Polar(c, Math.PI / 4 + s * Math.PI / 2 + (k - 1) * 0.3, Geo.Options.ClearingRadius - 2.5);
+
+        /// <summary>The k-th Cradle place of player p's capital, beside its first settlement (filled in P6).</summary>
+        public P2 Beside(int v, double along, double across)
+        {
+            int c = Map.DistrictOfVertex[v];
+            var outward = Site[v] - Geo.Centre[c]; double l = outward.Length;
+            var o = l > 1e-9 ? outward * (1 / l) : AxisU(c);
+            var side = new P2(-o.Z, o.X);
+            return Site[v] + o * along + side * across;
+        }
+
         /// <summary>The building places of vertex v in the patch of hex h in its district (nearest first).</summary>
         public IReadOnlyList<Slot> Slots(int v, int h) => _slots.TryGetValue((v, h), out var s) ? s : (IReadOnlyList<Slot>)Array.Empty<Slot>();
 

@@ -16,6 +16,19 @@ namespace CatanOutbreak.World
         Ship,           // goods taken along Line to the coast and shipped (a maritime trade)
         Spoil,          // goods discarded on a 7: they rot where they lie
         Robber,         // the robber's band moves to the fields of hex Variant
+        // P5: Outbreak
+        Invasion,       // Count demons of strain Variant come to the district at At
+        InvasionWave,   // a surge: a great wave strikes the district at At (Count demons of strain Variant)
+        OutbreakBurst,  // the district at At overflows: demons of strain Variant spill along every trail (Lines)
+        ShamanWalk,     // a shaman walks along Line (one trail)
+        Teleport,       // a shaman is carried by a ritual from Line[0] to Line[^1]: Variant 1 card ritual (direct flight),
+                        // 2 open ritual (from a district whose card was spent), 3 sanctuary hop, 4 coordinator's swap, 5 emergency rite (event)
+        Banish,         // Count demons of strain Variant banished at At by the shaman of Player
+        CureRitual,     // the cure of strain Variant found by Player at At
+        Cleansing,      // strain Variant eradicated: the land is cleansed
+        ScrollGiven,    // Player hands a district scroll to ToPlayer at At
+        WardGlow,       // a ward turned demons of strain Variant away at At
+        EventRite,      // Player performs the event rite Variant (card id) at At
     }
 
     /// <summary>One temporary picture of the world (docs/world/WORLD_V2_DESIGN.md: temporary objects): drawn and
@@ -26,6 +39,8 @@ namespace CatanOutbreak.World
         public int Player = -1, ToPlayer = -1, Resource = -1, Count, Variant = -1;
         public P2 At;
         public List<P2> Line;
+        /// <summary>Several lines at once (an outbreak spilling along every trail).</summary>
+        public List<List<P2>> Lines;
         public string Key, Text;
         public override string ToString() => $"{Kind} P{Player + 1}{(ToPlayer >= 0 ? "->P" + (ToPlayer + 1) : "")} {(Resource >= 0 ? Count + "x" + (Resource)Resource : "")} {Key} {Text}".TrimEnd();
     }
@@ -40,7 +55,8 @@ namespace CatanOutbreak.World
         public readonly WorldPlan Plan;
         private Game _catan;
         private WorldGoods _goods;
-        private int _seen, _trioSeen;
+        private int _seen, _trioSeen, _obSeen;
+        private Outbreak.Core.OutbreakGame _ob;
         private Dictionary<string, WorldObject> _last = new Dictionary<string, WorldObject>();
 
         public WorldStory(WorldPlan plan) { Plan = plan; }
@@ -89,17 +105,85 @@ namespace CatanOutbreak.World
                     }
             }
             _seen = log.Count;
+            if (!ReferenceEquals(_ob, g.Outbreak)) { _ob = g.Outbreak; _obSeen = silent ? _ob.Log.Count : 0; }
+            if (silent) _obSeen = _ob.Log.Count;
+            for (; _obSeen < _ob.Log.Count; _obSeen++) OutbreakMoment(g, _ob.Log[_obSeen], ms);
             var now = TrioPieces.From(g, Plan).ToDictionary(o => o.Key);
             if (!silent)
                 foreach (var kv in now)
                 {
                     var o = kv.Value;
-                    if (o.Kind == ObjectKind.Production) continue;     // they rise with their hall
+                    if (!Built.Contains(o.Kind)) continue;     // production buildings rise with their hall; demons and shamans have their own moments
                     bool isNew = !_last.ContainsKey(kv.Key) || o.Kind == ObjectKind.Road && _last[kv.Key].State != o.State && o.State == 1;
                     if (isNew) ms.Add(new Moment { Kind = MomentKind.Construct, Player = o.Owner, At = o.At, Key = o.Key, Text = o.Kind.ToString() });
                 }
             _last = now;
             return ms;
+        }
+
+        /// <summary>Objects whose appearance is a construction.</summary>
+        private static readonly HashSet<ObjectKind> Built = new HashSet<ObjectKind> { ObjectKind.Hall, ObjectKind.CityHall, ObjectKind.Road, ObjectKind.Sanctuary, ObjectKind.CitySanctuary };
+
+        private void OutbreakMoment(TrioGame g, Outbreak.Core.OEvent e, List<Moment> ms)
+        {
+            var geo = Plan.Geo; int n = g.N;
+            switch (e.Type)
+            {
+                case Outbreak.Core.OEventType.Infected:
+                    ms.Add(new Moment { Kind = MomentKind.Invasion, At = geo.Centre[e.A], Variant = e.B, Count = e.C, Text = "demons come" });
+                    break;
+                case Outbreak.Core.OEventType.Surge:
+                    ms.Add(new Moment { Kind = MomentKind.InvasionWave, At = geo.Centre[e.A], Count = 3, Text = "a great wave strikes" });
+                    break;
+                case Outbreak.Core.OEventType.Outbreak:
+                {
+                    var m = new Moment { Kind = MomentKind.OutbreakBurst, At = geo.Centre[e.A], Variant = e.B, Count = e.C, Text = "the district overflows", Line = new List<P2>() };
+                    m.Lines = new List<List<P2>>();
+                    foreach (int d in Outbreak.Core.Network.World.Neighbours[e.A]) m.Lines.Add(Plan.Along(e.A, Plan.Walk(e.A, d)));
+                    ms.Add(m);
+                    break;
+                }
+                case Outbreak.Core.OEventType.Moved:
+                {
+                    int p = e.Player, from = e.A, to = e.B;
+                    var type = (Outbreak.Core.ActionType)e.C;
+                    var a = Plan.ShamanSpot(from, p, n); var b = Plan.ShamanSpot(to, p, n);
+                    bool neighbours = Outbreak.Core.Network.World.Linked(from, to);
+                    if ((type == Outbreak.Core.ActionType.Move || type == Outbreak.Core.ActionType.CoordinatorMove) && neighbours)
+                    {
+                        var line = new List<P2> { a };
+                        var mid = Plan.Along(from, Plan.Walk(from, to));
+                        if (mid.Count > 2) line.AddRange(mid.Skip(1).Take(mid.Count - 2));
+                        line.Add(b);
+                        ms.Add(new Moment { Kind = MomentKind.ShamanWalk, Player = p, At = b, Line = line });
+                    }
+                    else
+                    {
+                        int rite = type == Outbreak.Core.ActionType.DirectFlight ? 1 : type == Outbreak.Core.ActionType.OpenFlight ? 2
+                                 : type == Outbreak.Core.ActionType.HospitalHop ? 3 : type == Outbreak.Core.ActionType.CoordinatorSwap ? 4 : 5;
+                        ms.Add(new Moment { Kind = MomentKind.Teleport, Player = p, At = b, Line = new List<P2> { a, b }, Variant = rite });
+                    }
+                    break;
+                }
+                case Outbreak.Core.OEventType.Treated:
+                    ms.Add(new Moment { Kind = MomentKind.Banish, Player = e.Player, At = geo.Centre[e.A], Variant = e.B, Count = e.C });
+                    break;
+                case Outbreak.Core.OEventType.Cured:
+                    ms.Add(new Moment { Kind = MomentKind.CureRitual, Player = e.Player, At = Plan.ShamanSpot(g.Outbreak.Location[e.Player], e.Player, n), Variant = e.A });
+                    break;
+                case Outbreak.Core.OEventType.Eradicated:
+                    ms.Add(new Moment { Kind = MomentKind.Cleansing, Variant = e.A });
+                    break;
+                case Outbreak.Core.OEventType.Shared:
+                    ms.Add(new Moment { Kind = MomentKind.ScrollGiven, Player = e.Player, ToPlayer = e.A, At = Plan.ShamanSpot(g.Outbreak.Location[e.Player], e.Player, n), Variant = e.B });
+                    break;
+                case Outbreak.Core.OEventType.PlacementPrevented:
+                    ms.Add(new Moment { Kind = MomentKind.WardGlow, At = geo.Centre[e.A], Variant = e.B });
+                    break;
+                case Outbreak.Core.OEventType.EventPlayed:
+                    ms.Add(new Moment { Kind = MomentKind.EventRite, Player = e.Player, At = Plan.ShamanSpot(g.Outbreak.Location[e.Player], e.Player, n), Variant = e.A });
+                    break;
+            }
         }
 
         private Moment FromGoods(GoodsMove m, List<int> roadsNow)
