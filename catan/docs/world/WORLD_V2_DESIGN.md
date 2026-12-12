@@ -81,3 +81,19 @@ never from what was on screen, so speed, camera or skipped animations can never 
   is room) and leaves **50 crossings, each a gorge with a natural stone arch over it**: the lower path runs through the
   gorge, the upper one over the arch, so neither can be left for the other. Switching to the untangled layout is one
   option (`GeoOptions.PreservedSprings`).
+
+## P3 as built: CATAN over the geography (`WorldPlan.cs`, `TrioPieces.cs`, `tests/World.Tests/WorldPlanTests.cs`)
+
+* A district's settlement sites are its CATAN vertices, standing in its clearing (one at the centre, or two facing their
+  own fields). Each hex the district's vertices touch is a field of its terrain in the ring of district ground round the
+  clearing, in the board's order round the district; boundaries sit on trail exits where one is near the equal share, and
+  the trails run across the fields. The same hex appears in every district at its corners (one number, robber, output).
+* Production buildings: one per pip of the hex's number for a settlement, twice that for a city (2/12 one ... 6/8 five,
+  desert none), on the district's own ground in that field (never on a trail), nearest the hall first, at least 1.6 m
+  apart. A building is shown idle while the hex produces nothing for its owner (infection, an outbreak's shutdown, the
+  robber).
+* `TrioPieces.From(game, plan)` is a pure function of the match state (rewinding gives the same objects); keys stay the
+  same while an object exists.
+* `docs/world/geography.png`: the island from above (1 px = 1 m) after 2,500 actions of a 4-player match: fields in
+  terrain colours, halls and cities as squares, production buildings as dots. Regenerate with the explicit test
+  `WorldMapPicture.Picture` (MAP_OUT=folder) and `tools/rgb_to_png.ps1`.

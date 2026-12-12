@@ -174,6 +174,7 @@ namespace CatanOutbreak.World
         public bool Inside(int x, int z) => x >= 0 && z >= 0 && x < W && z < H;
         public (int x, int z) CellOf(P2 p) => ((int)Math.Floor((p.X - X0) / Cell), (int)Math.Floor((p.Z - Z0) / Cell));
         public GeoGround At(P2 p) { var (x, z) = CellOf(p); return Inside(x, z) ? Map[Index(x, z)] : GeoGround.Ocean; }
+        public int CellAt(P2 p) { var (x, z) = CellOf(p); return Index(Math.Max(0, Math.Min(W - 1, x)), Math.Max(0, Math.Min(H - 1, z))); }
         public static bool Walkable(GeoGround g) => g == GeoGround.Clearing || g == GeoGround.District || g == GeoGround.Path;
 
         // ------------------------------------------------------------------ layout

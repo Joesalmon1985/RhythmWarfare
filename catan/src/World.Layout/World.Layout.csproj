@@ -11,5 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Combined.Engine\Combined.Engine.csproj" />
+    <ProjectReference Include="..\Trio.Engine\Trio.Engine.csproj" />
   </ItemGroup>
 </Project>
