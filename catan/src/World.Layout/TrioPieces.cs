@@ -25,6 +25,22 @@ namespace CatanOutbreak.World
         Corruption,
         /// <summary>A ward over a district where no demon can be placed (State 1 = the Sentinel stands there, 2 = a Quarantine Order).</summary>
         Ward,
+        // Cradle (P6): each player's capital beside their first settlement
+        /// <summary>The palace (Variant = architecture of the Cradle era reached: 1-3, 4 once the Cradle is complete).</summary>
+        Palace,
+        /// <summary>The monument (Variant = monument, State = stages built, Extra = stages it has).</summary>
+        Monument,
+        /// <summary>One building per Cradle card built (Variant = colour, State = the card's era, Extra = card id).</summary>
+        CradleBuilding,
+        /// <summary>A recruited leader's statue (Variant = leader id).</summary>
+        LeaderStatue,
+        /// <summary>The garrison (State = shields, Variant = conflicts won, Extra = conflicts lost).</summary>
+        Garrison,
+        /// <summary>The treasury (State = coins).</summary>
+        Treasury,
+        // resets (P7)
+        /// <summary>The ruin of a building an earlier CATAN game lost (Variant = vertex, State 1 = it was a city).</summary>
+        Ruin,
     }
 
     /// <summary>One object of the three-game world. Key names it uniquely and stays the same while the object exists
@@ -38,9 +54,10 @@ namespace CatanOutbreak.World
         public readonly int Owner;      // player, or -1
         public readonly int Variant;    // kind-specific: resource of a production building, ...
         public readonly int State;      // kind-specific: 0 active, 1 idle (production stopped), ...
-        public WorldObject(string key, ObjectKind kind, P2 at, double yaw, int owner, int variant = 0, int state = 0)
-        { Key = key; Kind = kind; At = at; Yaw = yaw; Owner = owner; Variant = variant; State = state; }
-        public override string ToString() => $"{Key} {Kind} {At} st{State}";
+        public readonly int Extra;      // kind-specific detail (see ObjectKind)
+        public WorldObject(string key, ObjectKind kind, P2 at, double yaw, int owner, int variant = 0, int state = 0, int extra = 0)
+        { Key = key; Kind = kind; At = at; Yaw = yaw; Owner = owner; Variant = variant; State = state; Extra = extra; }
+        public override string ToString() => $"{Key} {Kind} {At} v{Variant} st{State} x{Extra}";
     }
 
     /// <summary>
@@ -60,7 +77,9 @@ namespace CatanOutbreak.World
             return 0;
         }
 
-        public static List<WorldObject> From(TrioGame g, WorldPlan plan)
+        /// <param name="history">Capitals' places and ruins; without it capitals stand only in the first CATAN game (their
+        /// places read from its log) and there are no ruins.</param>
+        public static List<WorldObject> From(TrioGame g, WorldPlan plan, WorldHistory history = null)
         {
             var list = new List<WorldObject>(1024);
             var cat = g.Catan; var topo = cat.Topo; var board = cat.Board;
@@ -84,6 +103,14 @@ namespace CatanOutbreak.World
                 }
             }
             AddOutbreak(g, plan, list);
+            AddCradle(g, plan, history, list);
+            if (history != null)
+                foreach (var ru in history.Ruins)
+                {
+                    int d = plan.Map.DistrictOfVertex[ru.Vertex];
+                    var site = plan.Site[ru.Vertex];
+                    list.Add(new WorldObject("ruin v" + ru.Vertex, ObjectKind.Ruin, site, Math.Atan2(site.Z - plan.Geo.Centre[d].Z, site.X - plan.Geo.Centre[d].X), ru.Owner, ru.Vertex, ru.City ? 1 : 0));
+                }
             for (int e = 0; e < topo.EdgeCount; e++)
             {
                 int p = cat.EdgeOwner[e];
@@ -92,6 +119,46 @@ namespace CatanOutbreak.World
                 list.Add(new WorldObject("road e" + e, ObjectKind.Road, route[route.Count / 2], 0, p, e, RoadComplete(cat, e) ? 1 : 0));
             }
             return list;
+        }
+
+        /// <summary>Each player's first settlement of the match, from the history or (first CATAN game only) the log.</summary>
+        public static int[] Anchors(TrioGame g, WorldHistory history)
+        {
+            if (history != null) return history.Anchor;
+            var a = Enumerable.Repeat(-1, g.N).ToArray();
+            if (g.CatanGamesStarted != 1) return a;
+            foreach (var e in g.Catan.Log) if (e.Type == EventType.SettlementBuilt && a[e.Player] < 0) a[e.Player] = e.A;
+            return a;
+        }
+
+        private static void AddCradle(TrioGame g, WorldPlan plan, WorldHistory history, List<WorldObject> list)
+        {
+            var anchors = Anchors(g, history);
+            var places = plan.Capitals(anchors);
+            var cr = g.Cradle;
+            int era = cr.IsOver ? 4 : Math.Max(1, cr.Era);
+            for (int p = 0; p < g.N; p++)
+            {
+                var slots = places[p];
+                if (anchors[p] < 0 || slots.Count < 8) continue;
+                var city = cr.Cities[p];
+                double Face(P2 at) { var site = plan.Site[anchors[p]]; return Math.Atan2(site.Z - at.Z, site.X - at.X); }   // buildings face the settlement
+                list.Add(new WorldObject("palace p" + p, ObjectKind.Palace, slots[0], Face(slots[0]), p, era));
+                if (city.Monument >= 0)
+                {
+                    var mon = cr.Cat.Monuments[city.Monument];
+                    list.Add(new WorldObject("monument p" + p, ObjectKind.Monument, slots[1], Face(slots[1]), p, city.Monument, city.Stages, mon.Sides[city.Side].Length));
+                }
+                list.Add(new WorldObject("garrison p" + p, ObjectKind.Garrison, slots[2], Face(slots[2]), p, city.Victories, city.Shields, city.Defeats));
+                list.Add(new WorldObject("treasury p" + p, ObjectKind.Treasury, slots[3], Face(slots[3]), p, 0, city.Coins));
+                for (int i = 0; i < city.Leaders.Count && 4 + i < 8; i++)
+                    list.Add(new WorldObject($"leader p{p} l{city.Leaders[i]}", ObjectKind.LeaderStatue, slots[4 + i], Face(slots[4 + i]), p, city.Leaders[i]));
+                for (int i = 0; i < city.Built.Count && 8 + i < slots.Count; i++)
+                {
+                    var card = cr.Cat[city.Built[i]];
+                    list.Add(new WorldObject($"cradle p{p} card{card.Id}", ObjectKind.CradleBuilding, slots[8 + i], Face(slots[8 + i]), p, (int)card.Colour, card.Era, card.Id));
+                }
+            }
         }
 
         private static void AddOutbreak(TrioGame g, WorldPlan plan, List<WorldObject> list)

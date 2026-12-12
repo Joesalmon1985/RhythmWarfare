@@ -29,6 +29,12 @@ namespace CatanOutbreak.World
         ScrollGiven,    // Player hands a district scroll to ToPlayer at At
         WardGlow,       // a ward turned demons of strain Variant away at At
         EventRite,      // Player performs the event rite Variant (card id) at At
+        // P6: Cradle
+        MilitaryClash,  // the armies of Player and ToPlayer meet along Line (between their capitals); Variant +1 Player won, 0 a draw
+        Breakthrough,   // a science breakthrough at Player's capital (At): Count = complete sets now
+        EraDawn,        // Cradle era Variant begins: every capital takes on its architecture
+        IndustryCart,   // a cart from Player's capital (Line[0]) brings CATAN goods (Resource) to their first camp
+        Reset,          // a CATAN game ended and the next begins (Variant = its number): roads and lost buildings fall to ruin
     }
 
     /// <summary>One temporary picture of the world (docs/world/WORLD_V2_DESIGN.md: temporary objects): drawn and
@@ -48,7 +54,8 @@ namespace CatanOutbreak.World
     /// <summary>
     /// Turns each step of a three-game match into moments for the watch view. It keeps the goods ledger of the running
     /// CATAN game (a new one when a CATAN game starts) and the objects seen at the last step, so it reports what appeared.
-    /// After a rewind or a jump call <see cref="Reset"/>: it catches up silently.
+    /// After a rewind or a jump make a new story with <see cref="WorldHistory.Replay"/> and call <see cref="Reset"/>: it
+    /// catches up silently.
     /// </summary>
     public sealed class WorldStory
     {
@@ -56,10 +63,19 @@ namespace CatanOutbreak.World
         private Game _catan;
         private WorldGoods _goods;
         private int _seen, _trioSeen, _obSeen;
+        private P2[] _palaceNow;
         private Outbreak.Core.OutbreakGame _ob;
         private Dictionary<string, WorldObject> _last = new Dictionary<string, WorldObject>();
 
-        public WorldStory(WorldPlan plan) { Plan = plan; }
+        public readonly WorldHistory History;
+        private Cradle.Core.CradleGame _cr;
+        private int _crSeen, _catanGames;
+
+        /// <param name="history">The match's history so far (for a story started mid-match, see <see cref="WorldHistory.Replay"/>);
+        /// a new one when the story starts with the match.</param>
+        public WorldStory(WorldPlan plan, WorldHistory history = null) { Plan = plan; History = history; }
+        private WorldHistory _own;
+        private WorldHistory H(TrioGame g) => History ?? (_own ??= new WorldHistory(g.N));
 
         public WorldGoods Goods => _goods;
         public IReadOnlyDictionary<string, WorldObject> Objects => _last;
@@ -80,6 +96,11 @@ namespace CatanOutbreak.World
                 _trioSeen = 0;
                 for (int i = g.Log.Count - 1; i >= 0; i--) if (g.Log[i].Type == TEventType.CatanGameStarted) { _trioSeen = i + 1; break; }
             }
+            var history = H(g);
+            history.Observe(g);
+            if (!silent && g.CatanGamesStarted != _catanGames && _catanGames > 0)
+                ms.Add(new Moment { Kind = MomentKind.Reset, Variant = g.CatanGamesStarted, Text = "a new CATAN game begins" });
+            _catanGames = g.CatanGamesStarted;
             var moves = new List<GoodsMove>();
             for (; _trioSeen < g.Log.Count; _trioSeen++)
             {
@@ -94,6 +115,7 @@ namespace CatanOutbreak.World
             var log = g.Catan.Log;
             if (!silent)
             {
+                _palaceNow = Enumerable.Range(0, g.N).Select(p => Palace(g, p)).ToArray();
                 foreach (var m in moves) ms.Add(FromGoods(m, roadsNow));
                 for (int i = _seen; i < log.Count; i++)
                     if (log[i].Type == EventType.RobberMoved)
@@ -108,13 +130,19 @@ namespace CatanOutbreak.World
             if (!ReferenceEquals(_ob, g.Outbreak)) { _ob = g.Outbreak; _obSeen = silent ? _ob.Log.Count : 0; }
             if (silent) _obSeen = _ob.Log.Count;
             for (; _obSeen < _ob.Log.Count; _obSeen++) OutbreakMoment(g, _ob.Log[_obSeen], ms);
-            var now = TrioPieces.From(g, Plan).ToDictionary(o => o.Key);
+            if (!ReferenceEquals(_cr, g.Cradle)) { _cr = g.Cradle; _crSeen = 0; }
+            if (silent) _crSeen = _cr.Log.Count;
+            for (; _crSeen < _cr.Log.Count; _crSeen++) CradleMoment(g, history, _cr.Log[_crSeen], ms);
+            var now = TrioPieces.From(g, Plan, history).ToDictionary(o => o.Key);
             if (!silent)
                 foreach (var kv in now)
                 {
                     var o = kv.Value;
                     if (!Built.Contains(o.Kind)) continue;     // production buildings rise with their hall; demons and shamans have their own moments
-                    bool isNew = !_last.ContainsKey(kv.Key) || o.Kind == ObjectKind.Road && _last[kv.Key].State != o.State && o.State == 1;
+                    bool isNew = !_last.ContainsKey(kv.Key)
+                                 || o.Kind == ObjectKind.Road && _last[kv.Key].State != o.State && o.State == 1        // the roadworks finished
+                                 || o.Kind == ObjectKind.Monument && o.State > _last[kv.Key].State                       // a new stage
+                                 || o.Kind == ObjectKind.Palace && o.Variant != _last[kv.Key].Variant;                   // rebuilt in a new era's style
                     if (isNew) ms.Add(new Moment { Kind = MomentKind.Construct, Player = o.Owner, At = o.At, Key = o.Key, Text = o.Kind.ToString() });
                 }
             _last = now;
@@ -122,7 +150,49 @@ namespace CatanOutbreak.World
         }
 
         /// <summary>Objects whose appearance is a construction.</summary>
-        private static readonly HashSet<ObjectKind> Built = new HashSet<ObjectKind> { ObjectKind.Hall, ObjectKind.CityHall, ObjectKind.Road, ObjectKind.Sanctuary, ObjectKind.CitySanctuary };
+        private static readonly HashSet<ObjectKind> Built = new HashSet<ObjectKind>
+        {
+            ObjectKind.Hall, ObjectKind.CityHall, ObjectKind.Road, ObjectKind.Sanctuary, ObjectKind.CitySanctuary,
+            ObjectKind.Palace, ObjectKind.Monument, ObjectKind.CradleBuilding, ObjectKind.LeaderStatue,
+        };
+
+        /// <summary>The palace place of player p's capital (or their first camp while the capital has no place).</summary>
+        public P2 Palace(TrioGame g, int p)
+        {
+            var anchors = TrioPieces.Anchors(g, H(g));
+            if (anchors[p] < 0) return Plan.Geo.Centre[0];
+            var slots = Plan.Capitals(anchors)[p];
+            return slots.Count > 0 ? slots[0] : Plan.Site[anchors[p]];
+        }
+
+        private void CradleMoment(TrioGame g, WorldHistory history, Cradle.Core.CEvent e, List<Moment> ms)
+        {
+            switch (e.Type)
+            {
+                case Cradle.Core.CEventType.Conflict:
+                    // reported for each side: keep the winner's report, and one report of a draw
+                    if (e.B > 0 || e.B == 0 && e.Player < e.A)
+                    {
+                        var a = Palace(g, e.Player); var b = Palace(g, e.A);
+                        var line = new List<P2> { a };
+                        var anchors = TrioPieces.Anchors(g, history);
+                        if (anchors[e.Player] >= 0 && anchors[e.A] >= 0)
+                        {
+                            var walk = Plan.WalkLine(anchors[e.Player], anchors[e.A]);
+                            line.AddRange(walk);
+                        }
+                        line.Add(b);
+                        ms.Add(new Moment { Kind = MomentKind.MilitaryClash, Player = e.Player, ToPlayer = e.A, Variant = e.B, At = line[line.Count / 2], Line = line });
+                    }
+                    break;
+                case Cradle.Core.CEventType.ScienceSet:
+                    ms.Add(new Moment { Kind = MomentKind.Breakthrough, Player = e.Player, Count = e.A, At = Palace(g, e.Player) });
+                    break;
+                case Cradle.Core.CEventType.EraStarted:
+                    ms.Add(new Moment { Kind = MomentKind.EraDawn, Variant = e.A });
+                    break;
+            }
+        }
 
         private void OutbreakMoment(TrioGame g, Outbreak.Core.OEvent e, List<Moment> ms)
         {
@@ -201,6 +271,8 @@ namespace CatanOutbreak.World
                 }
             switch (m.Kind)
             {
+                case GoodsMoveKind.Appear when m.Why == "from the capital's industry":
+                    return new Moment { Kind = MomentKind.IndustryCart, Player = m.Player, Resource = m.Resource, Count = m.Count, At = m.From, Line = new List<P2> { _palaceNow[m.Player], m.From }, Text = m.Why };
                 case GoodsMoveKind.Appear:
                     return new Moment { Kind = MomentKind.Harvest, Player = m.Player, Resource = m.Resource, Count = m.Count, At = m.From, Text = m.Why };
                 case GoodsMoveKind.Rot:

@@ -374,6 +374,90 @@ namespace CatanOutbreak.World
             return Site[v] + o * along + side * across;
         }
 
+        // ------------------------------------------------------------------ Cradle capitals (P6)
+
+        public const int CapitalSlots = 40;      // palace, monument, then card buildings, leaders' statues, garrison, treasury
+        public const double CapitalSpacing = 6.5;
+        private readonly Dictionary<string, List<P2>[]> _capitals = new Dictionary<string, List<P2>[]>();
+
+        /// <summary>
+        /// The building places of each player's capital, beside their first settlement (anchor vertex; -1: none yet).
+        /// A capital is built on terraces in the barrier land just beyond its district (mountainside, lakeshore,
+        /// canyon rim or coast), facing outward from the settlement: never on a trail or within 6 m of one, never on
+        /// any district's ground, and not walkable, so it opens no way. Places nearest the settlement first; the
+        /// first is the palace and the second the monument. Capitals claim places in seat order.
+        /// </summary>
+        public List<P2>[] Capitals(int[] anchors)
+        {
+            string key = string.Join(",", anchors);
+            lock (_capitals)
+            {
+                if (_capitals.TryGetValue(key, out var done)) return done;
+                var all = new List<P2>[anchors.Length];
+                var taken = new List<P2>();
+                for (int p = 0; p < anchors.Length; p++)
+                {
+                    all[p] = new List<P2>();
+                    int v = anchors[p];
+                    if (v < 0) continue;
+                    int c = Map.DistrictOfVertex[v];
+                    var centre = Geo.Centre[c];
+                    var outward = Site[v] - centre;
+                    double dir = outward.Length > 1e-6 ? Math.Atan2(outward.Z, outward.X) : WidestBarrier(c);
+                    var cand = new List<P2>();
+                    for (double r = Geo.Options.DistrictRadius + 5; r <= Geo.Options.DistrictRadius + 70; r += 2)
+                        for (double a = -Math.PI; a < Math.PI; a += 2.0 / r)
+                        {
+                            var at = centre + new P2(Math.Cos(dir + a), Math.Sin(dir + a)) * r;
+                            if (CapitalGround(at)) cand.Add(at);
+                        }
+                    var site = Site[v];
+                    foreach (var q in cand.OrderBy(q => P2.Distance(q, site) + 0.15 * Math.Abs(AngleDiff(Math.Atan2(q.Z - centre.Z, q.X - centre.X), dir)) * Geo.Options.DistrictRadius))
+                    {
+                        if (all[p].Count == CapitalSlots) break;
+                        // the palace and the monument (the first two places) need more room than other buildings
+                        bool big = all[p].Count < 2, clash = false;
+                        for (int i = 0; i < all[p].Count && !clash; i++)
+                            clash = P2.Distance(all[p][i], q) < (big || i < 2 ? CapitalSpacing * 1.6 : CapitalSpacing);
+                        if (clash) continue;
+                        if (taken.Any(x => P2.Distance(x, q) < CapitalSpacing * 2)) continue;
+                        all[p].Add(q);
+                    }
+                    taken.AddRange(all[p]);
+                }
+                _capitals[key] = all;
+                return all;
+            }
+        }
+
+        private static double AngleDiff(double a, double b) { double d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; }
+
+        /// <summary>Barrier land (not walkable, not open sea) with no walkable ground within 6 m.</summary>
+        public bool CapitalGround(P2 at)
+        {
+            var g = Geo.At(at);
+            if (Geography.Walkable(g) || g == GeoGround.Ocean) return false;
+            for (int k = 0; k < 12; k++)
+            {
+                double a = k * Math.PI / 6;
+                foreach (double r in new[] { 3.0, 6.0 })
+                {
+                    var q = Geo.At(at + new P2(Math.Cos(a), Math.Sin(a)) * r);
+                    if (Geography.Walkable(q)) return false;
+                }
+            }
+            return true;
+        }
+
+        private double WidestBarrier(int c)
+        {
+            var ex = Exits[c];
+            if (ex.Length == 0) return 0;
+            double best = 0, gap = -1;
+            for (int k = 0; k < ex.Length; k++) { double g = (k + 1 < ex.Length ? ex[k + 1] : ex[0] + 2 * Math.PI) - ex[k]; if (g > gap) { gap = g; best = ex[k] + g / 2; } }
+            return best;
+        }
+
         /// <summary>The building places of vertex v in the patch of hex h in its district (nearest first).</summary>
         public IReadOnlyList<Slot> Slots(int v, int h) => _slots.TryGetValue((v, h), out var s) ? s : (IReadOnlyList<Slot>)Array.Empty<Slot>();
 
