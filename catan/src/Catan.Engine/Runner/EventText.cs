@@ -20,6 +20,7 @@ namespace Catan.Runner
                 case EventType.SettlementBuilt: return e.B == 1 ? $"{P(e.Player)} places a starting settlement" : $"{P(e.Player)} builds a settlement";
                 case EventType.CityBuilt: return $"{P(e.Player)} builds a city";
                 case EventType.RoadBuilt: return e.B == 2 ? $"{P(e.Player)} places a starting road" : e.B == 1 ? $"{P(e.Player)} places a free road" : $"{P(e.Player)} builds a road";
+                case EventType.ProductionInfected: return $"{P(e.Player)} loses {e.B} {R(e.A)} to infection (an infected district produces nothing)";
                 case EventType.DiceRolled: return $"{P(e.Player)} rolls {e.A}+{e.B} = {e.A + e.B}";
                 case EventType.Produced: return $"{P(e.Player)} receives {e.B} {R(e.A)}";
                 case EventType.ProductionBlocked: return $"Supply short: {R(e.A)} not produced{(e.Player >= 0 ? " in full for " + P(e.Player) : "")}";

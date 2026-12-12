@@ -544,6 +544,6 @@ namespace Trio
         }
 
         public string ResultText =>
-            !IsOver ? "in progress" : Winner >= 0 ? $"P{Winner + 1} wins" : CollectiveDefeat ? $"everyone loses ({Outbreak.Defeat})" : "stopped (turn limit)";
+            !IsOver ? "in progress" : Winner >= 0 && MatchRules ? $"P{Winner + 1} wins the match ({CatanWins[Winner]} CATAN win{(CatanWins[Winner] == 1 ? "" : "s")})" : Winner >= 0 ? $"P{Winner + 1} wins" : CollectiveDefeat ? $"everyone loses ({Outbreak.Defeat})" : "stopped (turn limit)";
     }
 }

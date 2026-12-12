@@ -340,7 +340,22 @@ Rules: `docs/trio/RULES.md` (checklist `RULES_CHECKLIST.md`, AI `AI.md`, results
 heuristic `altruistic`, `self-interested`, `pragmatic`, `opportunistic` (optionally `<tendency>|<cradle style>` and
 `#Industry=1.5;Science=0.5`), the unaware baseline `plain:<combined policy>|<cradle policy>`, and `random`.
 Settings: `--set "Name=value Name=value"` (TrioConfig fields, space separated; CATAN + Outbreak settings in
-`CombinedSet=a=1;b=2`, Cradle settings in `CradleSet=...`). No viewer yet.
+`CombinedSet=a=1;b=2`, Cradle settings in `CradleSet=...`). Add `--match 3` to `trio-batch` / `trio-validate` for the
+match rules (up to three CATAN games, `docs/match/RULES.md`).
+
+**Playing it in the Unity viewer**:
+- Launch: `CatanVsAI.exe -game trio`, or click **All three** on the CATAN start screen.
+- Start screen: choose the rules (Match, up to 3 CATAN games, the default; or Original, one CATAN game), 3-6 players and the seats. One seat may be `human`.
+- Screen layout: players on the left, the island in the middle, match status and recent events on the right.
+- Your decisions open in a yellow panel at the bottom:
+  - CATAN and Outbreak actions are grouped by kind. Click a district to filter them by place.
+  - Cradle shows your hand as cards. Click one, then build it, tuck it under your monument, or sell it. The Cradle overlay opens by itself.
+  - Industry allocation and science cures are plain buttons.
+  - **Suggest** asks the pragmatic AI.
+- Overlays: CATAN, Outbreak, Both, Cradle (every city's tableau).
+- Hidden from you: other players' CATAN cards, other Cradle hands, and this round's Cradle choices.
+- Replays: Back steps to your previous decision. Save and Load Replay work as in the other viewers.
+- Self-test: `CatanVsAI.exe -game trio -selftest <folder> [-seed N]` (`docs/results/trio_viewer/`).
 
 ```
 $C trio-play --players 4 --seed 7 --policies pragmatic,altruistic,self-interested,opportunistic --replay t.txt [--feed]

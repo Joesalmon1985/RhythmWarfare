@@ -226,6 +226,7 @@ public sealed class CradleViewer : MonoBehaviour
         if (GUILayout.Button("CATAN", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Catan);
         if (GUILayout.Button("Outbreak", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Outbreak);
         if (GUILayout.Button("CATAN + Outbreak", GUILayout.Width(170 * ui))) GameSwitch.Show(GameSwitch.Combined);
+        if (GUILayout.Button("All three", GUILayout.Width(120 * ui))) GameSwitch.Show(GameSwitch.Trio);
         GUILayout.EndHorizontal();
         GUILayout.Label("A card-drafting civilisation game for 2-7 players. Over three eras, everyone picks one card from their hand at the same time, " +
                         "builds it (paying goods, or coins to a neighbour for theirs), tucks it under a monument stage or sells it, then passes the rest on. " +

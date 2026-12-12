@@ -73,6 +73,9 @@ namespace Outbreak.Runner
                 case OEventType.SpreadSkipped: return $"Lockdown: {e.A} spread card(s) skipped";
                 case OEventType.TurnEnded: return null;
                 case OEventType.CityHospital: return $"A CATAN city makes {City(e.A)} a hospital" + (e.B == 1 ? " (its standalone hospital returns to the supply)." : ".");
+                case OEventType.CityHospitalRemoved:
+                    return e.B == 2 ? $"No hospital is left, so one returns to {City(e.A)}."
+                         : $"A new CATAN game begins: {City(e.A)} is no longer a city hospital" + (e.B == 1 ? " (its standalone hospital is back)." : ".");
                 case OEventType.Won: return "All four cures found: the team wins!";
                 case OEventType.Lost: return "The team loses: " + (Defeat)e.A switch
                 {

@@ -1,0 +1,16 @@
+seed 31
+seats human,pragmatic,opportunistic,altruistic
+result P3 wins the match (2 CATAN wins)
+match turns 150
+CATAN games 3
+CATAN wins 1,0,2,0
+cures 4 (3 by science)
+Cradle complete True
+human decisions catan 215, cradle 18, cure 1, industry 36, outbreak 86
+wrong-kind actions refused 5 of 5
+human refusals 0
+feed lines 2654, CATAN game 2 announced in the feed True
+screenshots 0_trio_start,1_trio_catan_decision,2_trio_outbreak_decision,3_trio_cradle_decision,4_trio_link_decision,5_trio_second_catan_game,6_trio_game_over
+replay same final state True
+back and step restore the state True
+rewind to action 511 (second CATAN game) reproduces the recorded state True

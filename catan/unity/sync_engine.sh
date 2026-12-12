@@ -13,6 +13,9 @@ cp src/World.Layout/bin/Release/netstandard2.1/CatanOutbreak.World.dll unity/Cat
 dotnet build src/Cradle.Engine -c Release
 cp src/Cradle.Engine/bin/Release/netstandard2.1/Cradle.Engine.dll unity/CatanViewer/Assets/Plugins/Cradle.Engine.dll
 echo "Copied Cradle.Engine.dll"
+dotnet build src/Trio.Engine -c Release
+cp src/Trio.Engine/bin/Release/netstandard2.1/Trio.Engine.dll unity/CatanViewer/Assets/Plugins/Trio.Engine.dll
+echo "Copied Trio.Engine.dll (CATAN + Outbreak + Cradle)"
 echo "Copied Catan.Engine.dll, Outbreak.Engine.dll, CatanOutbreak.Engine.dll and CatanOutbreak.World.dll (3D world layout) into unity/CatanViewer/Assets/Plugins"
 if [ -n "$1" ]; then
   mkdir -p unity/CatanViewer/Assets/StreamingAssets

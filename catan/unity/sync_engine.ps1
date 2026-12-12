@@ -18,6 +18,10 @@ dotnet build src/Cradle.Engine -c Release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Copy-Item src/Cradle.Engine/bin/Release/netstandard2.1/Cradle.Engine.dll unity/CatanViewer/Assets/Plugins/Cradle.Engine.dll -Force
 Write-Output "Copied Cradle.Engine.dll"
+dotnet build src/Trio.Engine -c Release
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Copy-Item src/Trio.Engine/bin/Release/netstandard2.1/Trio.Engine.dll unity/CatanViewer/Assets/Plugins/Trio.Engine.dll -Force
+Write-Output "Copied Trio.Engine.dll (CATAN + Outbreak + Cradle)"
 if ($Network -ne "") {
   New-Item -ItemType Directory -Force unity/CatanViewer/Assets/StreamingAssets | Out-Null
   Copy-Item $Network unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin -Force

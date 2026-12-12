@@ -199,6 +199,45 @@ namespace Trio.Tests
         }
 
         [Test]
+        public void A_person_can_play_a_whole_match_in_a_session_and_the_feed_follows_the_CATAN_games()
+        {
+            TrioSession s = null;
+            var stages = new HashSet<string>();
+            int midCount = -1; ulong midHash = 0;
+            for (ulong seed = 31; seed < 60 && (s == null || s.Game.CatanGamesStarted < 2); seed++)
+            {
+            var cfg = new TrioConfig { Players = 4, Seed = seed }.WithMatchRules();
+            s = new TrioSession(cfg, new[] { TrioSession.Human, "pragmatic", "altruistic", "opportunistic" });
+            Assert.That(s.ViewSeat, Is.EqualTo(0));
+            midCount = -1;
+            while (!s.IsOver)
+            {
+                if (!s.WaitingForHuman) { Assert.That(s.Step(), Is.True); continue; }
+                var g = s.Game;
+                stages.Add(g.Stage == TStage.Combined ? "Combined." + g.Combined.Stage : g.Stage.ToString());
+                foreach (var a in s.Legal()) Assert.That(s.ActionText(a), Is.Not.Empty);
+                // The person follows the pragmatic AI, but (as in the viewer) only among the offered actions: an AI trade
+                // proposal is not offered, so the person ends the turn instead.
+                var legal = s.Legal().ToList();
+                var sug = s.Suggest("pragmatic", out _);
+                var pick = sug.HasValue && legal.Contains(sug.Value) ? sug.Value : legal.FirstOrDefault(a => a.Kind == TKind.Combined && a.C.Kind == CKind.Catan && a.C.C.Type == CAT.ActionType.EndTurn);
+                if (!legal.Contains(pick)) pick = legal[0];
+                Assert.That(s.ApplyHuman(pick), Is.True);
+                if (midCount < 0 && g.CatanGamesStarted == 2) { midCount = s.Actions.Count; midHash = g.StateHash(); }
+            }
+            }
+            Assert.That(stages, Does.Contain("Combined.Catan").And.Contain("Combined.Outbreak").And.Contain("Cradle"));
+            Assert.That(s.Game.CatanGamesStarted, Is.GreaterThanOrEqualTo(2), "this seed reaches a second CATAN game");
+            Assert.That(s.Feed.Any(l => l.Contains("CATAN game 2 begins")), Is.True);
+            Assert.That(s.Feed.Any(l => l.Contains("CATAN game 1 is over")), Is.True);
+            ulong end = s.Game.StateHash();
+            s.Rewind(midCount);
+            Assert.That(s.Game.StateHash(), Is.EqualTo(midHash), "rewind into the second CATAN game");
+            var r = TrioSession.FromReplay(s.ToReplay());
+            Assert.That(r.Game.CatanGamesStarted, Is.EqualTo(1));
+        }
+
+        [Test]
         public void The_original_rules_keep_one_CATAN_game()
         {
             for (ulong seed = 1; seed <= 20; seed++)

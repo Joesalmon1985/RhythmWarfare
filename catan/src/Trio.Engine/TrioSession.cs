@@ -35,6 +35,7 @@ namespace Trio
         private readonly List<TAction> _replay;
         private readonly List<TAction> _legal = new List<TAction>(256);
         private int _catanLog, _outLog, _cradleLog, _trioLog, _turnSeen = -1, _inTurn;
+        private Game _catanSeen;     // match rules: a new CATAN game has a new log
         public int MaxActionsPerTurn = 3000;
 
         public TrioSession(TrioConfig cfg, string[] policies, List<TAction> replay = null)
@@ -62,7 +63,39 @@ namespace Trio
         public int Decider => Game.IsOver ? -1 : Game.CurrentPlayer;
         public bool WaitingForHuman => !IsReplay && !Game.IsOver && Policies[Game.CurrentPlayer] == Human;
         public bool HasHuman => !IsReplay && Policies.Contains(Human);
+        /// <summary>The seat whose hidden information (CATAN cards, Cradle hand) the viewer may show: the only human, or
+        /// the deciding human in hot-seat play; -1 = spectator (AI-only matches and replays).</summary>
+        public int ViewSeat
+        {
+            get
+            {
+                if (!HasHuman) return -1;
+                var humans = Enumerable.Range(0, Game.N).Where(p => Policies[p] == Human).ToList();
+                if (humans.Count == 1) return humans[0];
+                return WaitingForHuman ? Game.CurrentPlayer : -1;
+            }
+        }
+        public bool IsHuman(int p) => p >= 0 && p < Policies.Length && Policies[p] == Human;
 
+        /// <summary>Plain text for an action, as the deciding player would read it.</summary>
+        public string ActionText(TAction a)
+        {
+            switch (a.Kind)
+            {
+                case TKind.Combined:
+                    switch (a.C.Kind)
+                    {
+                        case CKind.Catan:
+                            int p = Game.Catan.CurrentPlayer < 0 ? 0 : Game.Catan.CurrentPlayer;
+                            return MoveText.ForPlayer(Observation.For(Game.Catan, p), a.C.C, Names);
+                        case CKind.Outbreak: return OutbreakText.Action(a.C.O, Game.Outbreak, Names);
+                        default: return $"Medical Knight: clear {OB.Strain.Names[a.C.Strain]} from {OutbreakText.City(a.C.City)}";
+                    }
+                case TKind.Cradle: return CradleText.Action(a.D, Game.Cradle.Cat);
+                case TKind.Cure: return $"Cure {OB.Strain.Names[a.Arg]} with your science set";
+                default: return "Industry: " + Industry.AllocationText(a.Arg);
+            }
+        }
         public IReadOnlyList<TAction> Legal() { Game.GetLegalActions(_legal); return _legal; }
 
         private void ResetSeats()
@@ -82,7 +115,7 @@ namespace Trio
             if (legal.Count == 1 && Game.Stage != TStage.Combined) a = legal[0];
             else a = _seats[p].Choose(new TrioObservation(Game, p), legal, out why);
             if (!TryRecord(a, p, why)) Record(TrioRunner.Fallback(Legal().ToList()), p, "(invalid choice replaced by a safe legal action)");
-            if (Game.Catan.Turn != _turnSeen) { _turnSeen = Game.Catan.Turn; _inTurn = 0; }
+            if (Game.MatchTurn != _turnSeen) { _turnSeen = Game.MatchTurn; _inTurn = 0; }
             if (++_inTurn > MaxActionsPerTurn) Game.ForceTruncate();
             return true;
         }
@@ -110,13 +143,24 @@ namespace Trio
 
         private void SyncFeed()
         {
-            var cl = Game.Catan.Log; var ol = Game.Outbreak.Log; var dl = Game.Cradle.Log; var tl = Game.Log;
+            var tl = Game.Log;
             bool spectator = !HasHuman;
-            for (; _catanLog < cl.Count; _catanLog++)
+            // Match rules: link events first up to a new CATAN game, so the old game's last events come before it.
+            if (_catanSeen != Game.Catan)
             {
-                var t = Catan.Runner.EventText.Describe(cl[_catanLog], Game.Catan.Board, Names, spectator);
-                if (!string.IsNullOrEmpty(t)) Feed.Add("CATAN: " + t);
+                if (_catanSeen != null)
+                {
+                    SyncLog(_catanSeen.Log, spectator, _catanSeen);
+                    for (; _trioLog < tl.Count; _trioLog++)
+                    {
+                        var t = LinkText(tl[_trioLog]);
+                        if (!string.IsNullOrEmpty(t)) Feed.Add("Link: " + t);
+                    }
+                }
+                _catanSeen = Game.Catan; _catanLog = 0;
             }
+            var ol = Game.Outbreak.Log; var dl = Game.Cradle.Log;
+            SyncLog(Game.Catan.Log, spectator, Game.Catan);
             for (; _outLog < ol.Count; _outLog++)
             {
                 var t = OutbreakText.Event(ol[_outLog], Game.Outbreak, Names);
@@ -136,6 +180,15 @@ namespace Trio
             }
         }
 
+        private void SyncLog(List<GameEvent> cl, bool spectator, Game catan)
+        {
+            for (; _catanLog < cl.Count; _catanLog++)
+            {
+                var t = Catan.Runner.EventText.Describe(cl[_catanLog], catan.Board, Names, spectator);
+                if (!string.IsNullOrEmpty(t)) Feed.Add("CATAN: " + t);
+            }
+        }
+
         public string LinkText(TEvent e)
         {
             string P(int p) => p >= 0 && p < Names.Length ? Names[p] : "?";
@@ -151,6 +204,10 @@ namespace Trio
                 case TEventType.ScienceSetWasted: return $"{P(e.Player)}'s science set {e.A} finds every disease already cured";
                 case TEventType.DraftRoundStarted: return $"Cradle drafting: era {e.A}, round {e.B}";
                 case TEventType.CradleFinished: return "Cradle is complete: " + (e.A >= 0 ? P(e.A) + " has the best Cradle score" : "the best Cradle score is shared");
+                case TEventType.CatanGameEnded:
+                    return $"CATAN game {e.A} " + (e.B == 1 ? "is scored at the end of the match: " : "is over: ") + (e.Player >= 0 ? P(e.Player) + " wins it" : "a tie, nobody wins it");
+                case TEventType.CatanGameStarted:
+                    return $"CATAN game {e.A} begins: roads and cities are gone, everyone keeps two settlements on their best spots; {P(e.B)} starts";
                 case TEventType.GameEnded: return Game.ResultText;
                 default: return null;
             }
@@ -165,7 +222,7 @@ namespace Trio
             var why = Explanations.Take(count).ToList();
             Game = new TrioGame(Config);
             Actions.Clear(); Actors.Clear(); Explanations.Clear(); Feed.Clear();
-            _catanLog = _outLog = _cradleLog = _trioLog = 0; _turnSeen = -1; _inTurn = 0;
+            _catanLog = _outLog = _cradleLog = _trioLog = 0; _turnSeen = -1; _inTurn = 0; _catanSeen = null;
             SyncFeed();
             ResetSeats();
             for (int i = 0; i < keep.Count; i++) Record(keep[i], actors[i], why[i]);
