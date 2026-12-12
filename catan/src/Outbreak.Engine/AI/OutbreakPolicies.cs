@@ -46,7 +46,7 @@ namespace Outbreak.AI
                 case "containment":
                 case "research": return new OutbreakHeuristic(OWeights.Preset(name));
             }
-            if (name.StartsWith("nn:") && NetworkFactory != null) return NetworkFactory(name);
+            if ((name.StartsWith("nn:") || name.StartsWith("nnnv:")) && NetworkFactory != null) return NetworkFactory(name);
             if (name.StartsWith("balanced:") || name.StartsWith("containment:") || name.StartsWith("research:"))
                 return new OutbreakHeuristic(OWeights.Parse(name));
             throw new ArgumentException($"Unknown Outbreak policy '{name}'. Known: {string.Join(", ", Known)}, nn:<file>");

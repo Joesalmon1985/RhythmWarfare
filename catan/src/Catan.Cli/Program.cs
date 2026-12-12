@@ -67,6 +67,11 @@ try
         case "train-bc": return Trainer.BehaviourCloning(opts);
         case "train-ppo": return Trainer.Ppo(opts);
         case "nn-eval": return Trainer.Eval(opts);
+        case "skill-table": return SkillTable.Run(opts);
+        case "scenario-mine": return ScenarioCommands.Mine(opts);
+        case "scenario-regret": return ScenarioCommands.Regret(opts);
+        case "scenario-label": return ScenarioCommands.Label(opts);
+        case "skill-gate": return ScenarioCommands.Gate(opts);
         case "combined-hashes":
         {
             var text = CatanOutbreak.CombinedSession.DeterminismReport(opts.Int("games", 10), opts.ULong("seed", 20261210));

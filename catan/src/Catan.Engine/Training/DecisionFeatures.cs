@@ -20,6 +20,10 @@ namespace Catan.Training
         private float[] _dense;
         private readonly ActionFeatures.Context _ctx = new ActionFeatures.Context();
         private AI.HeuristicPolicy[] _advisors;
+        /// <summary>False: advisor-vote features stay zero (vote ablation); nothing else changes.</summary>
+        public bool UseAdvisors = true;
+        /// <summary>Index in the legal list of each advisor's choice at the last Build (-1 none or votes off).</summary>
+        public readonly int[] AdvisorPick = new int[ActionFeatures.Advisors];
 
         /// <summary>Seeds the advisor heuristics for a new game (they keep small per-turn memories).</summary>
         public void Reset(int seat, int players, ulong seed)
@@ -76,10 +80,13 @@ namespace Catan.Training
             if (LegalCount <= 1) return;   // nothing to choose: skip the feature work
             _ctx.Set(obs);
             for (int k = 0; k < LegalCount; k++) ActionFeatures.Compute(_ctx, LegalActions[k], Phi, k * K);
+            for (int i = 0; i < AdvisorPick.Length; i++) AdvisorPick[i] = -1;
+            if (!UseAdvisors) return;
             EnsureAdvisors();
             for (int i = 0; i < _advisors.Length; i++)
             {
                 int k = IndexOf(_advisors[i].Choose(obs, legal, out _), me, n);
+                AdvisorPick[i] = k;
                 if (k >= 0) Phi[k * K + i] = 1;
             }
         }

@@ -35,6 +35,7 @@ namespace Catan.AI
             if (lower == "human") return new HumanPolicy();
             if (lower.StartsWith("heuristic:")) return new HeuristicPolicy(HeuristicWeights.Load(s.Substring(10)));
             if (lower.StartsWith("nn:")) return new NeuralPolicy(NeuralPolicy.LoadShared(s.Substring(3)), sample: false, name: "nn");
+            if (lower.StartsWith("nnnv:")) return new NeuralPolicy(NeuralPolicy.LoadShared(s.Substring(5)), sample: false, name: "nnnv") { UseAdvisors = false };
             var w = HeuristicWeights.Preset(lower);
             if (w != null) return new HeuristicPolicy(w);
             throw new System.ArgumentException($"Unknown policy '{spec}'. Known: {string.Join(", ", Known)}, heuristic:<file>, nn:<file>");

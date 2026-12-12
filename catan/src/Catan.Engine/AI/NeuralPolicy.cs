@@ -19,6 +19,13 @@ namespace Catan.AI
         public int MaxProposalsPerTurn = 3;
         /// <summary>When set, every decision with more than one legal option is recorded (training).</summary>
         public List<DecisionSample> Recorder;
+        /// <summary>False: advisor votes zeroed in the inputs (vote ablation).</summary>
+        public bool UseAdvisors { get => _f.UseAdvisors; set => _f.UseAdvisors = value; }
+        /// <summary>Decisions with 2+ options, and those where the choice differs from every advisor's (votes on only).</summary>
+        public long Decisions, Deviations;
+        /// <summary>Last decision: the features (legal list, advisor picks) and the chosen index.</summary>
+        public DecisionFeatures LastFeatures => _f;
+        public int LastPick { get; private set; } = -1;
 
         private readonly string _name;
         private readonly DecisionFeatures _f = new DecisionFeatures();
@@ -101,6 +108,14 @@ namespace Catan.AI
                 for (int k = 1; k < n; k++) if (_probs[k] > _probs[pick]) pick = k;
             }
 
+            LastPick = pick;
+            if (n > 1)
+            {
+                Decisions++;
+                bool any = false, votes = false;
+                foreach (int k in _f.AdvisorPick) { if (k >= 0) votes = true; if (k == pick) any = true; }
+                if (votes && !any) Deviations++;
+            }
             if (Recorder != null && n > 1)
             {
                 var s = DecisionSample.From(_f, pick, _seat);

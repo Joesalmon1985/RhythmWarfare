@@ -42,6 +42,8 @@ namespace Cradle.Training
         public int LegalCount;
         public readonly List<CAction> LegalActions = new List<CAction>(MaxLegal);
         public readonly CAction[] Votes = new CAction[CradlePolicyFactory.Heuristics.Length];
+        /// <summary>False: advisor-vote features stay zero (vote ablation); nothing else changes.</summary>
+        public bool UseAdvisors = true;
         private readonly CradleHeuristic[] _advisors;
         private readonly double[][] _f = new double[MaxLegal][];
 
@@ -122,7 +124,7 @@ namespace Cradle.Training
                 Legal[k] = CCodec.Id(a);
                 int f = k * K;
                 Phi[f] = 1;
-                for (int i = 0; i < _advisors.Length; i++) if (best[i] == k) Phi[f + 1 + i] = 1;
+                if (UseAdvisors) for (int i = 0; i < _advisors.Length; i++) if (best[i] == k) Phi[f + 1 + i] = 1;
                 for (int j = 0; j < CradleHeuristic.Count; j++) Phi[f + 7 + j] = (float)Math.Max(-3, Math.Min(3, _f[k][j] / 5));
                 Phi[f + 20 + TypeSlot(a.Type)] = 1;
                 Phi[f + 26] = a.PayLeft / 3f; Phi[f + 27] = a.PayRight / 3f; Phi[f + 28] = (a.PayLeft + a.PayRight) / 5f;
@@ -174,6 +176,11 @@ namespace Cradle.Training
         public readonly PolicyNetwork Net;
         public readonly bool Sample;
         public List<DecisionSample> Recorder;
+        public bool UseAdvisors { get => _d.UseAdvisors; set => _d.UseAdvisors = value; }
+        /// <summary>Decisions with 2+ options, and those where the choice differs from every advisor's.</summary>
+        public long Decisions, Deviations;
+        public CDecision LastDecision => _d;
+        public int LastPick { get; private set; } = -1;
         private readonly string _name;
         private readonly CDecision _d = new CDecision();
         private readonly PolicyNetwork.Activations _act;
@@ -223,6 +230,8 @@ namespace Cradle.Training
                 for (int k = 0; k < n; k++) { acc += _probs[k]; if (u < acc) { pick = k; break; } }
             }
             else for (int k = 1; k < n; k++) if (_probs[k] > _probs[pick]) pick = k;
+            LastPick = pick;
+            if (n > 1) { Decisions++; var c = _d.LegalActions[pick]; bool any = false; foreach (var vt in _d.Votes) if (vt.Equals(c)) any = true; if (!any) Deviations++; }
             if (Recorder != null && n > 1)
             {
                 var s = _d.Sample(pick, _seat);
@@ -247,6 +256,8 @@ namespace Cradle.Training
 
         /// <summary>Registers "nn:path" with <see cref="CradlePolicyFactory"/>.</summary>
         public static void Register() =>
-            CradlePolicyFactory.NetworkFactory = name => new NeuralCradlePolicy(LoadShared(name.Substring(3)), false, name);
+            CradlePolicyFactory.NetworkFactory = name => name.StartsWith("nnnv:")
+                ? new NeuralCradlePolicy(LoadShared(name.Substring(5)), false, name) { UseAdvisors = false }
+                : new NeuralCradlePolicy(LoadShared(name.Substring(3)), false, name);
     }
 }

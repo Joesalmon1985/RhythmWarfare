@@ -150,6 +150,24 @@ namespace Catan.Core
         /// Dice and the development deck use a new stream so the new game does not repeat the old one.
         /// Additive: games that do not call this are unchanged.
         /// </summary>
+        /// <summary>
+        /// Scenario rollouts (docs/training/TRAINING_APPROACH.md section 2): forgets the game's own future by reseeding
+        /// the generator (dice, robber steals) and reshuffling the undrawn development cards from <paramref name="seed"/>.
+        /// The undrawn cards are put in a canonical order first, so the result depends only on which cards are undrawn
+        /// and on the seed, never on the original deck order. Drawn and held cards are untouched. Additive: games that
+        /// do not call this are unchanged.
+        /// </summary>
+        public void RerandomiseFuture(ulong seed)
+        {
+            _rng.Reseed(seed);
+            int n = _deck.Count - _deckPos;
+            if (n <= 1) return;
+            var rest = _deck.GetRange(_deckPos, n);
+            rest.Sort();
+            _rng.Shuffle(rest);
+            for (int i = 0; i < n; i++) _deck[_deckPos + i] = rest[i];
+        }
+
         public void StartFromPreset(int[][] spots, int firstPlayer, ulong stream)
         {
             if (Phase != Phase.SetupSettlement || SetupIndex != 0) throw new InvalidOperationException("A preset start needs a game that has not begun its setup.");

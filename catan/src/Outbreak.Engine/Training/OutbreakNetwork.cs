@@ -62,6 +62,8 @@ namespace Outbreak.Training
         };
         private readonly OEvaluator _eval = new OEvaluator(OWeights.Preset("balanced"));
         public readonly OAction[] Votes = new OAction[3];
+        /// <summary>False: advisor-vote features stay zero (vote ablation); the legal list is unchanged.</summary>
+        public bool UseAdvisors = true;
 
         public void Reset(int seat, int players, ulong seed) { foreach (var a in _advisors) a.Reset(seat, players, seed); }
 
@@ -143,7 +145,7 @@ namespace Outbreak.Training
                 Legal[k] = OCodec.Id(a);
                 int f = k * K;
                 Phi[f] = 1;
-                for (int i = 0; i < 3; i++) if (a.Equals(Votes[i])) Phi[f + 1 + i] = 1;
+                if (UseAdvisors) for (int i = 0; i < 3; i++) if (a.Equals(Votes[i])) Phi[f + 1 + i] = 1;
                 double delta = 0;
                 if (actions && a.Type != ActionType.PlayEvent)
                 {
@@ -227,6 +229,11 @@ namespace Outbreak.Training
         public readonly PolicyNetwork Net;
         public readonly bool Sample;
         public List<DecisionSample> Recorder;
+        public bool UseAdvisors { get => _d.UseAdvisors; set => _d.UseAdvisors = value; }
+        /// <summary>Decisions with 2+ options, and those where the choice differs from every advisor's.</summary>
+        public long Decisions, Deviations;
+        public ODecision LastDecision => _d;
+        public int LastPick { get; private set; } = -1;
         private readonly string _name;
         private readonly ODecision _d = new ODecision();
         private readonly PolicyNetwork.Activations _act;
@@ -276,6 +283,8 @@ namespace Outbreak.Training
                 for (int k = 0; k < n; k++) { acc += _probs[k]; if (u < acc) { pick = k; break; } }
             }
             else for (int k = 1; k < n; k++) if (_probs[k] > _probs[pick]) pick = k;
+            LastPick = pick;
+            if (n > 1) { Decisions++; var c = _d.LegalActions[pick]; if (!c.Equals(_d.Votes[0]) && !c.Equals(_d.Votes[1]) && !c.Equals(_d.Votes[2])) Deviations++; }
             if (Recorder != null && n > 1)
             {
                 var s = _d.Sample(pick, _seat);
@@ -300,6 +309,8 @@ namespace Outbreak.Training
 
         /// <summary>Registers "nn:path" with <see cref="OutbreakPolicyFactory"/>.</summary>
         public static void Register() =>
-            OutbreakPolicyFactory.NetworkFactory = name => new NeuralOutbreakPolicy(LoadShared(name.Substring(3)), false, name);
+            OutbreakPolicyFactory.NetworkFactory = name => name.StartsWith("nnnv:")
+                ? new NeuralOutbreakPolicy(LoadShared(name.Substring(5)), false, name) { UseAdvisors = false }
+                : new NeuralOutbreakPolicy(LoadShared(name.Substring(3)), false, name);
     }
 }
