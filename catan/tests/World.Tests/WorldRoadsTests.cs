@@ -105,7 +105,7 @@ namespace World.Tests
                 constructs += ms.Count(m => m.Kind == MomentKind.Construct && !m.Key.StartsWith("road"));
                 caravans += ms.Count(m => m.Kind == MomentKind.Caravan);
                 porters += ms.Count(m => m.Kind == MomentKind.Porter);
-                foreach (var m in ms.Where(m => m.Line != null))
+                foreach (var m in ms.Where(m => m.Line != null && m.Kind != MomentKind.Teleport))   // a teleport rite is the one moment that jumps
                     for (int k = 0; k + 1 < m.Line.Count; k++) Assert.That(P2.Distance(m.Line[k], m.Line[k + 1]), Is.LessThan(geoStep), $"{m} jumps");
                 if (r.Game.CatanGamesStarted != catanGames) { catanGames = r.Game.CatanGamesStarted; lastSettle = CountBuildings(r.Game); continue; }
                 int now = CountBuildings(r.Game);
