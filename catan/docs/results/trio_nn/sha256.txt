@@ -1,0 +1,2 @@
+3a144be23dd1c0641eb33efd681e1181d8febbc49473be58e4b904d8494abff4 *trio_bc_v1.bin
+84e7301c1c3d67cdb13e09592ebe9f5c3a198b4f7f78acb2e7539fbddd1f2f49 *trio_bc_noadv_v1.bin

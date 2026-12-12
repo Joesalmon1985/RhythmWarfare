@@ -1,0 +1,15 @@
+Trio network evaluation: nets/skill/trio_bc_v1.bin; 500 matches per table, players 6, seeds Mix(2026121451, i), CatanGames 3, DraftEvery 6, leaders True, threads 4
+Seat tendencies rotate altruistic, self-interested, pragmatic, opportunistic by match index; every table uses the same seeds and tendencies.
+
+  table           collective defeat    diff vs heuristic       match winner   CATAN wins/seat   Cradle/seat cures  turns  trunc  nn decisions/s
+  heuristic           31.8% +/- 2.1                           68.2% +/- 2.1    0.33 +/- 0.01  44.5 +/- 0.7  3.35  103.3   0.0%               -
+  network             38.6% +/- 2.2         6.8% +/- 2.4      61.4% +/- 2.2    0.31 +/- 0.01  43.2 +/- 0.8  3.18  102.6   0.0%       5479 (4t)
+  noadv               92.4% +/- 1.2        60.6% +/- 2.3       7.6% +/- 1.2    0.00 +/- 0.00  15.3 +/- 0.6  1.23   59.6   0.0%       3228 (4t)
+  one                 32.6% +/- 2.1         0.8% +/- 1.7      67.4% +/- 2.1    0.33 +/- 0.01  44.6 +/- 0.7  3.33  104.2   0.0%       2218 (4t)
+  plain               91.4% +/- 1.3        59.6% +/- 2.4       8.6% +/- 1.3    0.26 +/- 0.01  38.0 +/- 0.7  1.66  110.3   0.0%               -
+  noadv-trained        31.0% +/- 2.1        -0.8% +/- 2.5      69.0% +/- 2.1    0.30 +/- 0.01  44.3 +/- 0.8  3.25  103.6   0.0%       2949 (4t)
+
+  One network seat (seat i mod n) vs the tendency AI in the same seat of the heuristic table:
+    CATAN wins of that seat: network 0.204 +/- 0.020, heuristic 0.214 +/- 0.021, paired difference -0.010 +/- 0.018
+    Cradle score of that seat: network 44.0 +/- 0.8, heuristic 44.4 +/- 0.8, paired difference -0.4 +/- 0.6
+    match won by that seat: network 5.8% +/- 1.0, heuristic 7.0% +/- 1.1, paired difference -1.2 +/- 1.2 points
