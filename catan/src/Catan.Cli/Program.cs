@@ -62,6 +62,7 @@ try
         case "trio-bench": return TrioCommands.Bench(opts);
         case "trio-hashes": return TrioCommands.Hashes(opts);
         case "trio-train-bc": return TrioTrainer.BehaviourCloning(opts);
+        case "trio-train-ppo": return TrioTrainer.Ppo(opts);
         case "trio-nn-eval": return TrioTrainer.Eval(opts);
         case "weights": Console.Write(HeuristicWeights.Preset(opts.Get("preset", "balanced"))!.ToText()); return 0;
         case "train-server": return TrainServer.Run(opts);

@@ -229,6 +229,180 @@ public static class TrioTrainer
         return 0;
     }
 
+    // ------------------------------------------------------------------ PPO (team survival, then the individual games)
+
+    /// <summary>Match reward of seat p (owner goal, docs/trio/PPO.md): nothing after a collective defeat; otherwise
+    /// <paramref name="survive"/> for the team survival, plus <paramref name="catan"/> x the seat's share of the CATAN
+    /// wins and <paramref name="cradle"/> x its Cradle score relative to the best Cradle score.</summary>
+    public static float MatchReward(TrioGame g, int p, float survive, float catan, float cradle)
+    {
+        if (g.CollectiveDefeat) return 0f;
+        int wins = 0; for (int q = 0; q < g.N; q++) wins += g.CatanWins[q];
+        int best = 1; for (int q = 0; q < g.N; q++) best = Math.Max(best, g.CradleScore(q).Total);
+        return survive + catan * (wins > 0 ? (float)g.CatanWins[p] / wins : 0f) + cradle * (float)g.CradleScore(p).Total / best;
+    }
+
+    sealed class PpoEval { public double Defeat, NetReward, HeurReward, CatanShare, HeurCatanShare, Cradle, HeurCradle; }
+
+    /// <summary>Selection evaluation on its own seeds. "all": the network in every seat (tendencies rotated as trio-batch
+    /// rotates them) -> collective defeat. "one": the network in seat i mod n at a tendency-AI table, against the same seat
+    /// of the all-tendency-AI table (paired seeds) -> its reward, CATAN win share and Cradle score.</summary>
+    static PpoEval PpoEvaluate(Options o, PolicyNetwork net, bool advisors, int games, ulong seed, int[] counts, int threads, float survive, float catan, float cradle)
+    {
+        var e = new PpoEval();
+        var defeat = new double[games]; var netR = new double[games]; var heurR = new double[games];
+        var netC = new double[games]; var heurC = new double[games]; var netK = new double[games]; var heurK = new double[games];
+        Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
+        {
+            ulong gs = Rng.Mix(seed, (ulong)i);
+            int n = counts[i % counts.Length], me = i % n;
+            TrioGame Play(Func<int, ITrioPolicy> seat)
+            {
+                var r = new TrioRunner(Config(o, n, gs), Enumerable.Range(0, n).Select(seat).ToArray());
+                r.RunToEnd(); return r.Game;
+            }
+            ITrioPolicy Heur(int p) => TrioHeuristic.TryCreate(SeatTendency(i, p));
+            ITrioPolicy Net(int p) => new NeuralTrioPolicy(net, SeatTendency(i, p), false, null, advisors);
+            var all = Play(Net);
+            defeat[i] = all.CollectiveDefeat ? 1 : 0;
+            var h = Play(Heur);
+            var one = Play(p => p == me ? Net(p) : Heur(p));
+            netR[i] = MatchReward(one, me, survive, catan, cradle); heurR[i] = MatchReward(h, me, survive, catan, cradle);
+            int Wins(TrioGame g) { int w = 0; for (int q = 0; q < n; q++) w += g.CatanWins[q]; return w; }
+            netC[i] = Wins(one) > 0 ? (double)one.CatanWins[me] / Wins(one) * n : 1; heurC[i] = Wins(h) > 0 ? (double)h.CatanWins[me] / Wins(h) * n : 1;
+            netK[i] = one.CradleScore(me).Total; heurK[i] = h.CradleScore(me).Total;
+        });
+        e.Defeat = defeat.Average(); e.NetReward = netR.Average(); e.HeurReward = heurR.Average();
+        e.CatanShare = netC.Average(); e.HeurCatanShare = heurC.Average(); e.Cradle = netK.Average(); e.HeurCradle = heurK.Average();
+        return e;
+    }
+
+    /// <summary>
+    /// trio-train-ppo --init f [--out f] [--iters 100] [--games 48] [--players 3-6] [--epochs 2] [--batch 2048] [--lr 0.00003]
+    /// [--clip 0.2] [--entropy 0.002] [--value-coef 0.5] [--lambda 0.95] [--threads 12] [--seed S] [--advisors 0]
+    /// [--survive 0.5] [--catan 0.25] [--cradle 0.25] [--heuristic-share 0.25] [--eval-every 10] [--eval-games 200]
+    /// [--eval-seed S2] [--log f]: self-play PPO under the match rules (current default version). Each seat is the network
+    /// (sampling, tendency input drawn) or, with probability --heuristic-share, a trio tendency AI (not trained on; at
+    /// least one network seat). Reward at the end of the match (<see cref="MatchReward"/>), GAE without discount.
+    /// Every --eval-every iterations a selection evaluation on --eval-seed; the best by (1 - defeat) + (reward of one
+    /// network seat - reward of the tendency AI in that seat) is kept as &lt;out&gt;_best.bin.
+    /// </summary>
+    public static int Ppo(Options o)
+    {
+        int iters = o.Int("iters", 100), games = o.Int("games", 48), epochs = o.Int("epochs", 2), batch = o.Int("batch", 2048);
+        int threads = o.Int("threads", Math.Max(1, Environment.ProcessorCount - 2)), evalEvery = o.Int("eval-every", 10), evalGames = o.Int("eval-games", 200);
+        float lr = F(o, "lr", 0.00003f), clip = F(o, "clip", 0.2f), entCoef = F(o, "entropy", 0.002f), vCoef = F(o, "value-coef", 0.5f);
+        float lambda = F(o, "lambda", 0.95f), maxNorm = F(o, "max-grad-norm", 1.0f);
+        float survive = F(o, "survive", 0.5f), catan = F(o, "catan", 0.25f), cradle = F(o, "cradle", 0.25f);
+        double heurShare = D(o, "heuristic-share", 0.25);
+        bool advisors = o.Int("advisors", 0) != 0;
+        ulong seed = o.ULong("seed", 2026121801), evalSeed = o.ULong("eval-seed", 2026121802);
+        string init = o.Get("init", ""), outPath = o.Get("out", "nets/skill/trio_ppo.bin"), log = o.Get("log", "");
+        var counts = Range(o.Get("players", "3-6"));
+        var net = NeuralTrioPolicy.Load(init);
+        var adam = new Adam(net, threads);
+        var workers = Enumerable.Range(0, threads).Select(_ => new Worker(net)).ToArray();
+        var rng = new Rng(Rng.Mix(seed, 99));
+        var sw = Stopwatch.StartNew();
+        double best = double.NegativeInfinity;
+        void Log(string m) { Console.WriteLine(m); if (log.Length > 0) File.AppendAllText(log, m + "\n"); }
+        var probe = Config(o, counts[0], seed);
+        Log($"Trio PPO from {init}: {iters} x {games} matches (players {string.Join(",", counts)}, match rules v{probe.MatchRules}, leaders {probe.CradleLeaders}), " +
+            $"reward survive {survive} + CATAN-win share x {catan} + Cradle score / best x {cradle}, tendency-AI seats {heurShare:P0}, lr {lr}, clip {clip}, entropy {entCoef}, " +
+            $"epochs {epochs}, batch {batch}, advisor votes {(advisors ? "on" : "off")}, threads {threads}, seed {seed}, selection seed {evalSeed}");
+        void Select(int it)
+        {
+            var e = PpoEvaluate(o, net, advisors, evalGames, evalSeed, counts, threads, survive, catan, cradle);
+            double score = (1 - e.Defeat) + (e.NetReward - e.HeurReward);
+            Log($"  selection (iter {it}, {evalGames} matches): all-network defeat {e.Defeat * 100:0.0}% | one network seat: reward {e.NetReward:0.000} vs tendency AI {e.HeurReward:0.000}, " +
+                $"CATAN wins {e.CatanShare:0.00}x fair vs {e.HeurCatanShare:0.00}x, Cradle score {e.Cradle:0.0} vs {e.HeurCradle:0.0} | score {score:0.000}  [{sw.Elapsed.TotalSeconds:0}s]");
+            if (score > best) { best = score; string bp = Path.ChangeExtension(outPath, null) + "_best.bin"; net.Save(bp); Log("  new best -> " + bp); }
+        }
+        if (evalEvery > 0) Select(0);
+        for (int it = 1; it <= iters; it++)
+        {
+            var perGame = new List<DecisionSample>[games];
+            var defeat = new bool[games]; var meanR = new double[games];
+            ulong itSeed = Rng.Mix(seed, (ulong)(100000 + it));
+            var tPlay = Stopwatch.StartNew();
+            Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = threads }, gi =>
+            {
+                ulong gs = Rng.Mix(itSeed, (ulong)gi);
+                var grng = new Rng(Rng.Mix(gs, 0x9907));
+                int n = counts[grng.Next(counts.Length)];
+                var heur = Enumerable.Range(0, n).Select(_ => grng.NextDouble() < heurShare).ToArray();
+                if (heur.All(x => x)) heur[grng.Next(n)] = false;
+                var lists = Enumerable.Range(0, n).Select(_ => new List<DecisionSample>(1024)).ToArray();
+                var seats = Enumerable.Range(0, n).Select(p => heur[p]
+                    ? (ITrioPolicy)TrioHeuristic.TryCreate(Names[grng.Next(4)])
+                    : new NeuralTrioPolicy(net, Names[grng.Next(4)], true, null, advisors) { Recorder = lists[p] }).ToArray();
+                var r = new TrioRunner(Config(o, n, gs), seats);
+                r.RunToEnd();
+                defeat[gi] = r.Game.CollectiveDefeat;
+                double rs = 0; int cnt = 0;
+                for (int p = 0; p < n; p++)
+                {
+                    if (heur[p]) continue;
+                    var list = lists[p];
+                    float reward = MatchReward(r.Game, p, survive, catan, cradle), adv = 0;
+                    rs += reward; cnt++;
+                    for (int t = list.Count - 1; t >= 0; t--)
+                    {
+                        float next = t == list.Count - 1 ? reward : list[t + 1].Value;
+                        adv = next - list[t].Value + lambda * adv;
+                        list[t].Advantage = adv; list[t].Return = adv + list[t].Value;
+                    }
+                }
+                meanR[gi] = cnt > 0 ? rs / cnt : 0;
+                perGame[gi] = lists.SelectMany(x => x).ToList();
+            });
+            double playSecs = tPlay.Elapsed.TotalSeconds;
+            var data = perGame.SelectMany(x => x).ToList();
+            perGame = null;
+            double mean = data.Average(x => x.Advantage);
+            double std = Math.Sqrt(data.Average(x => (x.Advantage - mean) * (x.Advantage - mean))) + 1e-8;
+            foreach (var x in data) x.Advantage = (float)((x.Advantage - mean) / std);
+            double ent = 0, vl = 0, cf = 0; long count = 0; object lk = new();
+            var tTrain = Stopwatch.StartNew();
+            for (int ep = 0; ep < epochs; ep++)
+            {
+                Shuffle(data, rng);
+                bool last = ep == epochs - 1;
+                for (int b = 0; b < data.Count; b += batch)
+                {
+                    var mb = data.GetRange(b, Math.Min(batch, data.Count - b));
+                    BatchGradients(workers, mb, (wk, x) =>
+                    {
+                        int n = x.Legal.Length;
+                        x.ExpandPhi(wk.Phi, TrioDecision.K);
+                        float v = net.Forward(x.Idx, x.Val, x.Idx.Length, x.Legal, n, wk.Phi, wk.Probs, wk.Act);
+                        float pr = Math.Max(wk.Probs[x.Chosen], 1e-12f);
+                        float ratio = MathF.Exp(MathF.Log(pr) - x.LogProb), a = x.Advantage;
+                        bool clipped = (a > 0 && ratio > 1 + clip) || (a < 0 && ratio < 1 - clip);
+                        float dLogp = clipped ? 0f : -ratio * a, h = 0;
+                        for (int k = 0; k < n; k++) { float q = Math.Max(wk.Probs[k], 1e-12f); h -= q * MathF.Log(q); }
+                        for (int k = 0; k < n; k++)
+                        {
+                            float q = Math.Max(wk.Probs[k], 1e-12f);
+                            wk.DLogits[k] = dLogp * ((k == x.Chosen ? 1f : 0f) - wk.Probs[k]) + entCoef * q * (MathF.Log(q) + h);
+                        }
+                        net.Backward(x.Idx, x.Val, x.Idx.Length, x.Legal, n, wk.Phi, wk.DLogits, vCoef * (v - x.Return), wk.Act, wk.G);
+                        if (last) lock (lk) { ent += h; vl += (v - x.Return) * (v - x.Return); if (clipped) cf++; count++; }
+                    });
+                    float scale = 1f / mb.Count, norm = Trainer.GradNorm(workers[0].G, scale);
+                    if (norm > maxNorm) scale *= maxNorm / norm;
+                    adam.Step(net, workers[0].G, lr, scale);
+                }
+            }
+            count = Math.Max(1, count);
+            Log($"iter {it,4}: collective defeat {defeat.Count(x => x) * 100.0 / games:0.0}%  mean reward {meanR.Average():0.000}  decisions {data.Count,8:N0}  " +
+                $"entropy {ent / count:0.000}  value mse {vl / count:0.000}  clipped {cf / count * 100:0.0}%  [play {playSecs:0}s, train {tTrain.Elapsed.TotalSeconds:0}s, total {sw.Elapsed.TotalSeconds:0}s]");
+            net.Save(outPath);
+            if (evalEvery > 0 && it % evalEvery == 0) Select(it);
+        }
+        return 0;
+    }
+
     sealed record HeldOutResult(double Agree, double Advisor, double Mse, double Base, double[] ByGroup, int[] N);
 
     /// <summary>Agreement with the teacher on held-out matches, overall and per decision group; "Advisor" = how often the

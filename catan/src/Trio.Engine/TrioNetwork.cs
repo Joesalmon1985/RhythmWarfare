@@ -73,12 +73,13 @@ namespace Trio
         public const int Slots = 6;
         public static readonly int L = TrioCodec.Leaders;
         public static readonly int LSize = L * 3 + Slots * L + Slots + 7;
-        public const int Stages = 8, PerSeat = 16;
-        public static readonly int TSize = Stages + 1 + 3 + 1 + 2 + 5 + 1 + 4 + 7 + 1 + Slots * PerSeat + 5 + 5 + 1;
+        public const int Stages = 8, PerSeat = 17;
+        // ... + match rules v3 flag + cities in outbreak (48)
+        public static readonly int TSize = Stages + 1 + 3 + 1 + 2 + 5 + 1 + 4 + 7 + 1 + Slots * PerSeat + 5 + 5 + 1 + OB.Cards.Cities + 1;
         public static readonly int Size = XSize + DSize + LSize + TSize;
         public static readonly int XOff = 0, DOff = XSize, LOff = XSize + DSize, TOff = XSize + DSize + LSize;
 
-        public const int KX = XDecision.K, KD = DDecision.K, KT = 34;
+        public const int KX = XDecision.K, KD = DDecision.K, KT = 35;
         public const int K = KX + KD + KT;
         public const int MaxLegal = XDecision.MaxLegal;
         public static int Count => TrioCodec.Count;
@@ -291,11 +292,15 @@ namespace Trio
                 Add(o + 13, obs.IndustryCards(p) / 40f);
                 Add(o + 14, obs.MatchRules ? obs.CatanWins(p) / 3f : 0);
                 Add(o + 15, p == obs.TurnPlayer ? 1 : 0);
+                Add(o + 16, obs.ShieldBonus(p) / 2f);   // extra Outbreak actions from shields (match rules v3)
             }
             var pips = Pips(obs, me);
             for (int r = 0; r < Industry.Resources; r++) Add(o + r, (float)(pips[r] / 15)); o += 5;
             for (int r = 0; r < Industry.Resources; r++) Add(o + r, obs.Bank(r) / 19f); o += 5;
             Add(o, 1); o += 1;   // bias
+            Add(o, obs.ShieldActions ? 1 : 0); o += 1;
+            for (int city = 0; city < OB.Cards.Cities; city++) if (obs.Combined.InOutbreak(city)) Add(o + city, 1);
+            o += OB.Cards.Cities;
             if (o != Size) throw new InvalidOperationException("Trio encoder layout drift: " + o);
         }
 
@@ -310,7 +315,7 @@ namespace Trio
                 foreach (int h in c.Topo.VertexHexes[v])
                 {
                     int r = CAT.Res.Produces(c.Board.HexTerrain[h]);
-                    if (r >= 0 && h != c.RobberHex) pips[r] += Board.Pips(c.Board.HexNumber[h]) * (c.VertexCity[v] ? 2 : 1);
+                    if (r >= 0 && h != c.RobberHex && !obs.Combined.HexBlocked(h)) pips[r] += Board.Pips(c.Board.HexNumber[h]) * (c.VertexCity[v] ? 2 : 1);
                 }
             }
             return pips;
@@ -353,6 +358,7 @@ namespace Trio
                         Phi[f + 14] = mine.LeaderCost(l) / 7f;
                         Phi[f + 15] = l.E.Points / 8f;
                         Phi[f + 16] = l.E.Shields / 3f;
+                        if (a.Type == CR.ActionType.Recruit) Phi[f + 34] = TrioHeuristic.ExtraActions(cfg, mine.Shields, l.E.Shields) / 2f;
                         Phi[f + 17] = l.E.Science != CR.Sci.None ? 1 : 0;
                         Phi[f + 18] = l.E.Coins / 6f;
                         Phi[f + 19] = l.E.HasLeaderOnly ? 1 : 0;
@@ -383,11 +389,13 @@ namespace Trio
                     }
                     Phi[f + 10] = (float)TrioHeuristic.ScienceProgress(mine.Science, card.E.Science, out bool c3);
                     Phi[f + 11] = c3 ? 1 : 0;
+                    Phi[f + 34] = TrioHeuristic.ExtraActions(cfg, mine.Shields, card.E.Shields) / 2f;   // Outbreak actions
                 }
                 else if (a.Type == CR.ActionType.Stage && mine.NextStage != null)
                 {
                     Phi[f + 10] = (float)TrioHeuristic.ScienceProgress(mine.Science, mine.NextStage.E.Science, out bool c4);
                     Phi[f + 11] = c4 ? 1 : 0;
+                    Phi[f + 34] = TrioHeuristic.ExtraActions(cfg, mine.Shields, mine.NextStage.E.Shields) / 2f;
                 }
                 // The card leaves the hand the next seat receives.
                 if (passes && card != null && a.Type != CR.ActionType.DiscardBuild && !nextCity.HasName[card.NameId])

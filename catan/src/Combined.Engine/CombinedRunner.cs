@@ -46,6 +46,8 @@ namespace CatanOutbreak
         /// <summary>The city is in outbreak (public): with OutbreakBlocksHexes its touching hexes produce nothing.</summary>
         public bool InOutbreak(int city) => _g.Outbreak.InOutbreak(city);
         public int OutbreakStrain(int city) => _g.Outbreak.OutbreakStrain[city];
+        /// <summary>The hex produces nothing because a touching city is in outbreak (only with OutbreakBlocksHexes).</summary>
+        public bool HexBlocked(int h) => _g.Config.OutbreakBlocksHexes && _g.HexInOutbreak(h);
         public bool Infected(int vertex) => _g.Infected(vertex);
         public bool Cured(int strain) => _g.Outbreak.Cured[strain];
         public int CuredCount => _g.Outbreak.CuredCount;

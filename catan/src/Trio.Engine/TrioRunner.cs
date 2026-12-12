@@ -66,6 +66,10 @@ namespace Trio
         public int MatchTurn => _g.MatchTurn;
         public int CatanGamesStarted => _g.CatanGamesStarted;
         public int CatanWins(int p) => _g.CatanWins[p];
+        // Match rules v3 (public): shields and the Outbreak actions they give.
+        public bool ShieldActions => _g.ShieldActions;
+        public int Shields(int p) => _g.Cradle.Cities[p].Shields;
+        public int ShieldBonus(int p) => _g.ShieldBonus(p);
     }
 
     public interface ITrioPolicy
