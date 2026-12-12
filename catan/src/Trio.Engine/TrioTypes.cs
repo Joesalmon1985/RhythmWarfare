@@ -62,6 +62,10 @@ namespace Trio
         /// <summary>Cradle's leaders module (docs/cradle/LEADERS.md), on by default since 12 Dec 2026; a CradleSet entry
         /// "Leaders=..." overrides it. Saved settings without this field are older matches and read as false.</summary>
         public bool CradleLeaders = true;
+        /// <summary>Version of the match rules' CATAN + Outbreak settings (<see cref="MatchCombinedDefaults"/>): 2 (default
+        /// since 12 Dec 2026, calibrated with leaders on); 1 = the first calibration (leaders off). Saved settings without
+        /// this field are older matches and read as 1.</summary>
+        public int MatchRules = 2;
 
         public TrioConfig Clone() => (TrioConfig)MemberwiseClone();
 
@@ -80,13 +84,20 @@ namespace Trio
 
         /// <summary>
         /// CATAN + Outbreak settings of the match rules (calibrated in docs/match/RULES.md for about 50% collective
-        /// defeat of the heuristic table at every player count, with Outbreak and Cradle ending together): an Outbreak
-        /// turn every 6th primary turn, 5 cards per cure, no spread after the cures; 3-4 players 6 surges and a hand limit
-        /// of 6; 5-6 players 8 surges and 5 actions per Outbreak turn. CombinedSet entries override these.
+        /// defeat of the heuristic table at every player count): an Outbreak turn every 6th primary turn, 5 cards per
+        /// cure, no spread after the cures, and per player count:
+        /// version 2 (leaders on): 3 players 7 surges, hand limit 6; 4 players 7 surges, hand limit 5; 5 players 7 surges;
+        /// 6 players 8 surges, outbreak limit 9.
+        /// version 1 (leaders off): 3-4 players 6 surges, hand limit 6; 5-6 players 8 surges, 5 actions per Outbreak turn.
+        /// CombinedSet entries override these.
         /// </summary>
-        public static string MatchCombinedDefaults(int players) =>
-            "OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;" +
-            (players <= 4 ? "Surges=6;OutbreakSet=HandLimit=6" : "Surges=8;OutbreakSet=ActionsPerTurn=5");
+        public static string MatchCombinedDefaults(int players, int version = 2) =>
+            "OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;" + (version <= 1
+                ? (players <= 4 ? "Surges=6;OutbreakSet=HandLimit=6" : "Surges=8;OutbreakSet=ActionsPerTurn=5")
+                : players <= 3 ? "Surges=7;OutbreakSet=HandLimit=6"
+                : players == 4 ? "Surges=7;OutbreakSet=HandLimit=5"
+                : players == 5 ? "Surges=7"
+                : "Surges=8;OutbreakSet=OutbreakLimit=9");
 
         private static readonly FieldInfo[] Fields = typeof(TrioConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
 
@@ -97,11 +108,13 @@ namespace Trio
             v is string s ? (s.Length == 0 ? "-" : s) : v is double d ? d.ToString("R", CultureInfo.InvariantCulture) : Convert.ToString(v, CultureInfo.InvariantCulture);
 
         /// <summary>A configuration saved in a replay: one written before the leaders module (no "CradleLeaders=") is
-        /// read with the module off, so old replays still rebuild exactly.</summary>
+        /// read with the module off, and one written before match rules version 2 (no "MatchRules=") with version 1, so old
+        /// replays still rebuild exactly.</summary>
         public static TrioConfig ParseSaved(string text)
         {
             var c = Parse(text);
             if (!text.Contains("CradleLeaders=")) c.CradleLeaders = false;   // saved before the leaders module
+            if (!text.Contains("MatchRules=")) c.MatchRules = 1;              // saved before the leaders-on calibration
             return c;
         }
 
@@ -157,7 +170,7 @@ namespace Trio
         {
             var c = new CombinedConfig { Players = Players, Seed = CAT.Rng.Mix(Seed, 0x7C0BUL), MaxTurns = MaxTurns, RecordEvents = RecordEvents };
             string set = CombinedSet ?? "";
-            if (CatanGames > 1) set = MatchCombinedDefaults(Players) + ";" + set;   // the match rules' defaults first; given settings override
+            if (CatanGames > 1) set = MatchCombinedDefaults(Players, MatchRules) + ";" + set;   // the match rules' defaults first; given settings override
             string outbreakSet = "";
             foreach (var kv in set.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {

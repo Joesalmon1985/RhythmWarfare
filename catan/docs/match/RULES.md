@@ -8,34 +8,53 @@ In the CLI, add `--match 3` to `trio-batch` or `trio-validate`; `trio-validate -
 
 ## Pace and difficulty (applied whenever CatanGames > 1)
 
-Given CombinedSet entries override these. OutbreakSet entries add up.
+Given CombinedSet entries override these. OutbreakSet entries add up. `TrioConfig.MatchRules` picks the version:
+**2** is the default since 12 Dec 2026 (calibrated with Cradle's leaders module on); **1** is the first calibration
+(leaders off). A saved match without `MatchRules=` is read as version 1, so older replays rebuild exactly.
 
-| Setting | 3-4 players | 5-6 players | Why |
-|---|---|---|---|
-| Outbreak turn | every 6th primary turn, next healer in Outbreak order | same | Outbreak lasts as long as the match (`OutbreakEvery=6`) |
-| Cradle round | every 6th primary turn | same | era III ends at about match turn 110 (`DraftEvery=6`) |
-| Cards per cure | 5 | 5 | slower cures, so Outbreak ends with Cradle |
-| Surges | 6 | 8 | difficulty |
-| Other | hand limit 6 | 5 actions per Outbreak turn | difficulty; your 5-6 player suggestion |
-| After all cures | no more spread | same | Outbreak is won |
+| Setting | 3 players | 4 players | 5 players | 6 players | Why |
+|---|---|---|---|---|---|
+| Outbreak turn | every 6th primary turn, next healer in Outbreak order | same | same | same | Outbreak lasts as long as the match (`OutbreakEvery=6`) |
+| Cradle round | every 6th primary turn | same | same | same | era III ends at about match turn 110 (`DraftEvery=6`) |
+| Cards per cure | 5 | 5 | 5 | 5 | slower cures, so Outbreak ends with Cradle |
+| Surges | 7 | 7 | 7 | 8 | difficulty |
+| Other | hand limit 6 | hand limit 5 | – | outbreak limit 9 | difficulty |
+| After all cures | no more spread | same | same | same | Outbreak is won |
+
+Version 1 (leaders off): 3-4 players 6 surges and hand limit 6; 5-6 players 8 surges and 5 actions per Outbreak turn.
+Why version 2: with leaders on, Cradle gives more science, so version 1 became too easy (the tendency table lost only
+33-44% of matches). The Outbreak engine allows at most 8 surges, so 5-6 players went back to 4 actions per turn
+instead.
 
 A CATAN game lasts about 50 primary turns here. So a match of about 110 turns has two CATAN wins, and a third game that is still running when the match ends.
 
-Calibration (fresh seeds 20261231, 2,000 matches per count; the mixed heuristic table rotates altruistic, self-interested, pragmatic and opportunistic seats; `docs/results/match_m1/confirm.txt`):
+Calibration of version 2 (leaders on; fresh seeds 2026121602, 2,000 matches per count; the default table rotates
+pragmatic, altruistic, self-interested and opportunistic seats; `docs/results/match_m2/confirm.txt`, grid on seed
+2026121601 in `grid.txt`):
 
-| Players | Collective defeat | Cures done (turn) | Cradle ends (turn) | Match length | Matches with 3 CATAN games | Cures from Cradle science |
-|---|---|---|---|---|---|---|
-| 3 | 45.9% | 109.6 | 110.1 | 113 | 85% | 59% |
-| 4 | 49.2% | 107.2 | 110.4 | 117 | 81% | 74% |
-| 5 | 51.9% | 104.5 | 110.7 | 111 | 78% | 79% |
-| 6 | 51.2% | 97.9 | 110.8 | 104 | 63% | 87% |
+| Players | Collective defeat | Cures done (turn) | Cradle ends (turn) | Matches with 3 CATAN games | Cures from Cradle science |
+|---|---|---|---|---|---|
+| 3 | 51.8% | 103.2 | 111.3 | 79% | 69% |
+| 4 | 45.9% | 100.5 | 111.8 | 72% | 84% |
+| 5 | 47.7% | 96.1 | 112.4 | 70% | 89% |
+| 6 | 53.9% | 90.0 | 112.7 | 49% | 94% |
 
-Other tables (1,000 matches, `teams.txt`):
+± about 1.1 points. Known gap: with leaders, cures come earlier than before (6 players: turn 90, Cradle ends at 113), so
+at 5-6 players Outbreak no longer ends together with Cradle; slowing science cures would be the next change.
+
+Other tables (1,000 matches, seed 2026121603, `docs/results/match_m2/teams.txt`):
 
 | Table | 4 players | 6 players |
 |---|---|---|
-| All altruistic heuristic | 29.5% defeat | 31.0% |
-| Shipped networks, played plain (combined network + Cradle network, no trio strategy for science, cures or industry) | 93.6% | 95.1% |
+| All altruistic heuristic | 27.9% defeat | 37.6% |
+| All pragmatic heuristic | 40.0% | 49.4% |
+| Trio network `trio_bc_noadv_v1` (behaviour-cloned from the tendency AIs, pragmatic tendency) | 42.9% | 43.1% |
+| Shipped networks, played plain | 98.9% | 99.2% |
+
+Integrity: `trio-validate --match 3 --games 2000 --seed 2026121604`, 0 failures (`validate.txt`).
+
+Version 1 calibration (leaders off; seeds 20261231; `docs/results/match_m1/confirm.txt`): collective defeat 45.9% /
+49.2% / 51.9% / 51.2% at 3-6 players; all altruistic 29.5% / 31.0% (4/6 players); shipped networks plain 93.6% / 95.1%.
 
 Before the pacing changes the match ended at turn 18-19, when Cradle finished. The best CATAN player then had about 5 points, and a second CATAN game never started (`before_pacing.txt`). The tuning grid is in `tuning_grid.txt`.
 

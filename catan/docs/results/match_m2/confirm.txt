@@ -1,0 +1,64 @@
+== 3 players
+games 2000: individual winner 48.2%, collective defeat 51.8%, truncated 0.0%  (212.8 games/s)
+  defeat by Cubes: 8.7%
+  defeat by Outbreaks: 37.7%
+  defeat by PlayerDeck: 5.5%
+match rules: CATAN games started 1/2/3: 4.1% / 16.9% / 79.1%, CATAN wins per match 2.13, first CATAN game won (10 VP) at match turn 45.8; cures done at turn 103.2
+means: CATAN turns 104.5, primary turns 104.0, actions 943, outbreaks 5.56, highest VP 9.1
+economy: dice income 95.9/game, industry cards 182.6/game = 190.3% of dice income; industry rolls 315.5/game, successes lost to an empty bank 0.23/game (in 4.4% of games)
+cures: 2.97/game, by science 68.9% (conventional 0.92, science 2.04); games with a science cure 90.4%, first science cure at CATAN turn 54.7; all cured 48.2%; science sets after every cure 0.06/game
+Cradle: completed in 61.7% of games (at CATAN turn 111.3); of collective defeats, 26.1% after Cradle was complete; Cradle winner = overall winner in 48.7% of won games
+  3 players: 2000 games, winner 48.2%, collective defeat 51.8%, truncated 0.0%, turns 104.5, industry/dice 190.3%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  opportunistic                        1500     21.2% +/- 1.1       1.31x          22.6%     1.08x      7.9         66.5       43.7
+  self-interested                      1500     20.3% +/- 1.0       1.38x          19.5%     1.00x      8.0         67.8       41.3
+  pragmatic                            1500     15.0% +/- 0.9       0.91x          21.7%     1.04x      7.4         60.6       43.9
+  altruistic                           1500      7.7% +/- 0.7       0.46x          18.5%     0.87x      6.5         48.6       44.2
+== 4 players
+games 2000: individual winner 54.1%, collective defeat 45.9%, truncated 0.0%  (198.9 games/s)
+  defeat by Cubes: 7.7%
+  defeat by Outbreaks: 31.6%
+  defeat by PlayerDeck: 6.6%
+match rules: CATAN games started 1/2/3: 5.9% / 21.8% / 72.4%, CATAN wins per match 1.99, first CATAN game won (10 VP) at match turn 52.5; cures done at turn 100.5
+means: CATAN turns 108.2, primary turns 107.7, actions 1102, outbreaks 5.16, highest VP 6.5
+economy: dice income 82.9/game, industry cards 170.6/game = 205.9% of dice income; industry rolls 298.1/game, successes lost to an empty bank 0.06/game (in 3.1% of games)
+cures: 3.10/game, by science 83.8% (conventional 0.50, science 2.59); games with a science cure 93.2%, first science cure at CATAN turn 50.9; all cured 54.1%; science sets after every cure 0.12/game
+Cradle: completed in 69.3% of games (at CATAN turn 111.8); of collective defeats, 33.0% after Cradle was complete; Cradle winner = overall winner in 44.1% of won games
+  4 players: 2000 games, winner 54.1%, collective defeat 45.9%, truncated 0.0%, turns 108.2, industry/dice 205.9%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  self-interested                      2000     19.0% +/- 0.9       1.40x          15.7%     0.90x      5.5         48.5       44.2
+  opportunistic                        2000     15.0% +/- 0.8       1.11x          19.4%     1.12x      5.3         45.3       45.4
+  pragmatic                            2000     13.2% +/- 0.8       0.98x          20.2%     1.16x      5.1         42.6       45.6
+  altruistic                           2000      7.0% +/- 0.6       0.52x          14.1%     0.81x      4.7         34.2       45.1
+== 5 players
+games 2000: individual winner 52.4%, collective defeat 47.7%, truncated 0.0%  (167.3 games/s)
+  defeat by Cubes: 8.1%
+  defeat by Outbreaks: 34.4%
+  defeat by PlayerDeck: 5.2%
+match rules: CATAN games started 1/2/3: 5.8% / 24.3% / 70.0%, CATAN wins per match 1.95, first CATAN game won (10 VP) at match turn 48.5; cures done at turn 96.1
+means: CATAN turns 102.9, primary turns 102.4, actions 1293, outbreaks 5.36, highest VP 6.5
+economy: dice income 102.9/game, industry cards 158.3/game = 153.9% of dice income; industry rolls 280.5/game, successes lost to an empty bank 0.00/game (in 0.3% of games)
+cures: 2.98/game, by science 88.8% (conventional 0.33, science 2.65); games with a science cure 91.9%, first science cure at CATAN turn 50.7; all cured 52.4%; science sets after every cure 0.17/game
+Cradle: completed in 63.2% of games (at CATAN turn 112.4); of collective defeats, 22.8% after Cradle was complete; Cradle winner = overall winner in 38.2% of won games
+  5 players: 2000 games, winner 52.4%, collective defeat 47.7%, truncated 0.0%, turns 102.9, industry/dice 153.9%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  self-interested                      2500     12.7% +/- 0.7       1.24x          13.7%     1.09x      5.3         35.9       41.4
+  opportunistic                        2500     12.0% +/- 0.6       1.14x          12.8%     1.01x      5.0         33.7       42.2
+  pragmatic                            2500     10.1% +/- 0.6       0.95x          14.2%     1.12x      4.9         31.4       42.6
+  altruistic                           2500      7.1% +/- 0.5       0.68x          10.0%     0.79x      4.6         25.6       41.5
+== 6 players
+games 2000: individual winner 46.1%, collective defeat 53.9%, truncated 0.0%  (158.2 games/s)
+  defeat by Cubes: 13.8%
+  defeat by Outbreaks: 37.6%
+  defeat by PlayerDeck: 2.6%
+match rules: CATAN games started 1/2/3: 12.0% / 38.7% / 49.4%, CATAN wins per match 1.59, first CATAN game won (10 VP) at match turn 51.7; cures done at turn 90.0
+means: CATAN turns 93.4, primary turns 92.9, actions 1279, outbreaks 6.44, highest VP 5.3
+economy: dice income 93.8/game, industry cards 134.9/game = 143.8% of dice income; industry rolls 242.2/game, successes lost to an empty bank 0.01/game (in 1.0% of games)
+cures: 2.73/game, by science 94.2% (conventional 0.16, science 2.58); games with a science cure 88.4%, first science cure at CATAN turn 47.9; all cured 46.1%; science sets after every cure 0.27/game
+Cradle: completed in 51.7% of games (at CATAN turn 112.7); of collective defeats, 10.3% after Cradle was complete; Cradle winner = overall winner in 31.6% of won games
+  6 players: 2000 games, winner 46.1%, collective defeat 53.9%, truncated 0.0%, turns 93.4, industry/dice 143.8%
+  policy                              seats   win rate/seat (+/- s.e.)  wins vs fair  Cradle best/seat  vs fair  final VP  industry/seat  Cradle score
+  self-interested                      3000      9.4% +/- 0.5       1.24x           9.0%     1.04x      4.2         25.7       36.4
+  opportunistic                        3000      8.7% +/- 0.5       1.12x           9.3%     1.08x      4.1         23.8       36.7
+  pragmatic                            3000      8.2% +/- 0.5       1.05x           8.2%     0.95x      4.1         22.4       37.0
+  altruistic                           3000      4.5% +/- 0.4       0.58x           8.1%     0.94x      3.8         18.1       36.8

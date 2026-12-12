@@ -166,14 +166,21 @@ namespace Trio.Tests
                 var cc = g.Combined.Config; var oc = g.Outbreak.Config;
                 Assert.That(g.Config.DraftEvery, Is.EqualTo(TrioConfig.MatchDraftEvery));
                 Assert.That(cc.OutbreakEvery, Is.EqualTo(6)); Assert.That(cc.CureCards, Is.EqualTo(5)); Assert.That(cc.SpreadAfterCures, Is.False);
-                Assert.That(cc.EffectiveSurges, Is.EqualTo(n <= 4 ? 6 : 8));
-                Assert.That(oc.ActionsPerTurn, Is.EqualTo(n <= 4 ? 4 : 5));
-                Assert.That(oc.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
+                // match rules version 2 (default, calibrated with leaders on)
+                Assert.That(cc.EffectiveSurges, Is.EqualTo(n <= 5 ? 7 : 8));
+                Assert.That(oc.ActionsPerTurn, Is.EqualTo(4));
+                Assert.That(oc.HandLimit, Is.EqualTo(n == 3 ? 6 : n == 4 ? 5 : 7));
+                Assert.That(oc.OutbreakLimit, Is.EqualTo(n == 6 ? 9 : 8));
+                // version 1 (the first calibration, leaders off; older saved matches)
+                var g1 = new TrioGame(new TrioConfig { Players = n, Seed = 9, MatchRules = 1 }.WithMatchRules());
+                Assert.That(g1.Combined.Config.EffectiveSurges, Is.EqualTo(n <= 4 ? 6 : 8));
+                Assert.That(g1.Outbreak.Config.ActionsPerTurn, Is.EqualTo(n <= 4 ? 4 : 5));
+                Assert.That(g1.Outbreak.Config.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
             }
             var o = new TrioGame(new TrioConfig { Players = 4, Seed = 9, DraftEvery = 2, CombinedSet = "CureCards=4;OutbreakSet=OutbreakLimit=200" }.WithMatchRules());
             Assert.That(o.Config.DraftEvery, Is.EqualTo(2));
             Assert.That(o.Combined.Config.CureCards, Is.EqualTo(4));
-            Assert.That(o.Outbreak.Config.OutbreakLimit, Is.EqualTo(200)); Assert.That(o.Outbreak.Config.HandLimit, Is.EqualTo(6), "Outbreak settings add up");
+            Assert.That(o.Outbreak.Config.OutbreakLimit, Is.EqualTo(200)); Assert.That(o.Outbreak.Config.HandLimit, Is.EqualTo(5), "Outbreak settings add up");
             var plain = new TrioGame(new TrioConfig { Players = 4, Seed = 9 });
             Assert.That(plain.Combined.Config.OutbreakEvery, Is.EqualTo(1)); Assert.That(plain.Combined.Config.CureCards, Is.EqualTo(3));
         }

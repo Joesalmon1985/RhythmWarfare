@@ -1,0 +1,56 @@
+== 4 players, every seat altruistic
+games 1000: individual winner 72.1%, collective defeat 27.9%, truncated 0.0%  (183.3 games/s)
+  defeat by Cubes: 5.4%
+  defeat by Outbreaks: 19.8%
+  defeat by PlayerDeck: 2.7%
+match rules: CATAN games started 1/2/3: 5.2% / 20.7% / 74.1%, CATAN wins per match 2.06, first CATAN game won (10 VP) at match turn 52.9; cures done at turn 92.6
+means: CATAN turns 104.6, primary turns 103.9, actions 1051, outbreaks 4.23, highest VP 5.5
+== 6 players, every seat altruistic
+games 1000: individual winner 62.4%, collective defeat 37.6%, truncated 0.0%  (137.0 games/s)
+  defeat by Cubes: 11.8%
+  defeat by Outbreaks: 25.6%
+  defeat by PlayerDeck: 0.2%
+match rules: CATAN games started 1/2/3: 11.3% / 33.4% / 55.3%, CATAN wins per match 1.71, first CATAN game won (10 VP) at match turn 52.1; cures done at turn 85.0
+means: CATAN turns 94.6, primary turns 94.0, actions 1289, outbreaks 5.64, highest VP 5.0
+== 4 players, every seat pragmatic
+games 1000: individual winner 60.0%, collective defeat 40.0%, truncated 0.0%  (200.6 games/s)
+  defeat by Cubes: 7.5%
+  defeat by Outbreaks: 26.6%
+  defeat by PlayerDeck: 5.9%
+match rules: CATAN games started 1/2/3: 6.4% / 18.5% / 75.1%, CATAN wins per match 2.04, first CATAN game won (10 VP) at match turn 52.4; cures done at turn 100.0
+means: CATAN turns 109.0, primary turns 108.3, actions 1110, outbreaks 4.80, highest VP 6.6
+== 6 players, every seat pragmatic
+games 1000: individual winner 50.6%, collective defeat 49.4%, truncated 0.0%  (158.9 games/s)
+  defeat by Cubes: 13.7%
+  defeat by Outbreaks: 33.2%
+  defeat by PlayerDeck: 2.5%
+match rules: CATAN games started 1/2/3: 9.1% / 38.0% / 52.9%, CATAN wins per match 1.66, first CATAN game won (10 VP) at match turn 51.9; cures done at turn 89.0
+means: CATAN turns 95.2, primary turns 94.6, actions 1306, outbreaks 6.18, highest VP 5.2
+== 4 players, every seat plain:catnn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin+nn:unity/CatanViewer/Assets/StreamingAssets/outbreak_nn.bin|nn:unity/CatanViewer/Assets/StreamingAssets/cradle_nn.bin
+games 1000: individual winner 1.1%, collective defeat 98.9%, truncated 0.0%  (42.3 games/s)
+  defeat by Cubes: 19.5%
+  defeat by Outbreaks: 76.5%
+  defeat by PlayerDeck: 2.9%
+match rules: CATAN games started 1/2/3: 15.9% / 57.9% / 26.2%, CATAN wins per match 1.11, first CATAN game won (10 VP) at match turn 65.3; cures done at turn 113.0
+means: CATAN turns 100.3, primary turns 100.3, actions 1242, outbreaks 7.45, highest VP 5.5
+== 6 players, every seat plain:catnn:unity/CatanViewer/Assets/StreamingAssets/catan_nn.bin+nn:unity/CatanViewer/Assets/StreamingAssets/outbreak_nn.bin|nn:unity/CatanViewer/Assets/StreamingAssets/cradle_nn.bin
+games 1000: individual winner 0.8%, collective defeat 99.2%, truncated 0.0%  (33.5 games/s)
+  defeat by Cubes: 31.8%
+  defeat by Outbreaks: 66.9%
+  defeat by PlayerDeck: 0.5%
+match rules: CATAN games started 1/2/3: 34.6% / 60.8% / 4.6%, CATAN wins per match 0.71, first CATAN game won (10 VP) at match turn 65.9; cures done at turn 109.4
+means: CATAN turns 80.8, primary turns 80.8, actions 1270, outbreaks 8.15, highest VP 5.4
+== 4 players, every seat nn:nets/skill/trio_bc_noadv_v1.bin
+games 1000: individual winner 57.1%, collective defeat 42.9%, truncated 0.0%  (21.7 games/s)
+  defeat by Cubes: 7.8%
+  defeat by Outbreaks: 27.3%
+  defeat by PlayerDeck: 7.8%
+match rules: CATAN games started 1/2/3: 7.4% / 26.0% / 66.6%, CATAN wins per match 1.93, first CATAN game won (10 VP) at match turn 55.6; cures done at turn 101.4
+means: CATAN turns 109.1, primary turns 108.5, actions 1259, outbreaks 4.77, highest VP 6.0
+== 6 players, every seat nn:nets/skill/trio_bc_noadv_v1.bin
+games 1000: individual winner 56.9%, collective defeat 43.1%, truncated 0.0%  (16.2 games/s)
+  defeat by Cubes: 11.5%
+  defeat by Outbreaks: 28.8%
+  defeat by PlayerDeck: 2.8%
+match rules: CATAN games started 1/2/3: 13.5% / 39.4% / 47.1%, CATAN wins per match 1.59, first CATAN game won (10 VP) at match turn 54.9; cures done at turn 89.3
+means: CATAN turns 97.2, primary turns 96.6, actions 1448, outbreaks 5.73, highest VP 5.2

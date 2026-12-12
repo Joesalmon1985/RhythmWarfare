@@ -1,0 +1,8 @@
+CATAN + Outbreak + Cradle validation: 2000 games in 16.7 s (pool random,plain:pragmatic|balanced,plain:balanced+containment|scientific,pragmatic,altruistic,self-interested,opportunistic,altruistic|scientific,self-interested/expansionist|industrial, 3-6 players, varied settings)
+actions 2,492,531, invariant checks 2,492,531, illegal-action probe rounds 497,683, replays verified 2000
+outcomes: individual winner 939, collective defeat 1061, truncated 0
+coverage: Cradle completed 1466, drafting rounds 32,648, all four cures 874, 5-6 player games 1000
+          industry rolls 630,280, industry cards 347,185, successes lost to an empty bank 8,877, allocation decisions 118,836
+          science cures 4470, science sets after every cure 204, games cured by science alone 442
+          match rules: CATAN games per match 1: 207, 2: 698, 3: 1095
+failures 0

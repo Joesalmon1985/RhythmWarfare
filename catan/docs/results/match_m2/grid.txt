@@ -1,0 +1,28 @@
+n=3 (v1 defaults)                            | defeat 36.9%  cures@105.5  science 64.8%  cradle 75.4% @111.5   games 3.1% / 10.5% / 86.4%
+n=3 Surges=7                                 | defeat 50.6%  cures@103.0  science 68.7%  cradle 62.2% @111.2   games 4.0% / 17.9% / 78.1%
+n=3 Surges=7;OutbreakSet=HandLimit=5         | defeat 55.1%  cures@103.5  science 71.5%  cradle 60.3% @111.2   games 3.5% / 19.5% / 77.0%
+n=3 OutbreakSet=HandLimit=5                  | defeat 44.4%  cures@106.0  science 68.3%  cradle 73.6% @111.3   games 3.2% / 8.9% / 87.9%
+n=3 Surges=8                                 | defeat 61.2%  cures@101.5  science 71.1%  cradle 49.1% @111.3   games 7.5% / 21.2% / 71.3%
+n=4 (v1 defaults)                            | defeat 32.0%  cures@100.9  science 79.4%  cradle 82.7% @112.0   games 3.9% / 14.0% / 82.1%
+n=4 Surges=7                                 | defeat 45.8%  cures@99.4   science 83.5%  cradle 69.7% @111.8   games 5.7% / 22.5% / 71.8%
+n=4 Surges=7;OutbreakSet=HandLimit=5         | defeat 48.1%  cures@100.0  science 84.3%  cradle 68.0% @112.0   games 5.2% / 22.6% / 72.2%
+n=4 OutbreakSet=HandLimit=5                  | defeat 34.9%  cures@100.7  science 80.8%  cradle 80.6% @112.0   games 4.0% / 14.4% / 81.6%
+n=4 Surges=8                                 | defeat 55.5%  cures@98.6   science 85.9%  cradle 56.1% @112.1   games 10.0% / 29.6% / 60.4%
+n=5 (v1 defaults)                            | defeat 36.3%  cures@97.3   science 84.8%  cradle 74.3% @112.7   games 5.1% / 16.6% / 78.3%
+n=5 OutbreakSet=ActionsPerTurn=4             | defeat 61.6%  cures@95.1   science 90.7%  cradle 47.9% @112.5   games 8.3% / 33.9% / 57.8%
+n=5 OutbreakSet=HandLimit=6                  | defeat 36.1%  cures@98.3   science 85.3%  cradle 74.2% @112.8   games 5.0% / 17.2% / 77.8%
+n=5 OutbreakSet=HandLimit=5                  | defeat 37.6%  cures@98.0   science 86.6%  cradle 74.9% @112.8   games 5.2% / 17.5% / 77.3%
+n=5 OutbreakSet=OutbreakLimit=7              | defeat 40.6%  cures@96.7   science 85.6%  cradle 68.7% @112.5   games 5.5% / 20.0% / 74.5%
+n=5 OutbreakSet=HandLimit=6,OutbreakLimit=7  | defeat 41.3%  cures@96.7   science 86.3%  cradle 68.1% @112.5   games 5.4% / 20.4% / 74.2%
+n=6 (v1 defaults)                            | defeat 32.3%  cures@90.9   science 91.5%  cradle 73.9% @113.1   games 5.9% / 28.5% / 65.6%
+n=6 OutbreakSet=ActionsPerTurn=4             | defeat 54.8%  cures@89.9   science 95.1%  cradle 50.2% @113.0   games 12.7% / 40.8% / 46.5%
+n=6 OutbreakSet=HandLimit=6                  | defeat 32.9%  cures@91.0   science 91.8%  cradle 73.7% @113.0   games 5.9% / 28.3% / 65.8%
+n=6 OutbreakSet=HandLimit=5                  | defeat 33.2%  cures@91.2   science 92.1%  cradle 73.2% @113.1   games 6.1% / 29.0% / 64.9%
+n=6 OutbreakSet=OutbreakLimit=7              | defeat 36.9%  cures@90.0   science 91.8%  cradle 68.7% @113.0   games 8.3% / 29.1% / 62.6%
+n=6 OutbreakSet=HandLimit=6,OutbreakLimit=7  | defeat 36.9%  cures@90.6   science 92.0%  cradle 68.9% @113.0   games 8.2% / 29.1% / 62.7%
+n=5 Surges=7;OutbreakSet=ActionsPerTurn=4    | defeat 50.2%  cures@97.6   science 88.9%  cradle 63.0% @112.5   games 6.1% / 25.0% / 68.9%
+n=5 Surges=6;OutbreakSet=ActionsPerTurn=4    | defeat 39.2%  cures@97.4   science 86.2%  cradle 75.7% @112.7   games 4.5% / 16.2% / 79.3%
+n=6 Surges=7;OutbreakSet=ActionsPerTurn=4    | defeat 42.8%  cures@91.2   science 93.8%  cradle 63.5% @113.5   games 9.6% / 33.3% / 57.1%
+n=6 OutbreakSet=ActionsPerTurn=4,OutbreakLimit=9 | defeat 51.5%  cures@90.6   science 94.6%  cradle 54.3% @113.1   games 11.8% / 37.8% / 50.4%
+n=4 Surges=7;OutbreakSet=HandLimit=6         | defeat 45.8%  cures@99.4   science 83.5%  cradle 69.7% @111.8   games 5.7% / 22.5% / 71.8%
+n=4 Surges=7;OutbreakSet=HandLimit=6,OutbreakLimit=7 | defeat 48.6%  cures@98.4   science 84.3%  cradle 65.7% @111.8   games 6.4% / 25.4% / 68.2%
