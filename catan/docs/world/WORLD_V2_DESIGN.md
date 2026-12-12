@@ -1,0 +1,62 @@
+# The three-game world, version 2 – design and plan (12 Dec 2026)
+
+Two ways into a CATAN + Outbreak + Cradle match:
+
+1. **Play** – the flat three-board viewer (`-game trio`), upgraded: the trained trio network as opponents, match
+   rules v4 as the default, and the v3 links shown (healer actions from shields, hexes shut down by an outbreak).
+2. **Watch** – a 3D world that starts as wilderness and fills with settlements, roads, capitals, monuments,
+   shamans and demons, every one of them a consequence of the three games. It replaces the CATAN + Outbreak world
+   of `WORLD_DESIGN.md` (kept as history; its tribe look, built-in-code art and porter ledger carry over).
+
+The source brief is the owner's discussion of 12 Dec (geography first, settlements from production, a catalogue of
+objects and actions, persistence across CATAN resets, acceptance checks).
+
+## Owner decisions (12 Dec 2026)
+
+| Question | Decision |
+|---|---|
+| Art | **Built in code**, as before: low-poly shapes and figures made procedurally, nothing downloaded |
+| Geography | **Rebuild to the new rules**: only the 97 Outbreak links are walkable; lakes, canyons, cliffs and mountains block every other way; the layout is judged on real path length; a CATAN road between districts with no Outbreak link is drawn along existing Outbreak paths and never adds movement |
+| Play mode | **Upgrade the flat trio viewer** |
+| Pace | **Work through all phases** without stopping, committing each |
+| Replays | **A new v4 dataset (trained network) plus the old 18**; all must reach their recorded final state in the world |
+| Watch feed | **Replays and live AI matches** (a live match is saved as a replay) |
+| Hidden information | **Public only by default, with a "reveal all" switch** |
+| Camera | **Automatic director plus a free camera**, and follow-a-tribe / follow-a-shaman |
+
+## Rules for turning the simulation into pictures
+
+| Kind | Examples | Controlled by |
+|---|---|---|
+| Authoritative | settlement hall, city hall, road, shaman, demon, sanctuary, Cradle building, monument stage, leader | the engine state at this step; checked against it |
+| Derived | production buildings, houses, roadside workshops, banners, corrupted ground, ruins | a deterministic function of the engine state (and, for ruins, of the history so far) |
+| Temporary | workers, porters, caravans, rituals, battles, construction, invasion waves | the events of one action; never change anything |
+
+The world only reads the session. Rewinding rebuilds the world from the state (and the history up to that step),
+never from what was on screen, so speed, camera or skipped animations can never change the picture at rest.
+
+## Phases
+
+| # | Content | Done when |
+|---|---|---|
+| P0 | Play mode: trained network seats, v4 rules, shield actions and shut-down hexes shown | the trio self-test plays a human seat against network seats |
+| P1 | v4 replay dataset with the trained network | every replay rebuilds |
+| P2 | Geography: 48 districts, 97 walkable paths of about equal length, barriers everywhere else | a path-graph check finds exactly the 97 links and nothing else |
+| P3 | CATAN terrain around settlement sites; procedural settlements from pips (1-5 production buildings per hex, doubled for a city) | terrain matches every hex; building counts match the pip rule |
+| P4 | Roads (construction camps, completed roads, owners, routes along Outbreak paths), goods, trade and construction animations | roads never add links; goods ledger equals every hand |
+| P5 | Shamans by role, demons per cube, corruption, sanctuaries, invasion waves, rituals, special movement | every demon is a cube; every shaman at its city |
+| P6 | Cradle capitals by era, every Cradle building, seven monuments x 3 stages, leaders, military clashes, science breakthroughs | every built card has an object; every leader identifiable |
+| P7 | CATAN resets (ruins, abandonment, persistent objects), director camera, live matches, reveal switch | persistent objects survive; hidden info stays hidden |
+| P8 | Acceptance checks on all replays; screenshots; docs | every check below passes |
+
+## Acceptance checks (from the brief)
+
+* All 97 Outbreak connections are walkable; no other pair of districts is directly connected.
+* CATAN roads never add movement links.
+* Terrain matches the CATAN hexes; settlement buildings follow the pip rule.
+* Every Cradle building, monument stage and recruited leader has a visible object.
+* Every demon corresponds to a disease cube.
+* CATAN resets keep exactly the persistent objects.
+* Hidden choices are not shown before they are public (unless "reveal all" is on).
+* Rewind and replay rebuild the same world; every recorded match reaches its final state whatever the speed, camera
+  or animation setting.

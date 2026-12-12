@@ -27,7 +27,21 @@ public sealed class TrioViewer : MonoBehaviour
     public enum Overlay { Catan, Outbreak, Combined, Cradle }
     public static readonly float[] Speeds = { 2, 6, 20, 60, 200, 100000 };
     public static readonly string[] SpeedNames = { "2/s", "6/s", "20/s", "60/s", "200/s", "max" };
-    public static readonly string[] SeatChoices = { TrioSession.Human, "pragmatic", "altruistic", "self-interested", "opportunistic", "random" };
+    /// <summary>"trained AI" seats play the trio network (StreamingAssets/trio_nn.bin), trained with match rules v4.</summary>
+    public const string Trained = "trained AI";
+    public static readonly string[] SeatChoices = { TrioSession.Human, Trained, "pragmatic", "altruistic", "self-interested", "opportunistic", "random" };
+    public static readonly string[] Tendencies = { "pragmatic", "altruistic", "self-interested", "opportunistic" };
+    public static string NetworkPath => Path.Combine(Application.streamingAssetsPath, "trio_nn.bin");
+    public static bool HasNetwork => File.Exists(NetworkPath);
+    /// <summary>The policy a seat choice stands for: a trained-AI seat is the network with a tendency input that varies by seat.</summary>
+    public static string PolicyFor(string seat, int p) => seat == Trained ? $"nn:{NetworkPath}@{Tendencies[p % 4]}" : seat;
+    /// <summary>Short name of a seat's policy for the panels.</summary>
+    public static string SeatLabel(string policy)
+    {
+        if (!policy.StartsWith("nn:")) return policy;
+        int at = policy.LastIndexOf('@');
+        return at > 0 ? $"trained AI ({policy.Substring(at + 1).Split('#')[0]})" : "trained AI";
+    }
 
     // ---- setup
     public bool OnStartScreen = true;
@@ -59,6 +73,12 @@ public sealed class TrioViewer : MonoBehaviour
     private Texture2D _dot, _white;
     private Rect _boardRect;
     private TrioSelfTest _selfTest;
+
+    private void Awake()
+    {
+        // with the trained network present, the default table is you against the trained AIs (StreamingAssets cannot be read in field initialisers)
+        if (HasNetwork) for (int p = 1; p < 6; p++) Seats[p] = Trained;
+    }
 
     private void Start()
     {
@@ -106,9 +126,11 @@ public sealed class TrioViewer : MonoBehaviour
                 Seed = ulong.TryParse(SeedText.Trim(), out var s) && SeedText.Trim().Length > 0 ? s : (ulong)DateTime.Now.Ticks % 1000000007UL;
             if (Seats.Take(Players).Count(x => x == TrioSession.Human) > 1)
                 throw new InvalidOperationException("One person per match: the screen hides the other CATAN and Cradle hands from that seat's point of view.");
+            if (Seats.Take(Players).Contains(Trained) && !HasNetwork)
+                throw new InvalidOperationException("No trained network in StreamingAssets/trio_nn.bin.");
             var cfg = new TrioConfig { Players = Players, Seed = Seed };
             if (MatchRules) cfg = cfg.WithMatchRules();
-            Begin(new TrioSession(cfg, Seats.Take(Players).ToArray()));
+            Begin(new TrioSession(cfg, Seats.Take(Players).Select(PolicyFor).ToArray()));
             Paused = false;
             Status = "";
         }
@@ -189,11 +211,12 @@ public sealed class TrioViewer : MonoBehaviour
         if (Session == null || Session.Game.IsOver) return;
         try
         {
-            var a = Session.Suggest("pragmatic", out string why);
+            string who = HasNetwork ? "The trained AI" : "The pragmatic AI";
+            var a = Session.Suggest(HasNetwork ? PolicyFor(Trained, 0) : "pragmatic", out string why);
             bool offered = a.HasValue && Session.Legal().Contains(a.Value);
             Advice = offered ? a : null;
-            AdviceText = offered ? $"The pragmatic AI suggests: {Session.ActionText(a.Value)}" + (why != null ? $"  ({Format(why)})" : "")
-                                 : "The pragmatic AI would propose a trade to another player, which this screen does not offer; choose yourself.";
+            AdviceText = offered ? $"{who} suggests: {Session.ActionText(a.Value)}" + (why != null ? $"  ({Format(why)})" : "")
+                                 : $"{who} would propose a trade to another player, which this screen does not offer; choose yourself.";
         }
         catch (Exception e) { AdviceText = "No suggestion: " + e.Message; }
     }
@@ -352,6 +375,7 @@ public sealed class TrioViewer : MonoBehaviour
                 _st.Swatch(new Rect(p.x - 2 * ui, p.y - 7 * ui, 4 * ui, 14 * ui), hc);
             }
             if (ob.Quarantined[d]) Ring(p, 11 * ui, 2 * ui, new Color(1f, 0.55f, 0.1f));
+            if (ob.InOutbreak(d)) Ring(p, 13 * ui + Mathf.PingPong(Time.time * 6, 3) * ui, 2.5f * ui, new Color(0.85f, 0.05f, 0.4f));
             int row = 0;
             for (int s = 0; s < OB.Strain.Count; s++)
             {
@@ -382,6 +406,16 @@ public sealed class TrioViewer : MonoBehaviour
     private void DrawBlocked()
     {
         var g = G; float ui = Ui;
+        if (g.Combined.Config.OutbreakBlocksHexes)
+            for (int h = 0; h < g.Catan.Topo.HexCount; h++)
+            {
+                if (!g.Combined.HexInOutbreak(h)) continue;     // a city in outbreak touches this hex: it produces nothing
+                var hp = _board.HexScreen(_cam, h);
+                var col = new Color(0.75f, 0.05f, 0.35f, 0.9f);
+                Ring(hp, 26 * ui, 4 * ui, col);
+                Line(hp + new Vector2(-18, -18) * ui, hp + new Vector2(18, 18) * ui, 4 * ui, col);
+                Line(hp + new Vector2(-18, 18) * ui, hp + new Vector2(18, -18) * ui, 4 * ui, col);
+            }
         if (!g.Combined.Config.InfectionBlocksProduction) return;
         for (int v = 0; v < g.Catan.Topo.VertexCount; v++)
         {
@@ -451,7 +485,9 @@ public sealed class TrioViewer : MonoBehaviour
         GUILayout.Label(MatchRules
             ? "Match rules: 10 points win a CATAN game, and a new one starts on the same board (everyone keeps two settlements on their best spots; " +
               "roads and cities go). The third game runs on. An Outbreak turn comes every 6th turn and a Cradle round every 6th turn; the match ends " +
-              "when every disease is cured and Cradle's third era is scored. Most CATAN wins takes the match (ties: Cradle score). About 110 turns."
+              "when every disease is cured and Cradle's third era is scored. Most CATAN wins takes the match (ties: Cradle score). About 110 turns. " +
+              "Every 2 Cradle shields give your healer an extra Outbreak action (at most 2). A city in outbreak (until treated below 3 cubes) stops " +
+              "every CATAN hex around it (purple cross). The disease is hard: the trained AIs survive about half their matches."
             : "Original rules: one CATAN game; 10 points win only once all four cures are found and Cradle's three eras are complete. " +
               "Every turn has an Outbreak turn and a Cradle round. About 36 turns.", st.TinyText);
         GUILayout.BeginHorizontal();
@@ -470,7 +506,8 @@ public sealed class TrioViewer : MonoBehaviour
             GUILayout.EndHorizontal();
         }
         GUILayout.Label("Click a seat to cycle: human (you choose every action in all three games; one person per match), the four AI tendencies " +
-                        "(pragmatic, altruistic, self-interested, opportunistic), random.", st.Small);
+                        "(pragmatic, altruistic, self-interested, opportunistic), random; trained AI = the trio network trained on these rules." +
+                        (HasNetwork ? "" : " (No trained network in StreamingAssets/trio_nn.bin.)"), st.Small);
         GUILayout.EndVertical();
         GUILayout.Space(6 * ui);
         GUILayout.BeginHorizontal();
@@ -482,7 +519,7 @@ public sealed class TrioViewer : MonoBehaviour
         if (GUILayout.Button("New Game", GUILayout.Height(44 * ui))) NewGame(newSeed: true);
         if (GUILayout.Button("Watch AI table", GUILayout.Height(44 * ui)))
         {
-            for (int p = 0; p < 6; p++) if (Seats[p] == TrioSession.Human) Seats[p] = "pragmatic";
+            for (int p = 0; p < 6; p++) if (Seats[p] == TrioSession.Human) Seats[p] = HasNetwork ? Trained : "pragmatic";
             NewGame(newSeed: true);
         }
         GUILayout.EndHorizontal();
@@ -515,7 +552,7 @@ public sealed class TrioViewer : MonoBehaviour
             string wins = g.MatchRules ? $"  <color=#ffd84a>{new string('★', g.CatanWins[p])}</color>" : "";
             string me = Session.ViewSeat == p ? " (you)" : "";
             GUI.Label(new Rect(head.x + 22 * ui, head.y, head.width, head.height),
-                $"<b>P{p + 1}</b>{me} <size={Mathf.RoundToInt(12 * ui)}>{Session.Policies[p]}</size>{wins}" + (deciding ? "  <color=#ffd84a>◀ deciding</color>" : turn ? "  <color=#aaa>(turn)</color>" : ""), st.Label);
+                $"<b>P{p + 1}</b>{me} <size={Mathf.RoundToInt(12 * ui)}>{SeatLabel(Session.Policies[p])}</size>{wins}" + (deciding ? "  <color=#ffd84a>◀ deciding</color>" : turn ? "  <color=#aaa>(turn)</color>" : ""), st.Label);
             string vp = v.HiddenVictoryPoints[p] > 0 ? $"{v.ShownVictoryPoints(p)} VP ({v.PublicVictoryPoints[p]} public)" : $"{v.PublicVictoryPoints[p]} VP";
             string extra = (v.LongestRoadHolder == p ? " · Longest Road" : "") + (v.LargestArmyHolder == p ? " · Largest Army" : "");
             GUILayout.Label($"<b>CATAN</b> {vp}{extra} · knights {v.Knights[p]}" + (g.Combined.MedicalKnightsBy[p] > 0 ? $" ({g.Combined.MedicalKnightsBy[p]} medical)" : ""), st.TinyText);
@@ -532,7 +569,9 @@ public sealed class TrioViewer : MonoBehaviour
             if (!g.Cradle.IsOver)
                 GUILayout.Label(ShowsCradleHand(p) ? $"Cradle hand: {g.Cradle.Hands[p].Count} cards" + (g.Cradle.HasPending[p] ? " · chosen" : "")
                                                    : $"Cradle hand: {g.Cradle.Hands[p].Count} cards (hidden)" + (g.Cradle.HasPending[p] ? " · ✓ chosen" : ""), st.TinyText);
-            GUILayout.Label($"<b>Outbreak</b> {Roles.Names[ob.Role[p]]} in {Network.World.Names[ob.Location[p]]}", st.TinyText);
+            int bonus = g.ShieldActions ? g.ShieldBonus(p) : 0;
+            GUILayout.Label($"<b>Outbreak</b> {Roles.Names[ob.Role[p]]} in {Network.World.Names[ob.Location[p]]}" +
+                            (g.ShieldActions ? $" · <color=#ffd84a>+{bonus} action{(bonus == 1 ? "" : "s")} from shields</color>" : ""), st.TinyText);
             foreach (int card in ob.Hand[p].OrderBy(x => OB.Cards.IsEvent(x) ? 9 : Network.World.Region[x]).ThenBy(x => x))
             {
                 var cr = GUILayoutUtility.GetRect(10, 15 * ui);

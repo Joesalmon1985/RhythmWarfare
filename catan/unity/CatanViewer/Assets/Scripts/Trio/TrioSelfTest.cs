@@ -70,7 +70,7 @@ public sealed class TrioSelfTest
             case Stage.StartScreen:
                 if (ShootOnce("0_trio_start")) return;
                 v.Players = 4; v.MatchRules = true;
-                v.Seats[0] = TrioSession.Human; v.Seats[1] = "pragmatic"; v.Seats[2] = "opportunistic"; v.Seats[3] = "altruistic";
+                v.Seats[0] = TrioSession.Human; v.Seats[1] = TrioViewer.HasNetwork ? TrioViewer.Trained : "pragmatic"; v.Seats[2] = "opportunistic"; v.Seats[3] = TrioViewer.HasNetwork ? TrioViewer.Trained : "altruistic";
                 v.NewGame(newSeed: true);
                 v.Speed = TrioViewer.Speeds.Length - 1;
                 if (v.Session == null) { _result += "start failed: " + v.Status + "\n"; _stage = Stage.Done; }
