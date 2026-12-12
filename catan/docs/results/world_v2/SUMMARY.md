@@ -1,6 +1,6 @@
 # Play and Watch: summary (12 December 2026)
 
-Branch `match-v3`, local commits 8740afd..(this one), not pushed. Design: `docs/world/WORLD_V2_DESIGN.md`.
+Branch `match-v3`, local commits from 8740afd on, not pushed. Design: `docs/world/WORLD_V2_DESIGN.md`.
 Acceptance over every replay: `ACCEPTANCE.md` (this folder).
 
 ## For the owner to decide
@@ -22,7 +22,7 @@ Acceptance over every replay: `ACCEPTANCE.md` (this folder).
    - `"C:/Users/joesa/UnityEditors/6000.3.28f1/Editor/Unity.exe" -batchmode -quit -projectPath unity/CatanViewer -executeMethod CatanBuild.BuildWindows -logFile out/build.log`
    - `out/player/CatanVsAI.exe -game watch -selftest out/watch_test` (writes report.txt and screenshots)
    - `out/player/CatanVsAI.exe -game trio -selftest out/trio_test` (play mode)
-4. **Push.** Nine commits since the pushed 7be260f sit on local `match-v3`. Push, and/or open a PR?
+4. **Push.** Eleven commits since the pushed 7be260f (8740afd up to this summary) sit on local `match-v3`. Push, and/or open a PR?
 
 ## What was made
 
