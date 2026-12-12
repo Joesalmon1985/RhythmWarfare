@@ -60,3 +60,24 @@ never from what was on screen, so speed, camera or skipped animations can never 
 * Hidden choices are not shown before they are public (unless "reveal all" is on).
 * Rewind and replay rebuild the same world; every recorded match reaches its final state whatever the speed, camera
   or animation setting.
+
+## P2 as built: geography (`src/World.Layout/Geography.cs`, `GeographyData.cs`, `tests/World.Tests/GeographyTests.cs`)
+
+* **One island for every player count**, about 2.0 x 1.8 km. 48 districts (ground radius 42 m, village clearing 18 m),
+  97 paths (8 m wide); every region enclosed by paths is a barrier: 24 lakes, 68 mountain massifs, 7 canyon countries,
+  and the sea all round. Walkable ground is only districts and paths.
+* **Layout**: stress by hop count from the real map, springs that pull every link to 320 m, annealing against crossings
+  and for clearances (no path within 14 m of another path or of a district it does not serve), then a repair pass.
+  The centres are baked into `GeographyData.cs` (the layout takes about 12 s; the explicit test `Bake` regenerates it,
+  and a test checks the baked data equals a fresh layout).
+* **Separation holds by construction**: a path cell is never laid next to another path's cell (outside their crossing)
+  or next to a district the path does not serve; where the layout is tight the path narrows instead.
+* **Checked on the raster alone** (`Topology`): each of the 97 paths leads from one of its districts to the other over
+  its own ground; no two paths touch outside their crossing; no path touches a district it does not serve; no two
+  districts touch.
+* **Compromise (owner review)**: the Outbreak network cannot be drawn on a flat island both without crossings and with
+  equal paths. Untangling first leaves about 10 crossings but walks from 0.3x to 3x the mean; the springs layout chosen
+  keeps walks closer (village to village 102-530 m, mean 278 m, spread 0.27; paths shorter than the mean wind where there
+  is room) and leaves **50 crossings, each a gorge with a natural stone arch over it**: the lower path runs through the
+  gorge, the upper one over the arch, so neither can be left for the other. Switching to the untangled layout is one
+  option (`GeoOptions.PreservedSprings`).
