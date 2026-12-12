@@ -160,6 +160,15 @@ namespace Combined.Tests
         }
 
         [Test]
+        public void A_game_whose_initial_infections_run_a_strain_out_is_lost_at_setup()
+        {
+            var g = new CombinedGame(new CombinedConfig { Players = 4, Seed = 3, OutbreakSet = "CubesPerStrain=2" });
+            Assert.That(g.Outbreak.Defeat, Is.EqualTo(OB.Defeat.Cubes));
+            Assert.That(g.Stage, Is.EqualTo(CStage.Over));
+            Assert.That(g.CollectiveDefeat, Is.True);
+        }
+
+        [Test]
         public void Production_blocking_can_be_switched_off()
         {
             var g = AfterSetup(4, 5, new CombinedConfig { InfectionBlocksProduction = false });

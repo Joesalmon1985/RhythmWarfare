@@ -96,7 +96,7 @@ namespace Trio
         /// CombinedSet entries override these.
         /// </summary>
         public static string MatchCombinedDefaults(int players, int version = 3) =>
-            "OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;" + (version >= 3 ? MatchV3(players) : version <= 1
+            "OutbreakEvery=6;CureCards=5;SpreadAfterCures=false;" + (version >= 4 ? MatchV4(players) : version == 3 ? MatchV3(players) : version <= 1
                 ? (players <= 4 ? "Surges=6;OutbreakSet=HandLimit=6" : "Surges=8;OutbreakSet=ActionsPerTurn=5")
                 : players <= 3 ? "Surges=7;OutbreakSet=HandLimit=6"
                 : players == 4 ? "Surges=7;OutbreakSet=HandLimit=5"
@@ -108,6 +108,14 @@ namespace Trio
         /// cards (3,3,3,4,4,5,5), 7 surges, hand limit 6 at 3-4 players.</summary>
         public static string MatchV3(int players) =>
             "OutbreakBlocksHexes=true;Surges=7;OutbreakSet=SpreadTrack=3/3/3/4/4/5/5" + (players <= 4 ? ",HandLimit=6" : "");
+
+        /// <summary>Match rules version 4 (tuned against the trained trio team): version 3's links, 8 surges, 6 cards per
+        /// cure, outbreak limit 6, 16 cubes per strain (18 at 3 players), infection track 5,5,5,6,6,7,7 at 3-4 players
+        /// (hand limit 6) and 6,6,6,7,7,8,8 at 5-6 players.</summary>
+        public static string MatchV4(int players) =>
+            "OutbreakBlocksHexes=true;Surges=8;CureCards=6;OutbreakSet=OutbreakLimit=6," + (players <= 3 ? "SpreadTrack=5/5/5/6/6/7/7,HandLimit=6,CubesPerStrain=18"
+                : players == 4 ? "SpreadTrack=5/5/5/6/6/7/7,HandLimit=6,CubesPerStrain=16"
+                : "SpreadTrack=6/6/6/7/7/8/8,CubesPerStrain=16");
 
         private static readonly FieldInfo[] Fields = typeof(TrioConfig).GetFields(BindingFlags.Public | BindingFlags.Instance);
 

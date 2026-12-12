@@ -188,6 +188,8 @@ namespace CatanOutbreak
             WireCatan();
             MedicalKnightsBy = new int[N];
             if (Config.CuresToWin <= 0) CuresCompleteTurn = 0;
+            // With very few cubes the initial infections can already run a strain out: the game is lost at setup.
+            if (Outbreak.IsOver) { CollectiveDefeat = Outbreak.Defeat != Defeat.None; Truncated = !CollectiveDefeat; Stage = CStage.Over; }
         }
 
         /// <summary>True when a district touching the hex is in outbreak (<see cref="CombinedConfig.OutbreakBlocksHexes"/>).</summary>

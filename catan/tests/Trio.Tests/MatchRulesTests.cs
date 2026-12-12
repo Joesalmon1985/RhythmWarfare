@@ -194,6 +194,24 @@ namespace Trio.Tests
         }
 
         [Test]
+        public void Match_rules_version_4_settings_by_player_count()
+        {
+            for (int n = 3; n <= 6; n++)
+            {
+                var g = new TrioGame(new TrioConfig { Players = n, Seed = 9, MatchRules = 4 }.WithMatchRules());
+                var oc = g.Outbreak.Config;
+                Assert.That(g.Combined.Config.EffectiveSurges, Is.EqualTo(8));
+                Assert.That(g.Combined.Config.CureCards, Is.EqualTo(6));
+                Assert.That(g.Combined.Config.OutbreakBlocksHexes, Is.True);
+                Assert.That(oc.OutbreakLimit, Is.EqualTo(6));
+                Assert.That(oc.CubesPerStrain, Is.EqualTo(n == 3 ? 18 : 16));
+                Assert.That(oc.SpreadTrack, Is.EqualTo(n <= 4 ? new[] { 5, 5, 5, 6, 6, 7, 7 } : new[] { 6, 6, 6, 7, 7, 8, 8 }));
+                Assert.That(oc.HandLimit, Is.EqualTo(n <= 4 ? 6 : 7));
+                Assert.That(g.ShieldActions, Is.True);
+            }
+        }
+
+        [Test]
         public void Shields_give_one_Outbreak_action_per_two_capped_at_two_from_version_3()
         {
             var g = new TrioGame(new TrioConfig { Players = 4, Seed = 9 }.WithMatchRules());

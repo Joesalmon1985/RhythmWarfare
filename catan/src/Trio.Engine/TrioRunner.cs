@@ -190,6 +190,9 @@ namespace Trio
         {
             if (Game.IsOver) return false;
             int p = Game.CurrentPlayer;
+            if (p < 0 || p >= Seats.Length)
+                throw new InvalidOperationException($"No player to act although the match is not over: seed {Game.Config.Seed}, players {Game.N}, stage {Game.Stage}, " +
+                    $"combined stage {Game.Combined.Stage}, Outbreak phase {Game.Outbreak.Phase}, defeat {Game.Outbreak.Defeat}, CATAN game {Game.CatanGamesStarted}, match turn {Game.MatchTurn}");
             Game.GetLegalActions(_legal);
             TAction a; string why = null;
             if (_legal.Count == 1 && Game.Stage != TStage.Combined) a = _legal[0];   // a forced Cradle/cure/allocation choice
